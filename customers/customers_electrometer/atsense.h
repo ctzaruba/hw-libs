@@ -16,7 +16,9 @@
 #endif
 
 #define ATSENSE_PHASE_OFFSET		((uint8_t) 0)
-#define ATSENSE_AVERAGING			((uint32_t) 8000)
+#define ATSENSE_AVERAGING			((uint32_t) 1000)
+#define ATSENSE_PUBLISH_PERIOD		((uint32_t) 8000)
+
 
 #define ATSESE_ADCI0_TAG			((uint8_t) 0x00)
 #define ATSESE_ADCI0_23_16			((uint8_t) 0x01)
@@ -79,8 +81,8 @@ class Atsense{
 
 		void read_chip(uint8_t * buff);
 		void read_chip_obsolete(uint32_t * current, uint32_t * voltage);
-		void recalc(uint32_t * buffer_in, float * buffer_out);
-
+		void recalc(int32_t * buffer_in, float * buffer_out);
+		void calculate_power(float * buffer_in, float * power_out);
 		void status(void);
 
 	private:
