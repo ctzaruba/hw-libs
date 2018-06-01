@@ -406,7 +406,7 @@ inline int8_t LowpanBR::_lowpan_init(){
 		__TRACE("%02X - (%c)\n", br_setup.network_id[i], br_setup.network_id[i]);
 	}
 
-	__ERROR("key = \n");
+	__TRACE("key = \n");
 	for(uint32_t i = 0; i<16; i++){
 		__TRACE("%02X\n", psk_key_info.security_key[i]);
 	}
