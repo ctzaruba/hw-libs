@@ -15,6 +15,8 @@ Atsense 		* sens;
 //InterruptIn  	irq(Y18);
 uint32_t		pom = 0;
 osThreadId 		mainThreadID;
+DigitalOut		relay_1(Y03), relay_2(Y04), relay_3(Y05);
+
 
 void pokus(void){
 	pom = 1856;
@@ -69,18 +71,12 @@ void loop(){
 	//sens->recalc(current, voltage, current_f, voltage_f);
 	//sens->status();
 
-
-/*	if(pom != 0){
-		to_computer("pom = %d\n", pom);
-		pom = 0;
-		sens->status();
-		to_computer("\n");
-	}*/
-
+	if(relay_1.read() == 0){
+		relay_1.write(1); relay_2.write(1); relay_3.write(1);
+	} else {
+		relay_1.write(0); relay_2.write(0); relay_3.write(0);
+	}
 	Thread::wait(10000);
-
-	 /*Thread::signal_wait(0x1, osWaitForever);
-	 sens->status();*/
 }
 
 void to_computer(const char* format, ...){

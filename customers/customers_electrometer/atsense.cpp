@@ -190,7 +190,6 @@ void Atsense::thread_function(void){
 void Atsense::read_chip(uint8_t * buff_rx){
 	static const char buff_tx[1] = {ATSESE_READ + ATSESE_ADCI1_TAG + 8 * ATSENSE_PHASE_OFFSET};
 	static int32_t val;
-	static int32_t big = 0;
 
 	cs->write(0);
 	spi->write(buff_tx, 1, (char *)buff_rx, ATSESE_READ_LEN + 1);
@@ -213,11 +212,23 @@ void Atsense::read_chip(uint8_t * buff_rx){
 			case 1:
 				val = val + 36112;		// Volatage offset channel 1
 				break;
+			case 2:
+				val = val + 12740;		// Current offset channel 2
+				break;
+			case 3:
+				val = val + 0;		// Volatage offset channel 2
+				break;
+			case 4:
+				val = val + 15800;		// Current offset channel 3
+				break;
+			case 5:
+				val = val + 0;		// Volatage offset channel 3
+				break;
+
 			default:
 				__ERROR("Missing offset calibration\n");
 		}
         buff_rx_raw[i] = val;
-
 
         // Calculate current and voltage
 		recalc(buff_rx_raw, buff_rx_float);
@@ -225,33 +236,12 @@ void Atsense::read_chip(uint8_t * buff_rx){
 		// Calculate power
 		calculate_power(buff_rx_float, power_public);
 
-
 		//__ERROR("%02X%02X%02X-0x%08X: %6d    ", buff_rx[4 * i + 1 + 1] , buff_rx[4 * i + 2 + 1], buff_rx[4 * i + 3 + 1], val, val);
 		//__ERROR("0x%06X: %6d   ", val, val);
-
+		//	__ERROR("%6d   ", val);
 		//Thread::wait(10);
 	}
 	//__ERROR("\n");
-
-	 /*samples_cnt++;
-
-	// Enough samples for averaging?
-	if(samples_cnt >= ATSENSE_AVERAGING){
-		samples_cnt = 0;
-
-		// Calculate average value for each sample and clean buffer
-		for (uint8_t i = 0; i < ATSESE_BUFF_SIZE; i++) {
-			buff_rx_results[i] = (uint32_t)(buff_rx_raw[i]/(uint64_t)ATSENSE_AVERAGING);
-			buff_rx_raw[i] = 0;
-		}
-
-		for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
-			__ERROR("AVG: 0x%08X - 0x%08X\n", buff_rx_results[i], buff_rx_results[i + 1]);
-		}
-
-		// Recalculate values to floats
-		//recalc(buff_rx_results, buff_rx_float);
-	}*/
 	cs->write(1);
 }
 

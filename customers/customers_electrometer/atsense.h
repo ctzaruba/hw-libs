@@ -5,7 +5,7 @@
 
 
 #define SINGLE_PHASE				1
-#ifdef SINGLE_PHASE
+#if SINGLE_PHASE
 	#define ATSESE_READ_LEN 		((uint8_t) 24/3)
 	#define ATSESE_PHASES			((uint8_t) 1)
 	#define ATSESE_BUFF_SIZE		(ATSESE_PHASES * 2)
@@ -79,11 +79,11 @@ class Atsense{
 		Atsense(void);
 		void init(void);
 
-		void read_chip(uint8_t * buff);
+		void inline read_chip(uint8_t * buff);
 		void read_chip_obsolete(uint32_t * current, uint32_t * voltage);
-		void recalc(int32_t * buffer_in, float * buffer_out);
-		void calculate_power(float * buffer_in, float * power_out);
-		void status(void);
+		void inline recalc(int32_t * buffer_in, float * buffer_out);
+		void inline calculate_power(float * buffer_in, float * power_out);
+		void inline status(void);
 
 	private:
 
