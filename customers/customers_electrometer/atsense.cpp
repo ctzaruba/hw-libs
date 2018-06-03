@@ -18,7 +18,7 @@ uint32_t		samples_cnt;
 
 float			power_cntr[ATSESE_PHASES], power_public[ATSESE_PHASES];
 
-
+Callback<void(float * power, uint8_t len)>	callback_results;
 
 
 Atsense::Atsense(void){
@@ -312,13 +312,22 @@ void Atsense::calculate_power(float * buffer_it, float * power_out){
 	if(sample_cntr >= ATSENSE_PUBLISH_PERIOD){
 		sample_cntr = 0;
 
-		__ERROR("Power: ");
+		//__ERROR("Power: ");
 		for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
 			power_out[i] = power_cntr[i]/ATSENSE_PUBLISH_PERIOD;
 			power_cntr[i] = 0;
-			__ERROR("%6.2fW,  ", power_out[i]);
+
+			// Hack na potlaceni offsetu
+			if(power_out[i] < 5.0){
+				power_out[i] = 0;
+			}
+			//__ERROR("%4.1fW,  ", power_out[i]);
 		}
-		__ERROR("\n\n");
+		//__ERROR("\n\n");
+
+		if(callback_results){
+			callback_results.call(power_out, ATSESE_PHASES);
+		}
 	}
 }
 
@@ -358,6 +367,10 @@ void Atsense::read_chip_obsolete(uint32_t * current, uint32_t * voltage){
 }
 
 
+
+void Atsense::attach_results(void (*function)(float * power, uint8_t len)) {
+	callback_results = callback(function);
+}
 
 
 

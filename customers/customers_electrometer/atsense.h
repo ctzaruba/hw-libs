@@ -17,7 +17,7 @@
 
 #define ATSENSE_PHASE_OFFSET		((uint8_t) 0)
 #define ATSENSE_AVERAGING			((uint32_t) 1000)
-#define ATSENSE_PUBLISH_PERIOD		((uint32_t) 8000)
+#define ATSENSE_PUBLISH_PERIOD		((uint32_t) 16000)
 
 
 #define ATSESE_ADCI0_TAG			((uint8_t) 0x00)
@@ -85,6 +85,7 @@ class Atsense{
 		void inline calculate_power(float * buffer_in, float * power_out);
 		void inline status(void);
 
+		void attach_results(void (*function)(float * power, uint8_t len));
 	private:
 
 		void irq_function(void);
