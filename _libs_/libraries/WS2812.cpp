@@ -143,7 +143,7 @@ void WS2812::_fill_buffer(int color, char* buffer){
                 buffer[i] = WS1;
             } else {
                 //__spi.write(WS0);
-            	buffer[i] = WS1;
+            	buffer[i] = WS0;
             }
             i++;
         }
