@@ -12,6 +12,8 @@
 #include "TLC59116.h"
 // LCD Libraries==============================================
 #include "ST7565.h"
+// I2C Expander Libraries=====================================
+#include "TCA6424A.h"
 //============================================================
 
 //Declaration of USB mode=====================================
@@ -41,7 +43,7 @@ DHT sensor(X10, AM2302);
 int rh, temp;
 float relHumidity, temperature;
 
-//Shield RFIF Elements=======================================
+//Shield RFID Elements=======================================
 MFRC522    RfChip(X07, X06);// (SDA,SCL,RST) RST is optional
 int rc = 0;
 
@@ -91,6 +93,9 @@ int rc = 0;
 	InterruptIn Laser1 ( Y19 ); //Laser sensor 1
 	InterruptIn Laser2 ( Y17 ); //Laser sensor 2
 
+//I2C Expander variables=======================================
+TCA6424A* expander[2];
+uint8_t dirs[3];
 
 //Program variables============================================
 
@@ -280,6 +285,15 @@ void init(){
 	Thread::wait(5000);
 	//LCD Update
 	lcdUpdate.attach(&updateLCD, 0.1);// LCD update Timer inizialization
+//=======
+//I2C Expander initialization
+	expander[0] = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
+	dirs[0] = 0x00;//dirs[0] = 0x00;
+	dirs[0] = 0x00;//dirs[1] = 0x03;
+	dirs[0] = 0x00;//dirs[2] = 0xEF;
+	//expander[0]->initialize(Y20, Y21);
+	//expander[0]->setAllDirection(dirs);
+
 //=======
 
 	#if BYZANCE_OVER_USB
@@ -489,7 +503,7 @@ void updateLCD(){
 		else
 		sprintf(str8,"   2    %d:0%d  %s  ",secondsTimerM,secondsTimerS,trashDesc);
 
-		glcd->resumeConnection();
+		//glcd->resumeConnection();
 		glcd->clear();
 		glcd->drawstring(0,0,str1);
 		glcd->drawline(0, 7, 127, 7, 1);
@@ -543,11 +557,11 @@ void updateLCD(){
 	    //Bus blinking
 		if (busBlink) glcd->drawrect(50+busPosX*12, 18+busPosY*2, 7, 9, 0); else glcd->fillrect(50+busPosX*12, 18+busPosY*2, 7, 9, 0);
 		glcd->display();
-		glcd->pauseConnection();
+		//glcd->pauseConnection();
 
 
 
-			glcd2->resumeConnection();
+			//glcd2->resumeConnection();
 			if (factoryOn==1 || factoryOn==2)
 			sprintf(str1,"Smart Factory    ON");
 			else
@@ -596,7 +610,7 @@ void updateLCD(){
 
 			glcd2->display();
 
-			glcd2->pauseConnection();
+			//glcd2->pauseConnection();
 
 
 
@@ -626,6 +640,10 @@ void testProgram(){
 	TRSHLED=0;
 	ELED1=0;
 
+    //for(int i=0;i<24;i++){
+	//expander[0]->writePin(i,1);
+	//}
+   // to_computer("Encendidos\n");
 	Thread::wait(1000);
 	PK1G=0;
 	PK2G=0;
@@ -642,8 +660,11 @@ void testProgram(){
 
 	TRSHLED=1;
 	ELED1=1;
+	//for(int i=0;i<24;i++){
+	//expander[1]->writePin(i,0);}
+	//to_computer("Apagados\n");
 
-	Thread::wait(1000);
+	//Thread::wait(1000);
 	ELED1=0;
 }
 
