@@ -312,6 +312,15 @@ constexpr bool Dali_DEBUGGING = true;
 constexpr DebugLevel_t Dali_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
+
+/*
+ * ATSENSE
+ */
+constexpr bool ATSENSE_DEBUGGING = true;
+constexpr DebugLevel_t ATSENSE_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
+
+
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
 #else
