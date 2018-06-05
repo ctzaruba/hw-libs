@@ -25,7 +25,7 @@
 
 GSMInterface::GSMInterface() : PPPCellularInterface(&_serial, debug),
 							  _serial(MDMTXD, MDMRXD, 115200),
-							  _rst(X10,PIN_OUTPUT,OpenDrain,0)
+							  _rst(X01,PIN_OUTPUT,OpenDrain,0)
 {
     _dcd_pin = MDMDCD;
     _active_high = MDM_PIN_POLARITY;
