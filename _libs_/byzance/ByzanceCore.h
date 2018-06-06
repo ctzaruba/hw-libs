@@ -91,9 +91,16 @@ public:
     static time_t connected_time();
 
 	/**
-     * TO DO
+     * Set who controls led module
+     * @param true - byzance library, false - user
 	 */
     static void	led_module(bool state);
+
+	/**
+     * Get who controls led module
+     * @return true - byzance library, false - user
+	 */
+    static bool led_core_controlled();
 
 	/**
      * TO DO

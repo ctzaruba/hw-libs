@@ -55,6 +55,10 @@
 #define ERROR_CODE_OUT_OF_RANGE						(uint32_t) 7
 #endif
 
+#ifndef ERROR_CODE_LED_ERROR
+#define ERROR_CODE_LED_ERROR						(uint32_t) 8
+#endif
+
 
 #ifndef ERROR_CODE_GENERAL_ERROR
 #define ERROR_CODE_GENERAL_ERROR					(uint32_t) 99999999

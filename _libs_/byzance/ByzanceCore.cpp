@@ -309,6 +309,10 @@ void ByzanceCore::led_module(bool state){
 	_led_core_controlled = state;
 }
 
+bool ByzanceCore::led_core_controlled(){
+	return _led_core_controlled;
+}
+
 void ByzanceCore::connection_backup(bool connection){
 
 	_connection_backup			= connection;

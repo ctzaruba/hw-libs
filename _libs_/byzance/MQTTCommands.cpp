@@ -588,21 +588,30 @@ void MQTTCommands::system_blink(picojson::value& json_data_incomming){
 
 	__INFO("system/blink\n");
 
-	// disable automatic blinking
-	Byzance::led_module(false);
+	// blink only if byzance thread controls the led module
+	if(ByzanceCore::led_core_controlled()){
 
-	// do the led blink sequence
-	LedModule::set(LED_COLOR_RED);
-	Thread::wait(200);
-	LedModule::set(LED_COLOR_GREEN);
-	Thread::wait(200);
-	LedModule::set(LED_COLOR_BLUE);
-	Thread::wait(200);
+		// disable automatic blinking
+		Byzance::led_module(false);
 
-	// enable automatic led blinking
-	Byzance::led_module(true);
+		// do the led blink sequence
+		LedModule::set(LED_COLOR_RED);
+		Thread::wait(200);
+		LedModule::set(LED_COLOR_GREEN);
+		Thread::wait(200);
+		LedModule::set(LED_COLOR_BLUE);
+		Thread::wait(200);
 
-	_result.rc = ERROR_CODE_OK;
+		// enable automatic led blinking
+		Byzance::led_module(true);
+
+		_result.rc = ERROR_CODE_OK;
+
+	} else {
+		__WARNING("led module is not controlled by Byzance\n");
+		_result.rc = ERROR_CODE_LED_ERROR;
+	}
+
 	_req_done(&_result);
 	return;
 
