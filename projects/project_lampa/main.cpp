@@ -3,15 +3,15 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
-
+#define USE_ANALOG			1
 #define USE_DALI			1
 #define USE_DAC				1
 #define USE_RELE			1
 #define USE_METEO			1
 #define USE_PHOTO_DIODE		1
-#define USE_OFFLINE_MODE	0
-#define USE_TEST			0
-#define BYZANCE_OVER_USB 	1
+#define USE_OFFLINE_MODE	1
+
+#define BYZANCE_OVER_USB 	0
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -51,25 +51,19 @@ char 				text_array[32];
 #endif
 
 #if USE_OFFLINE_MODE
-	time_t 			time_seconds;
-	tm *			time_structure;
-	time_t			time_disconnected = 0x7EFFFFFF;	//pozor, je tam E misto F
+	time_t 		timestamp;
+	struct		tm * ptm;
 
-	void offline_mode_change(bool connected);
+	// by default, use offline mode until board is connected
+	bool		offline_mode = true;
+	void		client_changed_callback(client_status_t status);
 #endif
-
-#define	OUTPUT_POWER_LENGTH		((uint8_t) 24)
-uint8_t							output_power_array[OUTPUT_POWER_LENGTH];
-//uint32_t						disconnected_time = 0;
-int32_t							disconnected_threshold = 60;
-	/*struct {
-		uin8_t		begin_hour;		// From this time is specified light output power valid.
-		uin8_t		begin_minute;
-		uin8_t		output_power;	// 0 to 100 corresponds to 0-100% of output power.
-	};*/
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
 void to_computer(const char* format, ...);
+
+void set_val_analog(float val);
+void set_val_dali(float val);
 
 
 /**
@@ -79,15 +73,7 @@ void to_computer(const char* format, ...);
  */
 #if USE_ANALOG
 ANALOG_INPUT(blocko_dimm_an, {
-	to_computer("Dimming level analog = %2.0f%% (%4.2f)\n", value * 100, value);
-
-	if((value >= 0.00) || (value <= 1.0)){
-		pwm_dac.write(value);
-		to_computer("Successfull.\n");
-	}
-	else {
-		to_computer("Invalid input.\n");
-	}
+	set_val_analog(value);
 });
 #endif
 
@@ -98,18 +84,7 @@ ANALOG_INPUT(blocko_dimm_an, {
  */
 #if USE_DALI
 ANALOG_INPUT(blocko_dimm_dali, {
-	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
-	int my_val =  (int)(160 + value * (float)(245 - 160));	// Dimming 0-100% in range 160-245 (Meanwell LED driver).
-
-	to_computer("Dimming level DALI = %d (%4.2f)\n", my_val, value);
-
-	if((my_val >= 0) || (my_val <= 255)){
-		dali.send(BROADCAST_DP, my_val);
-		to_computer("Successfull.\n");
-	}
-	else {
-		to_computer("Invalid input.\n");
-	}
+		set_val_dali(value);
 });
 #endif
 
@@ -196,8 +171,8 @@ void init(){
 #endif
 
 #if USE_OFFLINE_MODE
-	set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
-	Byzance::attach_client_connection_changed(&offline_mode_change);
+	//set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
+	Byzance::attach_client_connection_changed(&client_changed_callback);
 #endif
 }
 
@@ -246,114 +221,101 @@ void loop(){
 #endif
 
 #if USE_OFFLINE_MODE
-	set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
-	//set_time(0x7FFFFFFF);
-	time_seconds = time(NULL);
-	to_computer("Time as seconds since January 1, 1970 = %d\n", time_seconds);
-	to_computer("Time as a basic string = %s", ctime(&time_seconds));
-	/*strftime(text_array, 32, "%I:%M %p\n", localtime(&seconds));
-	to_computer(text_array);*/
-	to_computer("Hour=%d, minutes=%d\n", time_structure->tm_hour, time_structure->tm_min);
 
-	time_structure = localtime(&time_seconds);
+	if(offline_mode){
+		to_computer("offline mode\n");
 
+		// get current time from RTC
+		time(&timestamp);
+		to_computer("timestamp = %u\n", (unsigned int)timestamp);
 
-	to_computer("\nValues: %d - %d - %d\n", time_disconnected, time(NULL), disconnected_threshold);
-	if(time_disconnected < time(NULL)){
-		to_computer("connected = false\n");
+		/*
+		 * 946684800
+		 * Is equivalent to:
+		 * 01/01/2000 @ 12:00am (UTC)
+		*/
+		// invalid timestamp
+		if(timestamp<946684800){
 
-		if((time_disconnected + disconnected_threshold) < time(NULL)){
-			to_computer("spustit offline mode\n\n\n");
-		} else{
+			to_computer("invalid timestamp -> light is enabled\n");
 
+			set_val_analog(1.0);
+			set_val_dali(1.0);
+
+		// known and probably valid timestamp
+		} else {
+			// convert to tm struct
+			ptm = gmtime (&timestamp);
+
+			to_computer("time = %2d:%02d\n", ptm->tm_hour, ptm->tm_min);
+
+			// if time is between 6:00 - 18:00 -> day mode (lamp disabled)
+			if((ptm->tm_hour>6)&&(ptm->tm_hour<18)){
+				to_computer("offline day mode -> light is disabled\n");
+
+				set_val_analog(0.0);
+				set_val_dali(0.0);
+
+			// otherwise night mode (lamp enabled)
+			} else {
+				to_computer("offline night mode -> light is enabled\n");
+
+				set_val_analog(1.0);
+				set_val_dali(1.0);
+
+			}
 		}
 
+	} else {
+		to_computer("online mode\n");
 	}
+
 #endif
 
-
-#if USE_TEST
-	/*
-	// Ask DALI driver for revision and lower range dimming value.
-	dali.send(BROADCAST_C, 0x97);
-	to_computer("recieve: 0x%02X\n", dali._recieve());
-	Thread::wait(2000);
-
-	dali.send(BROADCAST_C, 0xA2);
-	to_computer("recieve: 0x%02X\n", dali._recieve());
-	Thread::wait(2000);*/
-
-
-	/*dali.send(BROADCAST_C, QUERY_STATUS);
-	dali.re*/
-
-	/*to_computer("ON..\n");
-	dali.send(BROADCAST_C, ON_C);
-	Thread::wait(250);
-	to_computer("Off..\n\n");
-	dali.send(BROADCAST_C, OFF_C);
-	Thread::wait(5000);*/
-
-	/*static float f = 0;
-
-	pwm.write(f);
-	if(f < 0.05){
-		Thread::wait(2000);
-	}
-	f += 0.1;
-	Thread::wait(1000);
-
-	if (f > 1.0){
-		f = 0;
-		Thread::wait(2000);
-	}*/
-
-	//rele = 1;
-
-	// meteo TESTY
-	/*float t = ms.calcTemp();
-	float p = ms.calcPressure();
-	float h=-1;
-	to_computer("ms5637: t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
-
-
-
-	t = sht.readTemp();
-	h = sht.readHumidity();
-	p=-1;
-	to_computer("sht21:  t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);*/
-
-	/*rele = 1;
-	Thread::wait(500);
-	rele = 0;
-	Thread::wait(2000);*/
-
-	/*Thread::wait(2000);
-	to_computer("percentage: %3.3f%%\n", light_sens.read()*100.0f);
-	to_computer("normalized: 0x%04X \n", light_sens.read_u16());
-
-	rele = 0;
-	Thread::wait(2000);
-	to_computer("percentage: %3.3f%%\n", light_sens.read()*100.0f);
-	to_computer("normalized: 0x%04X \n", light_sens.read_u16());*/
-#endif
 }
 
 
 #if USE_OFFLINE_MODE
-/*
- * Get and save time of disconnection.
- */
-void offline_mode_change(bool connected){
-	if(connected == false){
-		time_disconnected = time(NULL);
-		to_computer("offline_mode_change: NOT CONNECTED (%d)\n", time_disconnected);
-	}else{
-		time_disconnected = 0x7EFFFFFF;	// pozor, je tam E misto F
-		to_computer("offline_mode_change: other %d (%d)\n", connected, time_disconnected);
+
+void client_changed_callback(client_status_t status){
+
+	if(status!=CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+		offline_mode = true;
+		to_computer("offline mode callback -> subscribed\n");
+	} else {
+		offline_mode = false;
+		to_computer("offline mode callback -> disconnected\n");
 	}
+
 }
 #endif
+
+void set_val_analog(float val){
+
+	to_computer("Dimming level analog = %2.0f%% (%4.2f)\n", val * 100, val);
+
+	if((val >= 0.00) || (val <= 1.0)){
+		pwm_dac.write(val);
+		to_computer("Successfull.\n");
+	} else {
+		to_computer("Invalid input.\n");
+	}
+}
+
+void set_val_dali(float val){
+
+	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
+	int my_val =  (int)(160 + val * (float)(245 - 160));	// Dimming 0-100% in range 160-245 (Meanwell LED driver).
+
+	to_computer("Dimming level DALI = %d (%4.2f)\n", my_val, val);
+
+	if((my_val >= 0) || (my_val <= 255)){
+		dali.send(BROADCAST_DP, my_val);
+		to_computer("Successfull.\n");
+	} else {
+		to_computer("Invalid input.\n");
+	}
+}
 
 
 void to_computer(const char* format, ...){
