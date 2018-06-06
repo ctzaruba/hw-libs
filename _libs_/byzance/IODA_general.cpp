@@ -968,13 +968,19 @@ void Byzance::_thread_byzance_function() {
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 			//setting up dns client for lowpan
-			if(tmp32 == NETSOURCE_6LOWPAN){
+			rc = Configurator::get_netsource(&tmp32);
+			if(rc){
+				__ERROR("error getting netsource\n");
+			}else if(tmp32 == NETSOURCE_6LOWPAN){
 				//get ipv6 border router address
 				char d[64];
 				if(mesh.getRouterIpAddress(d,sizeof(d))){
+					__TRACE("adding DNS server %s\n",d);
 					SocketAddress dns;
 					dns.set_ip_address(d);
 					_itf->add_dns_server(dns);	//add it as DNS server
+				}else{
+					__ERROR("error getting BR IP - connection by hostname wont be possible\n");
 				}
 			}
 #endif
