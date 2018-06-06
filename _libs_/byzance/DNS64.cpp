@@ -81,12 +81,18 @@ void DNS64::_socket_cb(void *ev){
 		};
 		name[len] = 0;
 		SocketAddress rem_addr;
-		if(*_eth != NULL){
-			ret = (*_eth)->gethostbyname(name,&rem_addr,NSAPI_IPv4);
-			if(ret == 0){
-				__INFO("solved ip for %s is %s\n",name,rem_addr.get_ip_address());
+		if(*_eth != NULL){		//check if backhaul itf exists
+			nsapi_connection_status_t conn_stat = (*_eth)->get_connection_status();		//check if is connected
+			if( conn_stat == NSAPI_STATUS_LOCAL_UP || conn_stat == NSAPI_STATUS_GLOBAL_UP){
+				ret = (*_eth)->gethostbyname(name,&rem_addr,NSAPI_IPv4);
+				if(ret == 0){
+					__INFO("solved ip for %s is %s\n",name,rem_addr.get_ip_address());
+				}else{
+					__ERROR("get by hostname returned %d\n",ret);
+					return;
+				}
 			}else{
-				__ERROR("get by hostname returned %d\n",ret);
+				__WARNING("backhaul itf exists, but connection status is %d\n",conn_stat);
 				return;
 			}
 		}else{
