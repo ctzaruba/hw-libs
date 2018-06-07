@@ -178,7 +178,6 @@ void ByzanceClient::thread_connection() {
 			 * CLIENT IS CONNECTED
 			 */
 			if (_client->isConnected()) {
-
 				// wait for signal
 				Thread::signal_wait(0, 1000);
 				osEvent evt = _send_mail.get(0);		//get mail without waiting
@@ -192,7 +191,9 @@ void ByzanceClient::thread_connection() {
 					_send_sem.release();	//release semaphore
 					__TRACE("publish returned %d\n", rc);
 					if(rc){
+						connection_failed();
 						__ERROR("publish error %d\n", rc);
+						break;
 					}
 					evt = _send_mail.get(0);		//fill event to check if other mail is available
 				}
@@ -201,11 +202,13 @@ void ByzanceClient::thread_connection() {
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-				rc = _client->yield(1000);
-				if(rc){
-					__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
+				if(_client != NULL){
+					rc = _client->yield(1000);
+					if(rc){
+						__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
 
-					connection_failed();
+						connection_failed();
+					}
 				}
 
 				//Thread::wait(1);
@@ -341,7 +344,7 @@ void ByzanceClient::thread_connection() {
 
     			}else{
     				//ipv4 conversion failed - try to use it as hostname
-    				ByzanceClient::_mqttsocket->bind(58543);				//fill source port
+    				//ByzanceClient::_mqttsocket->bind(58543);				//fill source port
     				rc = ByzanceClient::_mqttsocket->connect(_connection.hostname,_connection.port, 5000);
     			}
 
@@ -349,7 +352,7 @@ void ByzanceClient::thread_connection() {
 					__WARNING("socket connect failed (error=%d)\n", rc);
 					connection_failed();
 				} else {
-					__INFO("socket connected to %s:%d\n", address.get_addr().bytes, address.get_port());
+					__INFO("socket connected to %s:%d\n", _connection.hostname,_connection.port);
 				}
         		break;
     		} // wrapper for compiler
