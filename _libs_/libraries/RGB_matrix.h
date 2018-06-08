@@ -25,8 +25,6 @@ enum RGB_MATRIX_COLOR {
 };
 
 
-
-
 /**
  * \brief Třída ovládající maticový RGB diplej
  *
@@ -128,7 +126,7 @@ class RGB_matrix{
 
 	static uint16_t row_cnt;
 	static uint16_t cycle_cnt;
-	static uint16_t gm[128][6]; // Buffer with 128*6*16 bits. Graphics memory if you like.
+	static uint16_t gm[64][6]; // Buffer with 128*6*16 bits. Graphics memory if you like.
 	static char _background;
 	static char _color;
 
