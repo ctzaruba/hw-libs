@@ -482,12 +482,10 @@ Byzance_Err_TypeDef Byzance::set_restartbl(uint32_t val){
 
 Byzance_Err_TypeDef Byzance::get_revision(uint32_t* val){
 
-	/*
 	uint32_t tmp32 = 0;
-	tmp32 = get_revision();
+	// :: means -> don't use Byzance::get_revision method (recursion), but support_functions get_revision method
+	tmp32 = ::get_revision();
 	memcpy(val, &tmp32, sizeof(uint32_t));
-	*/
-	// TODO: implement
 
 	return BYZANCE_OK;
 }
@@ -507,9 +505,8 @@ Byzance_Err_TypeDef Byzance::get_connected_time(uint32_t* val){
 }
 
 Byzance_Err_TypeDef Byzance::get_full_id(char* val){
-	//return ByzanceCore::_fullID;
 
-	// todo: implement
+	strcpy(val, ByzanceCore::_fullID);
 
 	return BYZANCE_OK;
 }
@@ -793,7 +790,7 @@ void Byzance::attach_firmware_changed(void (*function)(char*)) {
  **********************************************/
 
 void Byzance::restart(time_t sec){
-	// todo: implement
+	restart_postpone(sec);
 }
 
 void Byzance::restart_postpone(time_t sec) {
