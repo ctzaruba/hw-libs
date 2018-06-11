@@ -557,9 +557,9 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 				sprintf(_buffer, "<li>allocation_failed = %d</li>\n", (int)heap_info->heap_alloc_fail_cnt);
 				response += _buffer;
 				const nat_nwk_statistic_t *nwk_stat = LowpanBR::get_nat_stat();
-				sprintf(_buffer, "<li>eth_statistics OK/ERROR = %d/%d</li>\n", nwk_stat->eth_ok,nwk_stat->eth_ok);
+				sprintf(_buffer, "<li>eth_statistics OK/ERROR = %u/%u</li>\n", nwk_stat->eth_ok,nwk_stat->eth_ok);
 				response += _buffer;
-				sprintf(_buffer, "<li>lowpan_statistics OK/ERROR = %d/%d</li>\n", nwk_stat->lowpan_ok,nwk_stat->lowpan_fail);
+				sprintf(_buffer, "<li>lowpan_statistics OK/ERROR = %u/%u</li>\n", nwk_stat->lowpan_ok,nwk_stat->lowpan_fail);
 				response += _buffer;
 			}
 

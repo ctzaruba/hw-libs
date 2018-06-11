@@ -266,7 +266,6 @@ void MQTTSettings::backuptime(picojson::value& json_data_incomming){
 
 	JSON_CHECK_TYPE(double);
 
-	int rc = 0;
 	uint32_t tmp32 = 0;
 
 	tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();

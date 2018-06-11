@@ -44,7 +44,7 @@
 
 /* State of BR*/
 
-typedef enum BR_state{
+enum BR_state{
 	BR_NOT_INITIASED,
 	BR_READY,
 	BR_WAITING_FOR_INIT,

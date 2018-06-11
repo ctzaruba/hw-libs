@@ -97,7 +97,7 @@ static GSMInterface *cel;
 #if BYZANCE_SUPPORTS_6LOWPAN
 RFWrapper *rf_phy;
 LoWPANNDInterface mesh;
-static mem_stat_t heap_info;
+//static mem_stat_t heap_info;
 #endif
 
 
@@ -810,9 +810,7 @@ void Byzance::attach_bin_busy(void (*function)(bool)) {
 
 void Byzance::_thread_byzance_function() {
 
-	static uint32_t			buffer_filled;
 	static message_struct	*msg;
-	static uint8_t			cntr;
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
