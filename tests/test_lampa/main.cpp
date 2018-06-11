@@ -1,7 +1,9 @@
 #include "byzance.h"
 #include "Dali.h"
+#include "ms5637.h"
+#include "SHT21_ncleee.h"
 
-#define BYZANCE_OVER_USB 	0
+#define BYZANCE_OVER_USB 	1
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -9,13 +11,28 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); 	// tx, rx
 #endif
 
-Dali 			dali(Y02, Y03);
+// DALI output
+Dali 			dali(Y08, Y07);
+// PWM output
 PwmOut 			pwm_dac(Y06);
 
-// Prototyp, který bude vybírat, kam se konzole vypisuje
+// light sensing
+AnalogIn 		light_sens(Y19);
+
+// rellay
+DigitalOut 		rele_out(Y13);
+
+// meteo
+float 			h, t, p;
+I2C 			i2c(Y20, Y21);	// data, clk
+SHT21 			sht(&i2c);
+ms5637 			ms(&i2c);
+
 void set_val_analog(float val);
 void set_val_dali(float val);
 void to_computer(const char* format, ...);
+void meteo_info();
+void light_info();
 
 /**
  * Main PRE init function.
@@ -41,6 +58,8 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
+	to_computer("initializing DALI interface\n");
+
 	// Reset lamp DALI driver
 	dali.send(BROADCAST_C, RESET);
 	Thread::wait(10);
@@ -49,6 +68,21 @@ void init(){
 	dali.init();
 
 	pwm_dac.period_us(200);
+
+	i2c.frequency(50000);	// Set I2C frequency
+	ms.cmd_reset();			// reset MS5637
+
+	// 5x cvakne
+	for(uint32_t i = 0; i<5; i++){
+		to_computer("relay switching\n");
+		rele_out = 1;
+		Thread::wait(300);
+		rele_out = 0;
+		Thread::wait(300);
+	}
+
+	// rele zustane zapnuto
+	rele_out = 1;
 }
 
 
@@ -64,17 +98,22 @@ void loop(){
 		set_val_analog(i);
 		set_val_dali(i);
 		to_computer("intensity = %f\n", i);
-		Thread::wait(1000);
+		light_info();
+		Thread::wait(500);
 	}
 
+	meteo_info();
+
 	// light down
-	for(float i = 1; i<0; i-=0.05){
+	for(float i = 1; i>0.0; i-=0.05){
 		set_val_analog(i);
 		set_val_dali(i);
-		Thread::wait(1000);
+		Thread::wait(500);
+		light_info();
 		to_computer("intensity = %f\n", i);
 	}
 
+	meteo_info();
 
 }
 
@@ -120,6 +159,30 @@ void to_computer(const char* format, ...){
 		pc.printf(buffer);
 	#endif
 
+}
+
+void meteo_info(){
+
+	// Temperature, pressure
+	t = ms.calcTemp();
+	p = ms.calcPressure();
+	to_computer("Temp1=%3.1f. Pressure=%3.1f\n", t, p);
+
+	// Temperature, humidity
+	t = sht.readTemp();
+	h = sht.readHumidity();
+
+	to_computer("Temp2=%3.1f. Humidity=%3.1f\n", t, h);
+
+}
+
+void light_info(){
+
+	float 	photo_diod;
+
+	// Photodiode
+	photo_diod = light_sens.read()*100.0f;
+	to_computer("Photodiode: %3.1f%%\n", photo_diod);
 }
 
 
