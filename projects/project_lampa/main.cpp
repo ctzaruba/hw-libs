@@ -25,6 +25,7 @@ char 				text_array[32];
 
 #if USE_PHOTO_DIODE
 	float 			photo_diod;
+	AnalogIn 		light_sens(Y19);
 #endif
 
 #if USE_DAC
@@ -33,10 +34,6 @@ char 				text_array[32];
 
 #if USE_RELE
 	DigitalOut 		rele_out(Y13);
-#endif
-
-#if USE_PHOTO_DIODE
-	AnalogIn 		light_sens(Y19);
 #endif
 
 #if USE_DALI
