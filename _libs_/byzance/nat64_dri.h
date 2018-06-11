@@ -8,6 +8,7 @@
 #ifndef SOURCE_NAT64_DRI_H_
 #define SOURCE_NAT64_DRI_H_
 
+#include <string.h>
 #include "mbed_interface.h"
 #if BYZANCE_SUPPORTS_ETHERNET
 #include "pbuf.h"

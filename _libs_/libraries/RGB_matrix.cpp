@@ -14,7 +14,7 @@ DigitalOut* RGB_matrix::B2;      //  BLUE  Serial in for lower half
 
 Ticker*		RGB_matrix::painter = NULL;
 uint16_t RGB_matrix::row_cnt;
-uint16_t RGB_matrix::gm[128][6]; // Buffer with 64*number_of_linesx6 bytes. Graphics memory if you like.
+uint16_t RGB_matrix::gm[64][6]; // Buffer with 64*number_of_linesx6 bytes. Graphics memory if you like.
 char RGB_matrix::_background;
 char RGB_matrix::_color;
 
@@ -83,7 +83,7 @@ void RGB_matrix::set_pixel(uint16_t x ,uint16_t y, uint16_t c){
 	// Handle graphix memory, so calling this method wont change
 
 	// Display boundries
-	if ((x > 127) || (y > 31)){
+	if ((x > 63) || (y > 31)){
 		return;
 	}
 
@@ -192,7 +192,7 @@ int char_offset = 0;
 
 void RGB_matrix::put_row(char* str,uint16_t mins, int line_number){
 
-	for(int i = 0; i<128; i++){
+	for(int i = 0; i<64; i++){
 		for(int j = 0; j<8; j++)
 			set_pixel(i,j+(line_number-1)*8,NONE);
 	}
@@ -205,7 +205,7 @@ void RGB_matrix::put_row(char* str,uint16_t mins, int line_number){
 	  char_offset += put_char(char_offset,(line_number-1)*8,str[i]);
 
 	}
-	char_offset=128-6;
+	char_offset=64-6;
 	char buffer[50];
 	len = sprintf(buffer,"%dmin",mins);
 	int i=0;
@@ -222,7 +222,7 @@ void RGB_matrix::write_row(uint16_t Row)
     // Write specified row (and row+8) to display. Valid input: 0 to 15.
     *ABCD=15-Row; // Set row address
 
-    for(int col=0; col<128; col++) {
+    for(int col=0; col<64; col++) {
         *R1 = gm[col][0] & (1<<Row);  // Red bit, upper half
         *G1 = gm[col][1] & (1<<Row);  // Green bit, upper half
         *B1 = gm[col][2] & (1<<Row);  // Blue bit, upper half

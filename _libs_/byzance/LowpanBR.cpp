@@ -277,6 +277,9 @@ int8_t LowpanBR::_backhaul_init(){
 
 void LowpanBR::_backhaul_phy_status_cb(uint8_t status, int8_t driver_id)
 {
+
+	UNUSED(driver_id);
+
 	switch(status){
 	case NAT64_SEND_ETH_OK:
 		_nwk_stat.eth_ok++;
@@ -298,7 +301,7 @@ void LowpanBR::_backhaul_phy_status_cb(uint8_t status, int8_t driver_id)
 		__ERROR("NAT64 sending frame to lowpan failed\n");
 		break;
 	default:
-		__WARNING("NAT64 status %d not handled\n",status);
+		__WARNING("NAT64 status %d not handled\n", status);
 	}
 }
 

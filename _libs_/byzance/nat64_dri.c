@@ -146,7 +146,7 @@ void nat64_print_tcp_table(){
     uint16_t j=0;
     for(uint16_t i=0; i<NAT64_LIST_SIZE; i++ ){
         if(nat_tcp_list[i].in_use){
-            printf("row %d pseudoport %d port4 %d port6 %d timeout %d\n",j,nat_tcp_list[i].pseudoport,nat_tcp_list[i].port4,nat_tcp_list[i].port6,nat_tcp_list[i].timeout);
+            printf("row %u pseudoport %u port4 %u port6 %u timeout %u\n", j, nat_tcp_list[i].pseudoport, nat_tcp_list[i].port4, nat_tcp_list[i].port6, nat_tcp_list[i].timeout);
             j++;
         }
     }
@@ -216,7 +216,7 @@ uint16_t nat64_udp_add(uint32_t ipv4,uint16_t port4,uint16_t port6, uint8_t *ipv
     nat_udp_list[free_index].ipv4=ipv4;
     nat_udp_list[free_index].port4=port4;
     nat_udp_list[free_index].port6=port6;
-    memcpy(nat_udp_list[free_index].ipv6,ipv6,16);
+    memcpy(nat_udp_list[free_index].ipv6, ipv6, 16);
     nat_udp_list[free_index].in_use = 1;
     nat_udp_list[free_index].timeout = 0;
     nat_udp_list[free_index].pseudoport = port_used;
