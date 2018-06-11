@@ -114,14 +114,12 @@ void Dali::init() {
 			Thread::wait(10);
 			short_add++;
 
-			__TRACE("Assigning a short address\n");
-
+			__INFO("Assigning a short address\n");
 
 			high_longadd = 0xFFFFFF;
 			longadd = (low_longadd + high_longadd) / 2;
 
-		}
-		else {
+		} else {
 			__TRACE("End\n");
 
 		}
