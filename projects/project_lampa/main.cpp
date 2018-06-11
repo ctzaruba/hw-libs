@@ -9,9 +9,9 @@
 #define USE_RELE			1
 #define USE_METEO			1
 #define USE_PHOTO_DIODE		1
-#define USE_OFFLINE_MODE	1
+#define USE_OFFLINE_MODE	0
 
-#define BYZANCE_OVER_USB 	0
+#define BYZANCE_OVER_USB 	1
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -32,7 +32,7 @@ char 				text_array[32];
 #endif
 
 #if USE_RELE
-	DigitalOut 		rele_out(Y07);
+	DigitalOut 		rele_out(Y13);
 #endif
 
 #if USE_PHOTO_DIODE
@@ -40,7 +40,7 @@ char 				text_array[32];
 #endif
 
 #if USE_DALI
-	Dali 			dali(Y02, Y03);
+	Dali 			dali(Y08, Y07);
 #endif
 
 #if USE_METEO
