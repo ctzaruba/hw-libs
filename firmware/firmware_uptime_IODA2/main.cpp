@@ -71,13 +71,25 @@ DigitalOut ledRed(X04);
 InterruptIn btn(X01);
 PwmOut piezo(X05);
 
+#define BYZANCE_OVER_USB 0
+
+#if BYZANCE_OVER_USB
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+#else
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+#endif
+
+/*
+ * Prototyp, který bude vybírat, kam se konzole vypisuje
+ */
+void to_computer(const char* format, ...);
+
 // Bus definitions
-USBSerial	pc(0x1f00, 0x2012, 0x0001, false);
 Serial ioda1_serial(X06,X07);  // UART3 TX, RX
 
 // ---------------------  Virtual IO  -------------------------------
 MESSAGE_INPUT(handshake_in, INTEGER, {
-	pc.printf("[RECIEVED MESSAGE CLOUD] \"%i\" \n", arg1);
+	to_computer("[RECIEVED MESSAGE CLOUD] \"%i\" \n", arg1);
 	ack_cloud = arg1;
 });
 
@@ -315,7 +327,7 @@ void statemonitor_function() {
 void test_liveness() {
 
 	liveness_test = 1;
-	pc.printf("[LIVENESS TEST] triggered \n");
+	to_computer("[LIVENESS TEST] triggered \n");
 
 }
 
@@ -337,7 +349,7 @@ int cloud_com_test() {
 	Timer t;
 
 	// Send SYN handshake signal
-	pc.printf("[CLOUD_COM_TEST] Send SYN signla: %d \n", syn);
+	to_computer("[CLOUD_COM_TEST] Send SYN signal: %d \n", syn);
 	handshake(syn);
 
 
@@ -360,8 +372,8 @@ int cloud_com_test() {
 
 	if (get_ack && (ack_cloud == (syn + 1))) {
 
-		pc.printf("[CLOUD_COM_TEST] Recieved ACK : %d \n", ack_cloud);
-		pc.printf("[CLOUD_COM_TEST] Handshake was succesfull with latency %d \n", waiting);
+		to_computer("[CLOUD_COM_TEST] Received ACK : %d \n", ack_cloud);
+		to_computer("[CLOUD_COM_TEST] Handshake was successful with latency %d \n", waiting);
 
 		// Send ACK back to cloud
 		handshake(ack_cloud + 1);
@@ -370,14 +382,14 @@ int cloud_com_test() {
 
 	} else if (get_ack) {
 
-		pc.printf("[CLOUD_COM_TEST] Recieved ACK : %d \n", ack_cloud);
-		pc.printf("[ERROR] Handshake was not succesfull - wrong acknowledge %d \n ", ack_cloud);
+		to_computer("[CLOUD_COM_TEST] Received ACK : %d \n", ack_cloud);
+		to_computer("[ERROR] Handshake was not successful - wrong acknowledge %d \n ", ack_cloud);
 		ack_cloud = 0;
 		return -1;
 
 	} else {
 
-		pc.printf("[ERROR] Handshake was not succesfull - TIMEOUT \n");
+		to_computer("[ERROR] Handshake was not successful - TIMEOUT \n");
 		ack_cloud = 0;
 		return -1;
 
@@ -426,8 +438,8 @@ void parse_line(){
 
 	if (parser[0] == 'c'){
 
-		pc.printf("Incoming command from IODA1\n");
-		pc.printf("Not implemented yet\n");
+		to_computer("Incoming command from IODA1\n");
+		to_computer("Not implemented yet\n");
 
 	}else if(parser[0] == 's'){
 
@@ -438,7 +450,7 @@ void parse_line(){
 				ioda2.state_serial = OK;
 		}
 
-		pc.printf("[IODA 1] State reported\n");
+		to_computer("[IODA 1] State reported\n");
 
 		// Update status of Ioda 1
 		parser = strtok(0,":");
@@ -464,7 +476,7 @@ void parse_line(){
 		parser = strtok(0,":");
 		int ioda1_cl_state = atoi(parser);
 
-		pc.printf("[IODA1] STATE reported: SERIAL : %d CLOUD: %d \n", ioda1_se_state, ioda1_cl_state);
+		to_computer("[IODA1] STATE reported: SERIAL : %d CLOUD: %d \n", ioda1_se_state, ioda1_cl_state);
 
 
 		/* Ioda 1 tone warning
@@ -482,7 +494,7 @@ void parse_line(){
 
 	}else{
 
-		pc.printf("Incoming line from IODA1 not reckognized\n");
+		to_computer("Incoming line from IODA1 not recognised\n");
 
 	}
 
@@ -552,13 +564,19 @@ void perform_livness_test(){
 
 }
 
-
+// speciální funkce, do které program skočí dřív než do initu
+// slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
 
-	ByzanceLogger::init(&pc);
+	#if BYZANCE_OVER_USB
+		ByzanceLogger::init(&usb);
+	#else
+		ByzanceLogger::init(&pc);
+		pc.baud(115200);
+	#endif
+
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
-
 }
 
 void init(){
@@ -660,4 +678,21 @@ void loop() {
 
 	Thread::wait(200);
 	loop_cnt++;
+}
+
+void to_computer(const char* format, ...){
+
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
 }
