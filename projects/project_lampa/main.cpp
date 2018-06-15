@@ -286,6 +286,7 @@ void client_changed_callback(client_status_t status){
 }
 #endif
 
+#if USE_ANALOG
 void set_val_analog(float val){
 
 	to_computer("Dimming level analog = %2.0f%% (%4.2f)\n", val * 100, val);
@@ -297,7 +298,9 @@ void set_val_analog(float val){
 		to_computer("Invalid input.\n");
 	}
 }
+#endif
 
+#if USE_DALI
 void set_val_dali(float val){
 
 	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
@@ -312,7 +315,7 @@ void set_val_dali(float val){
 		to_computer("Invalid input.\n");
 	}
 }
-
+#endif
 
 void to_computer(const char* format, ...){
 	char buffer[256];
