@@ -7,6 +7,7 @@ uint32_t 	MQTTCommands::_bin_crc_received 		= 0;
 uint32_t 	MQTTCommands::_part_index_expected		= 0;
 
 Callback<void(worker_result*)>	MQTTCommands::_req_done;
+Callback<void()>				MQTTCommands::_blink_function;
 
 size_t 		MQTTCommands::_cmdcount;
 
@@ -587,12 +588,14 @@ void MQTTCommands::system_blink(picojson::value& json_data_incomming){
 	UNUSED(json_data_incomming);
 
 	__INFO("system/blink\n");
-
+	if(_blink_function){
+		_blink_function.call();
+	}
 	// blink only if byzance thread controls the led module
-	if(ByzanceCore::led_core_controlled()){
+	/*		if(ByzanceCore::led_core_controlled()){
 
 		// disable automatic blinking
-		Byzance::led_module(false);
+	Byzance::led_module(false);
 
 		// do the led blink sequence
 		LedModule::set(LED_COLOR_RED);
@@ -611,7 +614,8 @@ void MQTTCommands::system_blink(picojson::value& json_data_incomming){
 		__WARNING("led module is not controlled by Byzance\n");
 		_result.rc = ERROR_CODE_LED_ERROR;
 	}
-
+*/
+	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
 	return;
 
@@ -620,4 +624,9 @@ void MQTTCommands::system_blink(picojson::value& json_data_incomming){
 void MQTTCommands::attach_done(void (*function)(worker_result*)) {
 	__TRACE("attaching done interrupt\n");
 	_req_done = callback(function);
+}
+
+void MQTTCommands::attach_blink(Callback< void()> func) {
+	__TRACE("attaching blink function\n");
+	_blink_function = callback(func);
 }

@@ -43,12 +43,12 @@ void ByzanceCore::hook_attach(void){
 }
 
 void ByzanceCore::ticker_init(void){
-	ByzanceCore::_ticker.attach(&ByzanceCore::ticker_call, 1.0);
+	//ByzanceCore::_ticker.attach(&ByzanceCore::ticker_call, 1.0);
 }
 
 // is called every second
 void ByzanceCore::ticker_call(void){
-
+	Watchdog::instance()->service();
 	/*
 	 * Calculate CPU usage
 	 */
@@ -91,76 +91,6 @@ void ByzanceCore::ticker_call(void){
 			}
 		}
 	}
-
-	/*
-	 * LED module
-	 */
-
-	if(_led_core_controlled){
-		if(!LedModule::initialised()){
-			LedModule::init(LED_RED, LED_GRN, LED_BLUE);
-		}
-		if(BinManager::is_busy()){
-			LedModule::set(LED_COLOR_BUSY, LED_CODE_BUSY);
-
-			// bin manager is busy and wasn't busy -> call callback about change
-			if(!_bin_busy){
-				if(_bin_busy_callback){
-					_bin_busy_callback.call(true);
-				}
-				_bin_busy = true;
-			}
-
-		} else {
-
-			client_status_t status;
-
-			ByzanceClient::connection_status(&status);
-
-			if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-
-				if(_connection_backup){
-					LedModule::set(LED_COLOR_CONNECTED_BACKUP, LED_CODE_CONNECTED);
-				} else {
-					LedModule::set(LED_COLOR_CONNECTED_NORMAL, LED_CODE_CONNECTED);
-				}
-
-			// ignore connecting status, because it's temporary. We need to know last important status, like refused
-			// when server type was changed, blink like "disconnected"
-			} else if((status == CLIENT_CONNECTION_STATUS_DISCONNECTED) || (status == CLIENT_CONNECTION_STATUS_FAILED) || _connection_backup_changed) {
-
-				if(_connection_backup){
-					LedModule::set(LED_COLOR_DISCONNECTED_BACKUP, LED_CODE_DISCONNECTED);
-				} else {
-					LedModule::set(LED_COLOR_DISCONNECTED_NORMAL, LED_CODE_DISCONNECTED);
-				}
-
-				_connection_backup_changed = 0;
-
-			} else if(status == CLIENT_CONNECTION_STATUS_REFUSED){
-
-				if(_connection_backup){
-					LedModule::set(LED_COLOR_REFUSED_BACKUP, LED_CODE_REFUSED);
-
-				} else {
-					LedModule::set(LED_COLOR_REFUSED_NORMAL, LED_CODE_REFUSED);
-				}
-			}
-
-			// bin manager is't busy and was busy -> call callback about change
-			if(_bin_busy){
-				if(_bin_busy_callback){
-					_bin_busy_callback.call(false);
-				}
-
-				_bin_busy = false;
-			}
-		}
-	} else {
-		// disable LED module
-		LedModule::set(LED_COLOR_BLACK);
-	}
-
 	if(_connected_increase){
 		_connected++;
 	}
@@ -303,10 +233,6 @@ void ByzanceCore::connected_stop(){
 
 time_t ByzanceCore::connected_time(){
 	return _connected;
-}
-
-void ByzanceCore::led_module(bool state){
-	_led_core_controlled = state;
 }
 
 bool ByzanceCore::led_core_controlled(){

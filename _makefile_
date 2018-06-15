@@ -166,6 +166,7 @@ ifeq ($(ADD_BYZANCE), 1)
   SYS_OBJECTS += ./_libs_/byzance/ByzanceClient.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceWorker.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceJson.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/RGBModule.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/LedModule.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceClientRoutines.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/Console.$(BUILD_TARGET).o

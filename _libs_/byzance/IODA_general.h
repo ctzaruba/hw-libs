@@ -25,8 +25,9 @@
 #include "BinManager.h"
 #include "Configurator.h"
 #include "MqttManager.h"
-#include "LedModule.h"
-              
+#include "RGBModule.h"
+#include "mbed_events.h"
+
 #include "Watchdog.h"
 
 /**
@@ -741,6 +742,30 @@ protected:
     static Callback<void(bool)>		_bin_busy_callback;
 
     static Timeout 					_postponed_connection_timeout;
+
+    static void _update_rgb_module();
+
+    static bool _rgb_module_enabled;
+
+    static RGBModule *_rgb_module;
+
+    static EventQueue _queue;
+
+    static void _receive_msg_event();
+
+    static void _client_connection_change_event(client_status_t status);
+
+    static void _itf_status_changed_event(nsapi_event_t evt, intptr_t i);
+
+    static void _client_connect_event();
+
+    static void _link_up_event();
+
+    static void _link_down_event();
+
+    static void _link_connect_event();
+
+    static void _mqtt_blink_event();
 
 private:
     /*

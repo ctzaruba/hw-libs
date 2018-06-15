@@ -86,6 +86,15 @@ public:
      * @param worker_result
      *
      */
+	static void attach_blink(Callback< void()> func);
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param worker_result
+     *
+     */
 	template<typename T>
 	static void attach_done(T *object, void (T::*member)(worker_result*));
 
@@ -111,6 +120,7 @@ protected:
 
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
+	static Callback<void(void)>				_blink_function;
 
 	static size_t 		_cmdcount;
 

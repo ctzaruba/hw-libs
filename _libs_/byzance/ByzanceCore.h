@@ -15,8 +15,8 @@
 #include "byzance_config.h"
 
 #include "MqttBuffer.h"
-#include "LedModule.h"
 #include "BinManager.h"
+#include "Watchdog.h"
 
 #include <vector>
 #include <string>
@@ -89,12 +89,6 @@ public:
      * TO DO
 	 */
     static time_t connected_time();
-
-	/**
-     * Set who controls led module
-     * @param true - byzance library, false - user
-	 */
-    static void	led_module(bool state);
 
 	/**
      * Get who controls led module
@@ -185,13 +179,13 @@ public:
     static void attach_bin_busy(T *object, void (T::*member)(bool)) {
     	_bin_busy_callback.attach(object, member);
     }
-
+    static void ticker_call(void);
 protected:
 
     /**
 	*is called by ticker
 	*/
-	static void ticker_call(void);
+
 
     // how long is device connected to Homer
     static time_t		_connected;
