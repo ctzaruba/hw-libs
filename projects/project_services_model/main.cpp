@@ -49,63 +49,43 @@ int rc = 0;
 
 
 //Declaration of inputs and putputs===========================
-    DigitalOut BusSensor1 ( X01 );	//Bus detection pin 1
-	DigitalOut BusSensor2 ( X03 );	//Bus detection pin 2
 
-	DigitalIn BicyclePark1 ( Y05 ); //Button bicycle parking 1
-	DigitalIn BicyclePark2 ( Y13 ); //Button bicycle parking 2
-
-	DigitalOut PK1G ( Y08 );	//LED parking 1
-	DigitalOut PK1R ( Y10 );	//LED parking 2
-	DigitalOut PK2G ( Y03 );	//LED parking 3
-	DigitalOut PK2R ( Y04 );	//LED parking 4
-	DigitalOut PK3G ( Y06 );	//LED parking 5
-	DigitalOut PK3R ( Y01 );	//LED parking 6
-	//DigitalOut PK4G ( Y00 );	//LED parking 7
-	DigitalOut PK4R ( Y02 );	//LED parking 8
-
-	DigitalOut BPK1 ( Y12 );	//LED parking 9 Bicycle 1
-	DigitalOut BPK2 ( Y14 );	//LED parking 10 Bicycle 2
-
-	DigitalOut M11 ( Y09 );	//Output 1 motor DC1
-	DigitalOut M21 ( Y11 );	//Output 2 motor DC1
 	PwmOut 	   M1S ( Y07 );	// Speed control motor factory
-
-	DigitalIn PKS1 ( Y18 );  // Sensor Parking 1
-	DigitalIn PKS2 ( Y20 );  // Sensor Parking 2
-	DigitalIn PKS3 ( Y22 );  // Sensor Parking 3
-	DigitalIn PKS4 ( Y24 );  // Sensor Parking 4
-
-	DigitalIn TRSHS ( Y16 );  // Sensor trash 4
-	DigitalOut TRSHLED ( X08 );	//LED trash
+	PwmOut 	   Buzzer ( Y06 );	// Speed control motor factory
+    DigitalOut     M2S ( Y05 );	//Speed control motor bus
 
 	DigitalIn button (Y26 ); //Pushbutton for factory
 
 	AnalogOut AO1 ( Y23 );	// LED fading Street Lights 1
 	AnalogOut AO2 ( Y25 );	// LED fading Street Lights 2
 
-	DigitalOut ELED1 ( Y15 );	//Output emergency led
-	DigitalOut Buzzer ( X09 );	//Buzzer
-
 	DigitalIn motionSensor ( X13 ); //MotionSensor Pinea
 
-	DigitalOut LaserControl ( Y21 );	//Laser control pin
-	InterruptIn Laser1 ( Y19 ); //Laser sensor 1
-	InterruptIn Laser2 ( Y17 ); //Laser sensor 2
+	InterruptIn busSens ( Y19 ); //Laser sensor 1
+	InterruptIn safetySensor ( Y17 ); //Laser sensor 2
 
 //I2C Expander variables=======================================
+
 TCA6424A* expander[2];
 uint8_t dirs[3];
 
 //Program variables============================================
+int secondsRunning = 0;
+int suitcaseOn=false;
 
 //Parking variables
    bool Parking1 = false;
    bool Parking2 = false;
    bool Parking3 = false;
    bool Parking4 = false;
+
+   	 bool Parking1Last = false;
+     bool Parking2Last = false;
+     bool Parking3Last = false;
+     bool Parking4Last = false;
 //Trash variables
    bool trashEmpty = false;
+   bool trashEmptyLast =false;
 //Street Lights variables
 	bool personDet = false;
 	int secondsToDimm = 10;
@@ -116,17 +96,27 @@ uint8_t dirs[3];
 	bool state_previous = false;
 
 //Bicycle system variables
-	int bicycleDetected = 0;
-	int bicycleDetected2 = 0;
+    bool bicyclePark; //Button bicycle parking 2
+    bool bicyclePark2; //Button bicycle parking 2
+    bool bicycleParkLast; //Button bicycle parking 2
+    bool bicyclePark2Last; //Button bicycle parking 2
 	bool bicycleLocked =false;
 	bool bicycleLocked2 =false;
 	char cardID[15];
 	char cardID2[15];
 	char cardIDLocked[15];
 	char cardIDLocked2[15];
+	int secondsLocked1=6;
+	int secondsLocked2=6;
 
 //Bus wait time Variables
-	int secondsTimer = 30;
+	bool busSensor1=0;	//Bus detection
+	bool busWaiting=0;
+	bool busWaiting2=0;
+	int secondsWaiting=0;
+	int secondsMoving=0;
+	int busStop=0;
+	int secondsTimer = 13;
 	int secondsTimerM = 0;
 	int secondsTimerS = 0;
 	Ticker timer;
@@ -134,15 +124,23 @@ uint8_t dirs[3];
 	TLC59116 * pwm_driver;
 
 //Laser and conveyor variables
+	int cyclesMotorControl=0;
+	Ticker factoryMotorControlTimer;
 	int numberOfElements=0;
+	int productSens=0;
+	int productPassing=0;
 	int factoryOn = 0;
 	int buttonPressed=false;
 	int bossArrived=false;
 
 
 //Laser and emergency stop variables
-	int emergencyStop=-1;
+	int emergencyStop=-1;//-1 not activated -  1 activated
 	Ticker tmrFactoryButton;
+	Ticker emergencySoundTimer;
+	bool beepOn=false;
+	int beepCount=0;
+
 
 
 //Smart Mettering variables
@@ -191,7 +189,10 @@ void personNotDetected();//Function when movement is detected by sensor
 void testProgram();//function testing inputs and outputs
 void checkFactoryButton();// function to check if factory button is pressed
 void updateLCD();// function to update the lcd content
-float lcdY(float a);
+void factoryMotorControl();//function to control the factory motor speed
+void emergencySound();//function to control the factory motor speed
+void beepSound(float frec);
+
 
 
 
@@ -207,6 +208,8 @@ void pre_init(){
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
+	expander[0] = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
+
 }
 
 
@@ -216,15 +219,14 @@ void init(){
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
-//=====
+ //=====
 
-	M11=0;// Set outputs for motor DC1
-	M21=0;// Set outputs for motor DC2
+	M2S=0;// Set outputs for motor DC2
 	//button.rise(&buttonFactoryPressed); //Set function for the interrupt rising edge
-	Laser1.rise(&laserDetected); //Set function for the counting laser detection rising edge
-	Laser1.fall(&laserLost);//Set function for the counting laser detection falling edge
-	Laser2.rise(&laserSafetyDetected); //Set function for the safety laser detection rising edge
-	Laser2.fall(&laserSafetyLost);//Set function for the safety laser detection falling edge
+	busSens.rise(&laserDetected); //Set function for the counting laser detection rising edge
+	busSens.fall(&laserLost);//Set function for the counting laser detection falling edge
+	safetySensor.rise(&laserSafetyDetected); //Set function for the safety laser detection rising edge
+	safetySensor.fall(&laserSafetyLost);//Set function for the safety laser detection falling edge
 	if(meteoShieldActive) ms.cmd_reset();    // reset MS5637
 
 // 7 Segment LED initialization
@@ -237,131 +239,213 @@ void init(){
 	    pwm_driver->initialize(X07, X06);     // I2C SDA, I2C SCL
 
 	    timer.attach(&secondPassed, 1);//Bus Timer initialization
-//Motion sesnsor function initialization
-	    timerSensor.attach(&checkSensors, 0.3);//motion sensor Timer initialization
-	    tmrFactoryButton.attach(&checkFactoryButton, 0.05); // check factory button
 
 
-// RFID initialization
-	rc = RfChip.PCD_Init();
-		if(rc){
 
-		} else {
-			to_computer("RFchip init done\n");
-			// Get the MFRC522 software version
-			uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
-			to_computer("MFRC522 Software Version: 0x%02X", v);
-			if (v == 0x91){
-				to_computer(" = v1.0");
-			} else if (v == 0x92){
-				to_computer(" = v2.0");
-			} else {
-				to_computer(" (unknown)");
-			}
-			to_computer("\n");
-			// When 0x00 or 0xFF is returned, communication probably failed
-			if ((v == 0x00) || (v == 0xFF)) {
-				to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
-			}
-		}
-//=======
+	//I2C Expander initialization
+		dirs[0] = 0b00000000;
+		dirs[1] = 0b11000000;
+		dirs[2] = 0b11110111;
+		expander[0]->initialize(Y20, Y21);
+		expander[0]->setAllDirection(dirs);
+		to_computer("I2C initizallized\n");
+
+	//=======
+		// RFID initialization
+			rc = RfChip.PCD_Init();
+				if(rc){
+
+				} else {
+					to_computer("RFchip init done\n");
+					// Get the MFRC522 software version
+					uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+					to_computer("MFRC522 Software Version: 0x%02X", v);
+					if (v == 0x91){
+						to_computer(" = v1.0");
+					} else if (v == 0x92){
+						to_computer(" = v2.0");
+					} else {
+						to_computer(" (unknown)");
+					}
+					to_computer("\n");
+					// When 0x00 or 0xFF is returned, communication probably failed
+					if ((v == 0x00) || (v == 0xFF)) {
+						to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+					}
+				}
+		//=======
+
 
 //LCD initialization
 	PinName MOSI = X14;
-	PinName MISO = X12;
+	PinName MISO = X12;// not used
 	PinName CLK = X10;
 	PinName A0 = X03;
 	PinName RST = X01;
-	PinName CS = X02;
-	PinName CS2 = X15;
+	PinName CS = X15;
+	PinName CS2 = X02;
 
 	//New display instance -  MOSI MISO SCLK A0 RST CS
 	glcd = new ST7565(MOSI, MISO, CLK, A0, RST, CS);
 	glcd2 = new ST7565(MOSI, MISO, CLK, A0, RST, CS2);
     // Init display
 	glcd->begin();
+    glcd2->begin();
     // Display grafical memory
 	glcd->display();
-	Thread::wait(5000);
+	glcd2->display();
+	Thread::wait(1000);
 	//LCD Update
 	lcdUpdate.attach(&updateLCD, 0.1);// LCD update Timer inizialization
 //=======
-//I2C Expander initialization
-	expander[0] = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
-	dirs[0] = 0x00;//dirs[0] = 0x00;
-	dirs[0] = 0x00;//dirs[1] = 0x03;
-	dirs[0] = 0x00;//dirs[2] = 0xEF;
-	//expander[0]->initialize(Y20, Y21);
-	//expander[0]->setAllDirection(dirs);
 
-//=======
-
-	#if BYZANCE_OVER_USB
-	to_computer("running over USB\n");
-	#else
-	to_computer("running over SERIAL\n");
-	#endif
-    to_computer("ip=%s\n", Byzance::get_ip_address());
-	Byzance::get_uptime(&tmp32);
-			to_computer("uptime=%d\n", tmp32);
+//chceck sensors functions
+	   timerSensor.attach(&checkSensors, 0.3);//motion sensor Timer initialization
+	   tmrFactoryButton.attach(&checkFactoryButton, 0.05); // check factory button
+	   factoryMotorControlTimer.attach(&factoryMotorControl, 0.1);//factory motor control
+	   emergencySoundTimer.attach(&emergencySound, 0.1);//factory motor control
+//=====
 
 			testProgram();
+
 
 }
 
 void loop(){
 
-	//to_computer( "SensorAuto:%d" , PKS3.read()); //Read digital pin and sending the value trough Serial
-	//to_computer( ":SensorTrash:%d" , TRSHS.read()); //Read digital pin and sending the value trough Serial
+//Read all sensors
+        Parking1=expander[0]->readPin(20);
+		Parking2=expander[0]->readPin(21);
+	    Parking3=expander[0]->readPin(22);
+		Parking4=expander[0]->readPin(23);
 
-	if(PKS1.read()==1){PK1G = 1; PK1R = 0;}
-	else {PK1G = 0; PK1R = 1;}; // if Sensor detects car turns the trash led on
+		bicyclePark= !expander[0]->readPin(18);
+		bicyclePark2= !expander[0]->readPin(17);
 
-	if(PKS2.read()==1){PK2G = 1; PK2R = 0;}
-		else {PK2G = 0; PK2R = 1;}; // if Sensor detects car turns the trash led on
+		productSens=!expander[0]->readPin(15);
+		if(productSens){
+			if((factoryOn==1 || factoryOn==2) && productPassing==0){ numberOfElements++; productPassing=1;}
+		}else{productPassing=0;}
+		trashEmpty=!expander[0]->readPin(14);
 
-	if(PKS3.read()==1){PK3G = 1; PK3R = 0;}
-		else {PK3G = 0; PK3R = 1;}; // if Sensor detects car turns the trash led on
+		if(Parking1!=Parking1Last || Parking2!=Parking2Last || Parking3!=Parking3Last|| Parking4!=Parking4Last ){
+		beepSound(0.0008);
+		Parking1Last=Parking1; Parking2Last=Parking2; Parking3Last=Parking3; Parking4Last=Parking4;
+		}
+		if(bicyclePark!=bicycleParkLast || bicyclePark2!=bicyclePark2Last || trashEmpty!=trashEmptyLast ){
+		beepSound(0.0009);
+		bicycleParkLast=bicyclePark ; bicyclePark2Last=bicyclePark2 ; trashEmptyLast=trashEmpty;
 
-	if(PKS4.read()==1){ PK4R = 0;}
-		else { PK4R = 1;}; // if Sensor detects car turns the trash led on
+		}
 
+//turn Leds depending on read values
+    if(Parking1==1){expander[0]->writePin(0,1); expander[0]->writePin(2,0);}
+	else {expander[0]->writePin(0,0); expander[0]->writePin(2,1);} // Parking spot 1
+	if(Parking2==1){expander[0]->writePin(1,1); expander[0]->writePin(3,0);}
+	else {expander[0]->writePin(1,0); expander[0]->writePin(3,1);} // Parking spot 2
+	if(Parking3==1){expander[0]->writePin(4,1); expander[0]->writePin(6,0);}
+	else {expander[0]->writePin(4,0); expander[0]->writePin(6,1);} // Parking spot 3
+	if(Parking4==1){expander[0]->writePin(5,1); expander[0]->writePin(7,0);}
+	else {expander[0]->writePin(5,0); expander[0]->writePin(7,1);} // Parking spot 4
 
-	if(TRSHS.read()==1) TRSHLED = 0; else TRSHLED = 1 ; // if Sensor detects an object turns the trash led on
+	if(bicycleLocked==1){expander[0]->writePin(9,1);}
+		else {expander[0]->writePin(9,0);} //Bike parking 1
+	if(bicycleLocked2==1){expander[0]->writePin(8,1);}
+			else {expander[0]->writePin(8,0);} //Bike parking 1
+
+	if(trashEmpty==1){expander[0]->writePin(13,1);}
+	else {expander[0]->writePin(13,0);} //Trash led
+
+	if(emergencyStop>-1){expander[0]->writePin(10,1);}
+		else {expander[0]->writePin(10,0);} //Emergency leds
+
+	if(secondsRunning>5 && secondsRunning<8){
+		M1S.period( 0.05f ); // Setting period 0.1s
+
+	}
+
+	if(busWaiting) expander[0]->writePin(12,0);
+	else expander[0]->writePin(12,1);
+
+	switch(factoryOn){
+		case 0:expander[0]->writePin(11,0); break;
+		case 1:expander[0]->writePin(11,1); expander[0]->writePin(10,0);
+		if(emergencyStop==0) {emergencyStop=-1;}
+		break;
+		case 2:expander[0]->writePin(11,1);
+		break;
+		default:
+			break;
+		}
+
+	if (Parking4==0 && bossArrived==false && secondsRunning>5 ){
+			   buttonFactoryPressed();
+			   bossArrived=true;}
+
 
     // Shield RFID Function
-	bicycleLocked?  BPK1=1 : BPK1=0;
-	bicycleLocked2?  BPK2=1 : BPK2=0;
-
-    if (bicycleDetected==1 || bicycleDetected2==1){
+    if (bicyclePark==1 && secondsLocked1>5){
+    	to_computer("Bike 1 ");
      if (RfChip.PICC_IsNewCardPresent()){
-        //to_computer(":RF:1");
         // Select one of the cards
         if (RfChip.PICC_ReadCardSerial()){
         	// Print Card UID
-        	//to_computer(":ID:");
+        	to_computer(":ID:");
         	sprintf(cardID, "");
         	for (uint8_t i = 0; i < RfChip.uid.size; i++){
-        		//to_computer("%02X", RfChip.uid.uidByte[i]);
         		sprintf(cardID, "%s%02X",cardID, RfChip.uid.uidByte[i]);
+                if(bicycleLocked==false) sprintf(cardIDLocked, "%s%02X",cardIDLocked, RfChip.uid.uidByte[i]);
 
-        		if( bicycleDetected==1 && bicycleLocked==false) sprintf(cardIDLocked, "%s%02X",cardIDLocked, RfChip.uid.uidByte[i]);
-        		if( bicycleDetected2==1 && bicycleLocked2==false) sprintf(cardIDLocked2, "%s%02X",cardIDLocked2, RfChip.uid.uidByte[i]);
-        		        		}
-        	//to_computer(":");
+                }
+
         }
         // Print Card type
         uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-        if (bicycleDetected==1 && bicycleLocked==false) {bicycleLocked=true;}
-                else if (bicycleDetected==1 && bicycleLocked==true && cardID[0]==cardIDLocked[0]) {bicycleLocked=false; sprintf(cardIDLocked,"");}
-        if (bicycleDetected2==1 && bicycleLocked2==false) {bicycleLocked2=true;}
-                else if (bicycleDetected2==1 && bicycleLocked2==true && cardID2[0]==cardIDLocked2[0]) {bicycleLocked2=false; sprintf(cardIDLocked2,"");;}
+        bool cardAccepted=true;
+        for (int i = 0; i < 15; i++){if(cardID[i]!=cardIDLocked[i]) cardAccepted=false;}
+        if (bicyclePark==1 && bicycleLocked==false) {bicycleLocked=true; secondsLocked1=0; beepSound(0.0002);}
+        else if (bicyclePark==1 && bicycleLocked==true && cardAccepted) {bicycleLocked=false; sprintf(cardIDLocked,"");beepSound(0.0002);}
+        else if(bicyclePark==1 && bicycleLocked==true && cardAccepted==false){beepSound(0.0009);beepSound(0.0009);}
+
+        to_computer(" IDfound:%s IDlocked:%s locked:%d: \n", cardID, cardIDLocked, bicycleLocked);
+
      }
+     else{to_computer("NO card");}
     }
+
+    if (bicyclePark2==1 && secondsLocked2>5){
+         if (RfChip.PICC_IsNewCardPresent()){
+            // Select one of the cards
+            if (RfChip.PICC_ReadCardSerial()){
+            	// Print Card UID
+            	to_computer(":ID:");
+            	sprintf(cardID, "");
+            	for (uint8_t i = 0; i < RfChip.uid.size; i++){
+            		sprintf(cardID, "%s%02X",cardID, RfChip.uid.uidByte[i]);
+            		if(bicycleLocked2==false) sprintf(cardIDLocked2, "%s%02X",cardIDLocked2, RfChip.uid.uidByte[i]);
+            		        		}
+
+            }
+            bool cardAccepted=true;
+            for (int i = 0; i < 15; i++){if(cardID[i]!=cardIDLocked2[i]) cardAccepted=false;}
+            if (bicyclePark2==1 && bicycleLocked2==false) {bicycleLocked2=true; secondsLocked2=0; beepSound(0.0002);}
+            else if (bicyclePark2==1 && bicycleLocked2==true && cardAccepted) {bicycleLocked2=false; sprintf(cardIDLocked2,""); beepSound(0.0002);}
+            else if(bicyclePark2==1 && bicycleLocked2==true && cardAccepted==false){beepSound(0.0009);beepSound(0.0009);}
+         }
+        }
+
+
+
+
+
+
+
+
+
         //End RFID function
 
     //Start 7Segments LEd function plus bus Wait time
-    seven_segment->display_number(secondsTimerM,0);// Display time left for bus
+    seven_segment->display_number(secondsTimerS,0);// Display time left for bus
 
     //Shileld Meteo Function
     //reading data from SHT21
@@ -378,40 +462,24 @@ void loop(){
     AO2=lightValue;
 
  //sendData to pc
- to_computer("P1:%d:P2:%d:P3:%d:P4:%d:B1:%d:B2:%d:Bikelocked1:%d:Bikelocked2:%d:NFCID1:%s:NFCID2:%s:BustTime:%d:BusPosX:%d:BusPosY:%d:LightsTime:%d:personDetected:%d:TrashCan:%d:FactoryState:%d:Nproducts:%d:Light:%d:Temperature:%d:Humidity:%d:EmergencyStop:%d:\n",Parking1,Parking2,Parking3,Parking4,bicycleDetected,bicycleDetected2,bicycleLocked,bicycleLocked2,cardID,cardID2,secondsTimerS,busPosX,busPosY,secondsLeftToDimm,personDet,trashEmpty,factoryOn,numberOfElements,l,t,h,emergencyStop);
+ //to_computer("P1:%d:P2:%d:P3:%d:P4:%d:B1:%d:B2:%d:Bikelocked1:%d:Bikelocked2:%d:NFCID1:%s:NFCID2:%s:BustTime:%d:BusPosX:%d:BusPosY:%d:LightsTime:%d:personDetected:%d:TrashCan:%d:FactoryState:%d:Nproducts:%d:Light:%d:Temperature:%d:Humidity:%d:EmergencyStop:%d:\n",Parking1,Parking2,Parking3,Parking4,bicyclePark,bicyclePark2,bicycleLocked,bicycleLocked2,cardID,cardID2,secondsTimerS,busPosX,busPosY,secondsLeftToDimm,personDet,trashEmpty,factoryOn,numberOfElements,l,t,h,emergencyStop);
 
-Thread::wait(200);
+Thread::wait(50);
 }
 
 
 void buttonFactoryPressed(){
-	M21=1;
 	factoryOn++;
 	factoryOn>2 ? factoryOn=0 : 0;
-	switch(factoryOn){
-	case 0: M11=0; LaserControl=0;
-		break;
-	case 1:M11=1; LaserControl=1; ELED1=0;
-	emergencyStop==0? emergencyStop=-1:0;
-	M1S.period( 1.0f ); // Setting period 4s
-	M1S.write( 0.5f ); // 50% duty cycle, relative to the period
-		break;
-	case 2:M11=1; LaserControl=1;
-	M1S.period( 0.5f ); // Setting period 4s
-	M1S.write( 0.50f ); // 50% duty cycle, relative to the period
-		break;
-	default:M11=0;  LaserControl=0;
-	}
-
-
-
+	if (suitcaseOn==false){suitcaseOn=true; M1S.write( 0.3f ); beepSound(0.0001);}
 }
 
 
 void laserDetected(){
 
-	(factoryOn==1 || factoryOn==2) ? numberOfElements++: 0;
-
+	if(busSensor1==0 && secondsMoving>3 ) {
+	busSensor1=busSens;
+	busWaiting=true;}
 
 
 
@@ -430,27 +498,39 @@ void laserSafetyDetected(){
 
 void laserSafetyLost(){
 	if(factoryOn==1 || factoryOn==2){
-		M11 = 0;
 		emergencyStop=1;
-	    ELED1=1;
 	    factoryOn=0;
-	    LaserControl=0;
+
+
 	}
 }
 void secondPassed(){
+	secondsRunning++;
 	secondsTimer>0 ? secondsTimer--: 0;
 	secondsTimerM=secondsTimer/60;
 	secondsTimerS=(secondsTimer%60);
+	if (busWaiting) secondsWaiting++;
+	if (secondsWaiting==5) {secondsWaiting=0; busWaiting=false; busStop=!busStop; secondsMoving=0;}
+
+	if((busSensor1==1 && busStop==0) || (busWaiting==1 && busStop==0)){busPosY=12;busPosX=0;secondsTimer=0;busSensor1=0; }
+	else if((busSensor1==1 && busStop==1) || (busWaiting==1 && busStop==1)) {busPosY=2;busPosX=1;busSensor1=0;}
+	else if(busPosY+2>14 && busPosX==0 && busStop==1) {busPosX++; secondsMoving++;}
+	else if(busPosX==1 && busPosY-2>-1){ busPosY-=2;secondsMoving++;}
+	else if(busPosX==0 && busPosY<14){ busPosY+=2;secondsMoving++;}
+	else if(busPosY-2<0 && busPosX==1 && busStop==0) {busPosX=0;secondsMoving++;}
+	if(busPosY==14 && busPosX==1) secondsTimer=13;
 
 
 	secondsLeftToDimm>0 ? secondsLeftToDimm-=1: personDet=false;
 	personDet ? secondsLeftToDimm=secondsToDimm: 0;
-	if(busPosY+1>14 && busPosX==0) {busPosX++;}
-	else if(busPosX==1 && busPosY-1>-1){ busPosY--;}
-	else if(busPosX==0 && busPosY<15){ busPosY++;}
-	else if(busPosY-1<0 && busPosX==1) {busPosX=0;}
-	if(busPosY==14 && busPosX==1) secondsTimer=30;
+
+	if (bicycleLocked){secondsLocked1++;}
+	if (bicycleLocked2){secondsLocked2++;}
+
+
 }
+
+
 void checkSensors(){
 	state_current = motionSensor.read();
 	    if (state_current != state_previous) {
@@ -462,19 +542,11 @@ void checkSensors(){
 	        state_previous = state_current;
 	    }
 
-	   Parking1=PKS1;
-	   Parking2=PKS2;
-	   Parking3=PKS3;
-	   Parking4=PKS4;
-	   if (Parking4==0 && bossArrived==false){
-		   buttonFactoryPressed();
-		   bossArrived=true;
 
-	   }
-	   trashEmpty=TRSHS;
+
 	   l=(32768-light.read_u16())/1000;
-	   bicycleDetected=BicyclePark1;
-	   bicycleDetected2=BicyclePark2;
+	   bicyclePark=bicyclePark;
+	   bicyclePark2=bicyclePark2;
 
 }
 void updateLCD(){
@@ -487,7 +559,7 @@ void updateLCD(){
 	conveyorStatus>4? conveyorStatus=0:0;
 
 	char trashDesc[5];
-	if(trashEmpty) sprintf(trashDesc,"Empty"); else sprintf(trashDesc,"Full");
+	if(!trashEmpty) sprintf(trashDesc,"Empty"); else sprintf(trashDesc,"Full");
 		sprintf(str1," Smart City          ");
 		sprintf(str2,"   1    Bus    Lights");
 		if(secondsLeftToDimm>0)
@@ -520,8 +592,8 @@ void updateLCD(){
 		if (Parking2) glcd->drawcircle(3, 20, 3, 1); else glcd->fillcircle(3, 20, 3, 1);
 		if (Parking3) glcd->drawcircle(3, 28, 3, 1); else glcd->fillcircle(3, 28, 3, 1);
 		if (Parking4) glcd->drawcircle(3, 36, 3, 1); else glcd->fillcircle(3, 36, 3, 1);
-		if (!bicycleDetected) {glcd->drawcircle(3, 52, 3, 1);}else {glcd->fillcircle(3, 52, 3, 1); }
-		if (!bicycleDetected2) {glcd->drawcircle(3, 60, 3, 1);}else {glcd->fillcircle(3, 60, 3, 1);}
+		if (!bicyclePark) {glcd->drawcircle(3, 52, 3, 1);}else {glcd->fillcircle(3, 52, 3, 1); }
+		if (!bicyclePark2) {glcd->drawcircle(3, 60, 3, 1);}else {glcd->fillcircle(3, 60, 3, 1);}
 		//bike cards
 		if (bicycleLocked) {glcd->drawrect(24, 48, 7, 7, 1); glcd->setpixel(27, 51, 1);}
 		if (bicycleLocked2) {glcd->drawrect(24, 56, 7, 7, 1); glcd->setpixel(27, 59, 1); }
@@ -553,7 +625,7 @@ void updateLCD(){
 		//light box:
 		glcd->drawrect(90, 16, 35, 7, 1);
 		//trash:
-		if (trashEmpty==1) glcd->drawcircle(120, 58, 5, 1); else glcd->fillcircle(120, 58, 5, 1);
+		if (trashEmpty==0) glcd->drawcircle(120, 58, 5, 1); else glcd->fillcircle(120, 58, 5, 1);
 	    //Bus blinking
 		if (busBlink) glcd->drawrect(50+busPosX*12, 18+busPosY*2, 7, 9, 0); else glcd->fillrect(50+busPosX*12, 18+busPosY*2, 7, 9, 0);
 		glcd->display();
@@ -581,7 +653,7 @@ void updateLCD(){
 			else
 			sprintf(str6,"Light:0%d           ",l);
 			sprintf(str7,"Temp :%d            ",t);
-			sprintf(str8,"Humid:%d            ",h);
+			sprintf(str8,"Humid:%d     E  T   ",h);
 			glcd2->clear();
 			glcd2->drawstring(0,0,str1);
 			glcd2->drawline(0, 7, 127, 7, 1);
@@ -604,13 +676,29 @@ void updateLCD(){
 			glcd2->drawrect(96+17, 34+conveyorStatus*conveyorSpeed, 4, 4, 0);
 			glcd2->drawrect(96+17, 46+conveyorStatus*conveyorSpeed, 4, 4, 0);
 			glcd2->drawrect(96+17, 58+conveyorStatus*conveyorSpeed, 4, 4, 0);
+			//Smart Mettering
+			glcd2->drawcircle(98, 58, 5, 1);
+			glcd2->drawcircle(80, 58, 5, 1);
+			if(factoryOn==0) glcd2->fillrect(77, 41, 7, 10, 1);
+			if(factoryOn==1) glcd2->fillrect(77, 25, 7, 26, 1);
+			if(factoryOn==2) glcd2->fillrect(77, 10, 7, 41, 1);
+
+			glcd2->fillrect(95, 23, 7, 28, 1);
 
 			//Emergency stop
-			if (emergencyStop>=0) glcd->drawcircle(77, 35, 20, 20);
+			if (emergencyStop>=0) {
+				glcd2->fillcircle(77, 35, 20, 0);
+				glcd2->drawstring(0,4,str5);
+				glcd2->drawcircle(77, 35, 20, 1);
+			}
+
+
+
 
 			glcd2->display();
-
 			//glcd2->pauseConnection();
+
+
 
 
 
@@ -629,43 +717,35 @@ void personNotDetected(){
 	}
 
 void testProgram(){
-	PK1G=1;
-	PK2G=1;
-	PK3G=1;
-	//PK4G=1;
 
-	BPK1=0;
-	BPK2=0;
+	expander[0]->writePin(0,1);
+	expander[0]->writePin(2,1);
+	expander[0]->writePin(4,1);
+	expander[0]->writePin(6,1);
+	expander[0]->writePin(8,0);
+	expander[0]->writePin(9,0);
+	expander[0]->writePin(13,0);
+	expander[0]->writePin(10,0);
 
-	TRSHLED=0;
-	ELED1=0;
-
-    //for(int i=0;i<24;i++){
-	//expander[0]->writePin(i,1);
-	//}
-   // to_computer("Encendidos\n");
 	Thread::wait(1000);
-	PK1G=0;
-	PK2G=0;
-	PK3G=0;
-	//PK4G=0;
-
-	PK1R=1;
-	PK2R=1;
-	PK3R=1;
-	PK4R=1;
-
-	BPK1=1;
-	BPK2=1;
-
-	TRSHLED=1;
-	ELED1=1;
-	//for(int i=0;i<24;i++){
-	//expander[1]->writePin(i,0);}
-	//to_computer("Apagados\n");
-
-	//Thread::wait(1000);
-	ELED1=0;
+	expander[0]->writePin(0,0);
+	expander[0]->writePin(2,0);
+	expander[0]->writePin(4,0);
+	expander[0]->writePin(6,0);
+	expander[0]->writePin(1,1);
+	expander[0]->writePin(3,1);
+	expander[0]->writePin(5,1);
+	expander[0]->writePin(7,1);
+	expander[0]->writePin(8,1);
+	expander[0]->writePin(9,1);
+	expander[0]->writePin(13,1);
+	expander[0]->writePin(10,1);
+	Thread::wait(900);
+	Buzzer.period( 0.0003f );
+	Buzzer.write( 0.5f );
+	Thread::wait(100);
+	Buzzer.write( 0.0f );
+    expander[0]->writePin(10,0);
 }
 
 void checkFactoryButton(){
@@ -680,6 +760,43 @@ void checkFactoryButton(){
 		buttonPressed=false;
 
 	}
+
+}
+
+void factoryMotorControl(){
+	switch(factoryOn){
+			case 0: M2S=0; break;
+			case 1:
+			if(cyclesMotorControl==0) {M2S=0;}
+			if(cyclesMotorControl>8) {M2S=1; cyclesMotorControl=-1;}
+
+			break;
+			case 2:
+				if(cyclesMotorControl==0) {M2S=0;}
+				if(cyclesMotorControl>4) {M2S=1; cyclesMotorControl=-1;}
+			break;
+			default:;
+			}
+	cyclesMotorControl++;
+
+}
+
+void emergencySound(){
+	 beepCount++;
+if(emergencyStop!=-1){
+		 if(!beepOn && beepCount<6) {Buzzer.write( 0.5f ); beepOn=true;}
+		 else {Buzzer.write( 0.0f ); beepOn=false;}
+
+		if (beepCount>30){beepCount=0;}
+}
+}
+
+void beepSound(float frec){
+	Buzzer.period( frec );
+	Buzzer.write( 0.5f );
+	Thread::wait(80);
+	Buzzer.write( 0.0f );
+	Buzzer.period( 0.0003f );
 
 }
 
