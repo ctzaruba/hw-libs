@@ -83,8 +83,8 @@ void MQTTInfo::cpuload(picojson::value& json_data_incomming){
 
 	__TRACE("homer is requesting cpuload\n");
 
-	(*_result.json_out)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
-	__INFO("cpuload = %u\n", ByzanceCore::cpu_load);
+	(*_result.json_out)["cpuload"] = picojson::value((double)Byzance::get_cpuload());
+	__INFO("cpuload = %u\n", Byzance::get_cpuload());
 
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
@@ -491,9 +491,10 @@ void MQTTInfo::uptime(picojson::value& json_data_incomming){
 	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting uptime\n");
-
-	(*_result.json_out)["uptime"] = picojson::value((double)ByzanceCore::uptime);
-	__INFO("uptime = %u\n", (unsigned int)ByzanceCore::uptime);
+	uint32_t tmp32;
+	Byzance::get_uptime(&tmp32);
+	(*_result.json_out)["uptime"] = picojson::value((double)tmp32);
+	__INFO("uptime = %u\n", (unsigned int)tmp32);
 
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
@@ -756,7 +757,7 @@ void MQTTInfo::threads(picojson::value& json_data_incomming){
 	char buffer[256], buffer2[64];
 
 
-	sprintf(buffer, "%d %%", ByzanceCore::cpu_load);
+	sprintf(buffer, "%d %%", Byzance::get_cpuload());
 	(*_result.json_out)["_CPU load_"] = picojson::value(buffer);
 
 	//////// ByzanceClient ////////

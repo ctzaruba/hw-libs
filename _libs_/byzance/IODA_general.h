@@ -30,6 +30,11 @@
 
 #include "Watchdog.h"
 
+#define MAX_HOOK_IODAG3	10460631
+#define MAX_HOOK_DEVICE 1758912
+
+#define MAX_HOOK MAX_HOOK_IODAG3
+
 /**
  * CONNECTION TYPE
  */
@@ -340,7 +345,7 @@ class Byzance {
 	 *
 	 * \return Full ID
 	 */
-	static Byzance_Err_TypeDef get_full_id(char* val);
+	static char* get_full_id();
 
 	/** Value of supply voltage
 	 *
@@ -643,6 +648,9 @@ class Byzance {
      */
     static bool get_connected_link(void);
 
+    static uint8_t get_cpuload();
+
+    static bool is_restart_pending();
 
 protected:
 
@@ -766,6 +774,32 @@ protected:
     static void _link_connect_event();
 
     static void _mqtt_blink_event();
+
+    static void _second_timer_event();
+
+    static void 		_restart_event(time_t time);
+
+    static void			_do_restart();
+
+    static void 		_idle_hook_func();
+
+    static time_t		_uptime;
+
+    static time_t		_connected_time;
+
+    static uint32_t 	_hook_cnt;
+
+    static uint8_t 		_cpu_load;
+
+    static int			_restart_event_id;
+
+    static bool 		_restart_pending;
+
+    static bool			_nwk_device_error;
+
+    static Ticker		_ticker;
+
+    static char 		_full_id[32];
 
 private:
     /*

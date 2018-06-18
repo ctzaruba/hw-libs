@@ -109,7 +109,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+=mac_addr;
 		response+="</td></tr>\n";
 		response+="<tr><td>full_id</td><td>";
-		response+=ByzanceCore::_fullID;
+		response+=Byzance::get_full_id();
 		response+="</td></tr>\n";
 		response+="<tr><td>web console</td><td>";
 		if(Console::enabled()){
@@ -141,7 +141,9 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+="</td></tr>\n";
 
 		response += "<tr><td>connected timer</td><td>";
-		sprintf(_buffer, "%u", (unsigned int)ByzanceCore::connected_time());
+		uint32_t temp;
+		Byzance::get_connected_time(&temp);
+		sprintf(_buffer, "%u", (unsigned int)temp);
 		response += _buffer;
 		response += "</td></tr>";
 
@@ -168,7 +170,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</td></tr>";
 
 		response += "<tr><td>Uptime</td><td>";
-		sprintf(_buffer, "%u", (unsigned int)ByzanceCore::uptime);
+		Byzance::get_uptime(&temp);
+		sprintf(_buffer, "%u", (unsigned int)temp);
 		response += _buffer;
 		response += "</td></tr>";
 		response += "</table>";
@@ -176,17 +179,17 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<h2>Restart</h2>";
 		response += "<table cellspacing='10px'>";
 		response+="<tr><td width='150px'>Pending</td><td>";
-		if(ByzanceCore::restart_pending){
+		if(Byzance::is_restart_pending()){
 			response += "<div style=\"color:green\">true</div>";
 		} else {
 			response += "<div style=\"color:red\">false</div>";
 		}
 		response+="</td></tr>";
 
-		response += "<tr><td>counter:</td><td>";
+		/*response += "<tr><td>counter:</td><td>";
 		sprintf(_buffer, "%d\n", (int)ByzanceCore::restart_sec);
 		response += _buffer;
-		response += "</td></tr>";
+		response += "</td></tr>";*/
 		response += "</table>";
 
 		response += footer;
@@ -258,10 +261,10 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		 */
 
 		response +="<h2>CPU load</h2>";
-		if(ByzanceCore::cpu_load<50){
+		if(Byzance::get_cpuload()<50){
 			// zelená
 			response+= "<div style=\"color:#006400; font-size:50px\">";
-		} else if (ByzanceCore::cpu_load > 90) {
+		} else if (Byzance::get_cpuload() > 90) {
 			// červená
 			response+="<div style=\"color:#FF0000; font-size:50px\">";
 		} else {
@@ -269,7 +272,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			response+= "<div style=\"color:#FFA500; font-size:50px\">";
 		}
 
-		sprintf(_buffer, "%d %%", ByzanceCore::cpu_load);
+		sprintf(_buffer, "%d %%", Byzance::get_cpuload());
 		response += _buffer;
 		response += "</div>";
 

@@ -51,13 +51,6 @@ class ByzanceCore {
 public:
 
 	/**
-	 * Init idle hook and ticker (used for computing CPU LOAD)
-	 * TO DO
-	 */
-	static void hook_attach(void);
-	static void ticker_init(void);
-
-	/**
 	 * Outputs functions
 	 */
     static int	digital_output_set_value(const char *name, bool value);
@@ -70,37 +63,6 @@ public:
 	 */
     static void catastropic_failure(int code = 0);
 
-	/**
-     * TO DO
-	 */
-    static time_t restart(time_t sec = 0);
-
-	/**
-     * TO DO
-	 */
-    static void connected_start();
-
-	/**
-     * TO DO
-	 */
-    static void connected_stop();
-
-	/**
-     * TO DO
-	 */
-    static time_t connected_time();
-
-	/**
-     * Get who controls led module
-     * @return true - byzance library, false - user
-	 */
-    static bool led_core_controlled();
-
-	/**
-     * TO DO
-	 */
-    static void	connection_backup(bool connection);
-  
     /**
      * Byzance registrations
      */
@@ -123,96 +85,7 @@ public:
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
 
-    static char			*_fullID;
-
-    /*
-     * Load of MCU 0-100%
-     */
-    static uint8_t 		cpu_load;
-
-    // how long is device running from last restart (in seconds)
-    static time_t		uptime;
-
-    static bool			restart_pending;
-
-    static time_t		restart_sec;
-
-    // software request for restart
-    /** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param bool
-     *
-     */
-    static void attach_restart_follows(void (*function)(void));
-
-    /** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param bool
-     *
-     */
-    template<typename T>
-    static void attach_restart_follows(T *object, void (T::*member)(void)) {
-    	_restart_follows_callback.attach(object, member);
-    }
-
-    /** BinBusy callback
-     *
-     * BinManager is busy
-     *
-     * @param bool
-     *
-     */
-    static void attach_bin_busy(void (*function)(bool));
-
-    /** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param bool
-     *
-     */
-    template<typename T>
-    static void attach_bin_busy(T *object, void (T::*member)(bool)) {
-    	_bin_busy_callback.attach(object, member);
-    }
-    static void ticker_call(void);
 protected:
-
-    /**
-	*is called by ticker
-	*/
-
-
-    // how long is device connected to Homer
-    static time_t		_connected;
-
-    // automatically increase connected time
-    static bool 		_connected_increase;
-	
-    static bool			_led_core_controlled;
-
-	/**
-	* is called when MCU is in idle -> computes CPU LOAD
-	*/
-	static void idle_hook(void);
-
-    static Ticker		_ticker;
-
-    // internal restart pending callback
-    static Callback<void(void)>		_restart_follows_callback;
-
-    // BinManager is busy - last state
-    static bool _bin_busy;
-
-    // BinManager is busy
-    static Callback<void(bool)>		_bin_busy_callback;
-
-    static bool	_connection_backup;
-    static bool	_connection_backup_changed;
 
 private:
 	/**
