@@ -14,7 +14,7 @@
 class RGBModule{
 public:
 
-	RGBModule(PinName r, PinName g, PinName b, float period = 0.1, bool inverted = BYZANCE_LED_MODULE_INVERTED):_rgb_bus(r,g,b),_data_protect(1){
+	RGBModule(PinName r, PinName g, PinName b, float period = 0.1, bool inverted = BYZANCE_LED_MODULE_INVERTED):_rgb_bus(b,g,r),_data_protect(1){
 		_inverted = inverted;
 		_rgb_bus = _get_color(LED_COLOR_BLACK);
 		_data_changed = 0;
