@@ -290,7 +290,9 @@ void init(){
 	glcd2 = new ST7565(MOSI, MISO, CLK, A0, RST, CS2);
     // Init display
 	glcd->begin();
-    glcd2->begin();
+	glcd->begin();
+	glcd->selectDisplayTipe(2);
+    glcd2->selectDisplayTipe(2);
     // Display grafical memory
 	glcd->display();
 	glcd2->display();
@@ -575,7 +577,7 @@ void updateLCD(){
 		else
 		sprintf(str8,"   2    %d:0%d  %s  ",secondsTimerM,secondsTimerS,trashDesc);
 
-		//glcd->resumeConnection();
+		glcd->resumeConnection();
 		glcd->clear();
 		glcd->drawstring(0,0,str1);
 		glcd->drawline(0, 7, 127, 7, 1);
@@ -629,11 +631,11 @@ void updateLCD(){
 	    //Bus blinking
 		if (busBlink) glcd->drawrect(50+busPosX*12, 18+busPosY*2, 7, 9, 0); else glcd->fillrect(50+busPosX*12, 18+busPosY*2, 7, 9, 0);
 		glcd->display();
-		//glcd->pauseConnection();
+		glcd->pauseConnection();
 
 
 
-			//glcd2->resumeConnection();
+			glcd2->resumeConnection();
 			if (factoryOn==1 || factoryOn==2)
 			sprintf(str1,"Smart Factory    ON");
 			else
@@ -696,7 +698,7 @@ void updateLCD(){
 
 
 			glcd2->display();
-			//glcd2->pauseConnection();
+			glcd2->pauseConnection();
 
 
 

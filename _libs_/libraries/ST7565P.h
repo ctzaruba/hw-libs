@@ -81,13 +81,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 // MISO MOSI SCLK A0 RST CS
 class ST7565P {
  public:
-  ST7565PP(PinName MOSI,PinName MISO ,PinName SCLK, PinName A0, PinName RST, PinName CS) : spi(MOSI,MISO,SCLK), a0(A0), rst(RST) , cs(CS) {}
+  ST7565P(PinName MOSI,PinName MISO ,PinName SCLK, PinName A0, PinName RST, PinName CS) : spi(MOSI,MISO,SCLK), a0(A0), rst(RST) , cs(CS) {}
   //ST7565PP(int8_t SID, int8_t SCLK, int8_t A0, int8_t RST) :sid(SID), sclk(SCLK), a0(A0), rst(RST), cs(-1) {}
 
 
-  void ST7565PP_init(void);
+  void ST7565P_init(void);
   void begin();
-  void ST7565PP_command(uint8_t c);
+  void ST7565P_command(uint8_t c);
   void ST7565P_data(uint8_t c);
   void ST7565P_set_brightness();
   void clear_display(void);
