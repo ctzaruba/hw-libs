@@ -110,6 +110,8 @@ public:
 	static void		system_ping(picojson::value& json_data_incomming);
 	static void		system_blink(picojson::value& json_data_incomming);
 
+	static void		attach_restart(Callback<void(time_t)> func);
+
 protected:
 
 	static worker_result		_result;
@@ -121,6 +123,7 @@ protected:
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
 	static Callback<void(void)>				_blink_function;
+	static Callback<void(time_t)>			_restart_function;
 
 	static size_t 		_cmdcount;
 

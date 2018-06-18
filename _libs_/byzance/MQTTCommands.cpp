@@ -8,6 +8,8 @@ uint32_t 	MQTTCommands::_part_index_expected		= 0;
 
 Callback<void(worker_result*)>	MQTTCommands::_req_done;
 Callback<void()>				MQTTCommands::_blink_function;
+Callback<void(time_t)>			MQTTCommands::_restart_function;
+
 
 size_t 		MQTTCommands::_cmdcount;
 
@@ -566,7 +568,10 @@ void MQTTCommands::system_restart(picojson::value& json_data_incomming){
 	// NO RETURN
 
 	// restart in 1 second
-	ByzanceCore::restart(1);
+	if(_restart_function){
+		_restart_function(1);
+	}
+	//ByzanceCore::restart(1);
 
 	return;
 
@@ -629,4 +634,9 @@ void MQTTCommands::attach_done(void (*function)(worker_result*)) {
 void MQTTCommands::attach_blink(Callback< void()> func) {
 	__TRACE("attaching blink function\n");
 	_blink_function = callback(func);
+}
+
+void MQTTCommands::attach_restart(Callback<void(time_t)> func) {
+	__TRACE("attaching restart function\n");
+	_restart_function = callback(func);
 }
