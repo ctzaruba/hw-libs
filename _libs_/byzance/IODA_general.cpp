@@ -78,6 +78,7 @@ bool Byzance::_rgb_module_enabled=true;
 RGBModule *Byzance::_rgb_module;
 EventQueue Byzance::_queue;
 char Byzance::_full_id[32];
+time_t Byzance::_time_to_restart;
 /*
  * LINK FLAGS AND CALLBACKS
  */
@@ -106,8 +107,6 @@ client_status_t 		Byzance::_client_status;
 server_type_t			Byzance::_server_type;
 
 Timeout 				Byzance::_postponed_connection_timeout;
-
-int						Byzance::_restart_event_id;
 
 bool					Byzance::_restart_pending = false;
 
@@ -886,6 +885,14 @@ void Byzance::_second_timer_event(){
 	_hook_cnt = 0;
 
 	_uptime++;
+	if(_restart_pending){
+		if(_time_to_restart){
+			_time_to_restart--;
+		}
+		if(_time_to_restart == 0){
+			_do_restart();
+		}
+	}
 
 	/*
 	 * Solve pending restart
@@ -1342,20 +1349,18 @@ void Byzance::_mqtt_blink_event(){
 }
 
 void Byzance::_restart_event(time_t time){
+	if(time > _time_to_restart){
+		_time_to_restart = time;
+	}
 	_restart_pending = true;
 	__ERROR("_restart_function called\n");
-	if(_restart_event_id){		//cancel restart
-		_queue.cancel(_restart_event_id);
-	}
-	_restart_event_id = _queue.call_in(time*1000,_do_restart);
 }
 
 void Byzance::_do_restart(){
 	// if there is some Byzance procedure in progress, postpone restart
-	volatile int this_event = _restart_event_id;
 	if(BinManager::is_busy()){
 		__ERROR("_restart_follows: some byzance procedure in progress, postpone restart\n");
-		_restart_event_id = _queue.call_in(1000,_do_restart);
+		_restart_event(1);
 	// byzance is ready to restart, notify user
 	} else {
 		__INFO("_restart_follows: calling user callback\n");
@@ -1363,7 +1368,7 @@ void Byzance::_do_restart(){
 			_restart_follows_callback.call();
 		}
 	}
-	if(this_event == _restart_event_id){	//event id was not changed during callback
+	if(_time_to_restart == 0){	//if _time_to_restart was not changed
 		HAL_NVIC_SystemReset();
 	}
 }

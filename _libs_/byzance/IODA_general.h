@@ -801,6 +801,8 @@ protected:
 
     static char 		_full_id[32];
 
+    static time_t			_time_to_restart;
+
 private:
     /*
      * Private constructor and destructor
