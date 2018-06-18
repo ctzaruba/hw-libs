@@ -29,7 +29,7 @@ Ticker 			BinManager::_ticker;
 
 bool			BinManager::_upload_running;
 int				BinManager::_upload_time;
-
+Callback<void(bool)>	BinManager::_busy_function;
 // TODO: add bootloader - interface bootloader_print
 REGISTER_DEBUG(BinManager);
 
@@ -704,7 +704,7 @@ int BinManager::backup_start(bool check_build_id){
 
 			__WARNING("backup_start: already backed up\n");
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
-			_bin_backup.busy	= false;
+			set_busy(BIN_COMPONENT_BACKUP,false);
 
 			return -1;
 
@@ -712,7 +712,7 @@ int BinManager::backup_start(bool check_build_id){
 
 			__ERROR("backup_start: backup fail %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
-			_bin_backup.busy	= false;
+			set_busy(BIN_COMPONENT_BACKUP,false);
 
 			return BINMGR_ERROR_FAILED;
 
@@ -723,7 +723,7 @@ int BinManager::backup_start(bool check_build_id){
 
 			__WARNING("backup_start: has started, cnt = %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
-			_bin_backup.busy	= true;
+			set_busy(BIN_COMPONENT_BACKUP,true);
 
 			return BINMGR_BACKUP_STARTED;
 
@@ -741,7 +741,7 @@ int BinManager::backup_stop(){
 	BINMANAGER_INIT_CHECK;
 
 	set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
-	_bin_backup.busy	= false;
+	set_busy(BIN_COMPONENT_BACKUP,false);
 	_bin_backup.progress= 0;
 
 	return 0;
@@ -1172,6 +1172,10 @@ bool BinManager::set_busy(bin_component_t comp, bool busy){
 
 	BINMANAGER_INIT_CHECK;
 
+	if(_busy_function && busy != _component_ptr(comp)->busy){
+		_busy_function.call(busy);
+	}
+
 	_component_ptr(comp)->busy = busy;
 
 	return BINMGR_OK;
@@ -1300,7 +1304,7 @@ int BinManager::_backup_function(){
 			rc = _intmem->read_data(INTPART_FIRMWARE, (uint32_t)(_backup_index*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 			if(rc){
 				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
-				_bin_backup.busy	= false;
+				set_busy(BIN_COMPONENT_BACKUP,false);
 				_bin_backup.progress= 0;
 				__ERROR("_backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 				return -1;
@@ -1311,7 +1315,7 @@ int BinManager::_backup_function(){
 			rc = _extmem->write_data(EXTPART_BACKUP, 	(uint32_t)(_backup_index*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 			if(rc){
 				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
-				_bin_backup.busy	= false;
+				set_busy(BIN_COMPONENT_BACKUP,false);
 				_bin_backup.progress= 0;
 				__ERROR("_backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 				return -2;
@@ -1343,8 +1347,7 @@ int BinManager::_backup_function(){
 
 			// mark as valid and automatically save
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
-
-			_bin_backup.busy	= false;
+			set_busy(BIN_COMPONENT_BACKUP,false);
 			_bin_backup.progress= 0;
 			__WARNING("_backup_function: backup finished\n");
 
@@ -1367,8 +1370,7 @@ int BinManager::_erase_function(){
 			__INFO(" _erase_function: erasing subsector no. 0x%08X\n", _erase_index);
 			_extmem->erase_subsectors(_erase_index, 1);
 			_erase_index++;
-
-			_bin_buffer.busy		= true;
+			set_busy(BIN_COMPONENT_BUFFER,true);
 			_bin_buffer.progress	= (100*_erase_index)/_erase_counter;
 
 			// callback for external led blinking
@@ -1386,7 +1388,7 @@ int BinManager::_erase_function(){
 			__WARNING("_erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 
 			set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
-			_bin_buffer.busy	= false;
+			set_busy(BIN_COMPONENT_BUFFER,false);
 			_bin_buffer.progress= 0;
 
 		}
@@ -1664,4 +1666,8 @@ void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin
 void BinManager::attach_led_blink(void (*function)(void)) {
 	__TRACE("attaching led blink callback\n");
 	_led_blink = callback(function);
+}
+
+void BinManager::attach_busy_changed(Callback< void(bool)> func){
+	_busy_function = func;
 }

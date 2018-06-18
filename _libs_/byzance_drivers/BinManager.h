@@ -432,6 +432,8 @@ class BinManager {
 			_led_blink.attach(object, member);
 		}
 
+	    static void attach_busy_changed(Callback< void(bool)> func);
+
 	private:
 
 		static	ExtMem*			_extmem;
@@ -523,6 +525,10 @@ class BinManager {
 	    static bin_wrapper*		_component_ptr(bin_component_t comp);
 
 	    static int 				_bin_compare(struct_binary* b1,  struct_binary* b2, bool check_state = false);
+
+	    static Callback<void(bool)>		_busy_function;
+
+	    static void				_set_busy(bin_component_t comp, bool busy);
 
 		BinManager(){};
 		~BinManager(){};
