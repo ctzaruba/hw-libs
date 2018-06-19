@@ -801,6 +801,7 @@ void Byzance::restart_postpone(time_t sec) {
 }
 
 time_t Byzance::restart_pending() {
+	return _time_to_restart;
 	__ERROR("usupported\n");
 }
 
@@ -853,13 +854,10 @@ void Byzance::_thread_byzance_function() {
 	}
 	MQTTCommands::attach_blink(_queue.event(_mqtt_blink_event));	//attach blink function
 	MQTTCommands::attach_restart(_queue.event(_restart_event));
-	_queue.call_every(500,feed_watchdog);
-	while(true) {
-		BinManager::yield();	//service BinManager
-		_queue.dispatch(100);	//service events
-		Thread::yield();		//yield the thread
-	}
+	_queue.call_every(500,feed_watchdog);		//feed the dog every 500 ms
+	_queue.call_every(50,BinManager::yield);	//yield the BinManager every 50 ms
 
+	_queue.dispatch_forever();					//dispatch the queue
 }
 
 void Byzance::_second_timer_event(){
@@ -870,17 +868,16 @@ void Byzance::_second_timer_event(){
 	if(_hook_cnt>MAX_HOOK){
 		_hook_cnt=MAX_HOOK;
 	}
-
 	_cpu_load = 100 - (uint8_t)((_hook_cnt*100)/MAX_HOOK);
-	//_cpu_load=100-cpu_load;
-
 	_hook_cnt = 0;
 
+	//increment uptime and connected time
 	_uptime++;
 	if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 			_connected_time++;
 	}
 
+	//check restart
 	if(_restart_pending){
 		if(_time_to_restart){
 			_time_to_restart--;
@@ -903,94 +900,68 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 	switch(i){
 		case NSAPI_STATUS_LOCAL_UP:
 			__WARNING("***** EVENT = local up\n");
-			_queue.call(_link_up_event);
-			//_thread_byzance->signal_set(THREAD_SIGNAL_LOCAL_UP);
+			_queue.call(_link_up_event);	//queue link up event
 			break;
 
 		case NSAPI_STATUS_GLOBAL_UP:
 			__WARNING("***** EVENT = global up\n");
-			_queue.call(_link_up_event);
-			//_thread_byzance->signal_set(THREAD_SIGNAL_GLOBAL_UP);
+			_queue.call(_link_up_event);	//queue link up event
 			break;
 
 		case NSAPI_STATUS_DISCONNECTED:
 			__WARNING("***** EVENT = disconnected\n");
-			_queue.call(_link_down_event);
-			//_thread_byzance->signal_set(THREAD_SIGNAL_DISCONNECTED);
-
+			_queue.call(_link_down_event);	//queue link down event
 			// after link disconnection, switch to normal server and reset counters
 			_server_type	= SERVER_TYPE_NORMAL;
 			_server_failed		= 0;
 			_server_refused		= 0;
-
 			break;
 
 		case NSAPI_STATUS_CONNECTING:
-			__WARNING("***** EVENT = connecting\n");
-			//_thread_byzance->signal_set(THREAD_SIGNAL_CONNECTING);
+			__WARNING("***** EVENT = connecting\n");	//do nothing
 			break;
 
 		default:
-
 			__WARNING("***** EVENT = UNKNOWN\n");
 	}
 
 	_link_status = (nsapi_connection_status)i;
-
+	_update_rgb_module();
 	// callback for user
 	if(_link_connection_changed_callback){
 		_link_connection_changed_callback.call(_link_status);
 	}
-	_update_rgb_module();
+
 }
 
 void Byzance::_client_connection_change_event(client_status_t status){
-	__ERROR("dispatching _client_connection_change_event\n");
 	__DEBUG("client status updated from %d to %d\n", _client_status, status);
 	_client_status = status;
 
-	// CALLBACK FOR USER
-	if(_client_connection_changed_callback){
-		_client_connection_changed_callback.call(_client_status);
-	}
-
 	if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
-
 		__DEBUG("client connection change - NOW DISCONNECTED\n");
-
 		// no need to report disconnect event because there is no possibility to deliver it
-
 		if(BinManager::upload_running()){
 			__WARNING("upload was running -> stopped\n");
 			BinManager::upload_stop();
 		}
-
 		ByzanceClient::disconnect();
-
 		__DEBUG("disconnect procedure done\n");
 
 	} else if(status == CLIENT_CONNECTION_STATUS_CONNECTING){
-
 		__DEBUG("client is connecting\n");
 
 	} else if (status == CLIENT_CONNECTION_STATUS_CONNECTED){
-
 		__DEBUG("client connection change - NOW CONNECTED\n");
-
 		_server_failed	= 0;
 		_server_refused	= 0;
 
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-
-		/*
-		 * REPORT TO HOMER THAT CLIENT IS READY
-		 */
 		__DEBUG("client connection change - NOW SUBSCRIBED\n");
-
+		//report to homer that client is connected
 		ByzanceReporter::report(REPORT_EVENT_WELCOME);
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
-
 		__DEBUG("client connection change - NOW REFUSED\n");
 
 		_server_refused++;
@@ -998,7 +969,7 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		__DEBUG("refused counter = %d\n", _server_refused);
 
 		__DEBUG("new connection is postponed for %d sec\n", POSTPONE_CONNECTION_SECONDS);
-		_postponed_connection_timeout.attach(&Byzance::_postponed_connection_function, POSTPONE_CONNECTION_SECONDS);
+		_queue.call_in(POSTPONE_CONNECTIONMILI_SECONDS,_client_connect_event);
 
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
 		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){
@@ -1007,7 +978,11 @@ void Byzance::_client_connection_change_event(client_status_t status){
 			_queue.call(_client_connect_event);
 		}
 	}
+
 	_update_rgb_module();
+	if(_client_connection_changed_callback){
+		_client_connection_changed_callback.call(_client_status);
+	}
 }
 
 void Byzance::_postponed_connection_function(){
@@ -1050,9 +1025,7 @@ bool Byzance::get_connected_link(void){
 }
 
 void Byzance::_bin_busy(bool busy){
-
 	__ERROR("****** BIN_BUSY CALLED *********\n");
-
 	if(_bin_busy_callback){
 		_bin_busy_callback.call(busy);
 	}
@@ -1105,17 +1078,12 @@ void Byzance::_receive_msg_event(){
 }
 
 void Byzance::_client_connect_event(){
-	__ERROR("dispatching _client_connect_event\n");
-	__DEBUG("signal CONNECT_CLIENT found\n");
-
+	__DEBUG("dispatching _client_connect_event\n");
 	__DEBUG("_client_status = %d\n", _client_status);
 	int rc;
 	uint32_t tmp32;
 	if((_client_status == CLIENT_CONNECTION_STATUS_DISCONNECTED) || (_client_status == CLIENT_CONNECTION_STATUS_FAILED) || (_client_status == CLIENT_CONNECTION_STATUS_REFUSED)) {
-
-		//
 		__DEBUG("CLIENT is not connected yet\n");
-
 		worker = ByzanceWorker::init();
 		ByzanceWorker::init_itf(_itf);
 
@@ -1128,32 +1096,25 @@ void Byzance::_client_connect_event(){
 
 		// switch between normal and backup server if client connection failed
 		if(_server_failed>=3) {
-
 			// switch normal -> backup
 			if(_server_type==SERVER_TYPE_NORMAL){
 				_server_type=SERVER_TYPE_BACKUP;
-
 			// switch backup -> normal
 			} else {
 				_server_type=SERVER_TYPE_NORMAL;
 			}
-
 			_server_failed	= 0;
 			_server_refused = 0;
 		}
 
 		// switch between normal and backup server if client connection has been refused
 		if(_server_refused>=3) {
-
 			// switch normal -> backup
 			if(_server_type==SERVER_TYPE_NORMAL){
 				_server_type=SERVER_TYPE_BACKUP;
-
 				_server_refused=0;
 			}
-
 			// client is connected to backup and was refused-> stay on backup and try it forever
-
 		}
 
 		if(_server_type == SERVER_TYPE_NORMAL){
@@ -1179,8 +1140,7 @@ void Byzance::_link_up_event(){
 	_update_rgb_module();
 	int rc;
 	uint32_t tmp32;
-	__ERROR("dispatching _link_up_event\n");
-	__DEBUG("interface is connected (signal set)\n");
+	__TRACE("dispatching _link_up_event\n");
 	__WARNING("interface ip = %s\n", _itf->get_ip_address());
 	__INFO("interface mac = %s\n", _itf->get_mac_address());
 
@@ -1207,7 +1167,7 @@ void Byzance::_link_up_event(){
 	// sluzby se v dalsim kroku nastartuji
 	ByzanceClient::init_itf(Byzance::_itf);
 
-	#if BYZANCE_SUPPORTS_HTTP
+#if BYZANCE_SUPPORTS_HTTP
 	rc = Configurator::get_webview(&tmp32);
 	if(rc){
 		ByzanceCore::catastropic_failure();
@@ -1217,9 +1177,8 @@ void Byzance::_link_up_event(){
 		HttpServer::init_itf(Byzance::_itf);
 		HttpServer::run();
 	}
-	#endif
-	__ERROR("queue _client_connect_event\n");
-	//_link_connected = 1;
+#endif
+	__TRACE("queue _client_connect_event\n");
 	_queue.call(_client_connect_event);
 }
 
@@ -1231,22 +1190,21 @@ void Byzance::_link_down_event(){
 void Byzance::_link_connect_event(){
 	Watchdog::instance()->service();		// Feed the dog.
 	__DEBUG("LINK connecting\n");
+
 	int rc = _itf->connect();
-	__ERROR("itf connect returned %d\n",rc);
 	if(rc == NSAPI_ERROR_DEVICE_ERROR){		//on device error
+		__ERROR("network device error\n");
 		_nwk_device_error = true;
 		_update_rgb_module();
 	}
 	if(!rc){
-
+		__WARNING("itf connect returned %d\n",rc);
 	} else {
-
+		__TRACE("itf connect returned %d\n",rc);
 	}
 	// Feed the dog.
 	Watchdog::instance()->service();
 }
-
-
 
 void Byzance::_mqtt_blink_event(){
 	if(_rgb_module == NULL){
