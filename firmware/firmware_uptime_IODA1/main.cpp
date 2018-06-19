@@ -50,7 +50,7 @@ InterruptIn btn(X01);
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial		pc(X11, X09); // tx, rx
 #endif
 
 Serial ioda2_serial(X06, X07);  // Serial communiation with IODA2 UART1()

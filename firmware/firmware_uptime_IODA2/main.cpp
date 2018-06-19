@@ -76,7 +76,7 @@ PwmOut piezo(X05);
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial	pc(X11, X09); // tx, rx
 #endif
 
 /*
@@ -586,8 +586,8 @@ void init(){
 	PinName MISO = X12;
 	PinName CLK = X10;
 	PinName A0 = X13;
-	PinName RST = X11;
-	PinName CS = X09;
+	PinName RST = X12; //X11;
+	PinName CS = X08; // X09;
 
 	//New display instance
 	glcd = new ST7565(MOSI, MISO, CLK, A0, RST, CS);
