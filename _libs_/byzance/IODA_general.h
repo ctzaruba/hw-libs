@@ -652,6 +652,8 @@ class Byzance {
 
     static bool is_restart_pending();
 
+    static void feed_watchdog();
+
 protected:
 
     static Thread*				_thread_byzance;
@@ -801,7 +803,7 @@ protected:
 
     static char 		_full_id[32];
 
-    static time_t			_time_to_restart;
+    static time_t		_time_to_restart;
 
 private:
     /*

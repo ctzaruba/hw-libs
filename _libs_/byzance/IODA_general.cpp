@@ -170,7 +170,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
-	Thread::wait(500);
+	//Thread::wait(500);
 
 
 
@@ -333,7 +333,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	BinManager::attach_busy_changed(_queue.event(_bin_busy));
 
-	_ticker.attach(_second_timer_event,1.0);//_queue.call_every(1000,_second_timer_event);	//call timer event every 1s
+	_ticker.attach(_second_timer_event,1.0);//call timer event every 1s
 
     return BYZANCE_OK;
 }
@@ -572,19 +572,14 @@ int Byzance::get_server_type(){
 
 void Byzance::led_module(bool state){
 	_rgb_module_enabled = state;
+	if(state == false && _rgb_module != NULL){	//if user want to disable module and module exists
+		delete _rgb_module;	//delete it
+	}
+	if(state == true && _rgb_module == NULL){	//if user want to enable module a it doesnt exist
+		_rgb_module = new RGBModule(LED_RED,LED_GREEN,LED_BLUE);	//create it
+		_update_rgb_module();	//sync state with module
+	}
 }
-
-/**********************************************
- **********************************************
- **********************************************
- ***
- ***      BYZANCE IO METHODS
- ***
- ***********************************************
- ***********************************************
- **********************************************/
-
-// implemented in core
 
 /**********************************************
  **********************************************
@@ -597,7 +592,7 @@ void Byzance::led_module(bool state){
  **********************************************/
 
 /*
- * Byzance knihovna se připojí k Brokeru a pustí HTTP server
+ * 	vyvolání připojovací rutiny
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
@@ -633,7 +628,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:{
-			//ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
 			rf_phy = new RFWrapper();
 			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
 			lowpan_nwk_struct nwk;
@@ -680,8 +674,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 		case NETSOURCE_GSM:
 			if(cel == NULL){
 				cel = new GSMInterface();
-				//cel->set_sim_pin("1741");
-				//cel->set_credentials("TM",NULL,NULL);
 				_itf = cel;
 				__DEBUG("GSM interface created\n");
 			}
@@ -699,21 +691,21 @@ Byzance_Err_TypeDef Byzance::connect() {
 			return BYZANCE_LINKED_DOWN;
 	}
 
-	if(tmp32){
+	if(tmp32 != NETSOURCE_DISABLED){
 		// inicilizace clienta
 		ByzanceClient::init(Byzance::_extmem, _full_id);
 		ByzanceClient::set_netsource((Netsource_t)tmp32);
-
 		// pokud client zahodí nějakou zprávu, vyvolá se tento callback
-		ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
+		ByzanceClient::attach_msg_thrown(_queue.event(_client_msg_thrown));
 		// nova zprava v clientovi
-		ByzanceClient::attach_msg_rcvd(&_client_msg_rcvd);
+		ByzanceClient::attach_msg_rcvd(_queue.event(_receive_msg_event));
 		// pokud se klient odpoji nebo pripoji, vyvola se tento callback
-		ByzanceClient::attach_connection_change(&_client_connection_change);
+		ByzanceClient::attach_connection_change(_queue.event(_client_connection_change_event));
 
-		// zapne pripojovaci flag
-		// samotne pripojeni probehne v Byzance threadu
-		//_link_connection_enabled = 1;
+		//
+		_itf->set_blocking(false);
+		_itf->attach(_queue.event(_itf_status_changed_event));
+		//queue link connect
 		_queue.call(_link_connect_event);
 	}
 
@@ -734,9 +726,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 		__INFO("webview disabled\n");
 	}
 #endif
-
-	_itf->set_blocking(false);
-	_itf->attach(&itf_status_changed);
 
     return BYZANCE_OK;
 }
@@ -823,6 +812,10 @@ void Byzance::attach_bin_busy(void (*function)(bool)) {
 	_bin_busy_callback = callback(function);
 }
 
+void Byzance::feed_watchdog(){
+	Watchdog::instance()->service();
+}
+
 void Byzance::_thread_byzance_function() {
 
 	static message_struct	*msg;
@@ -855,13 +848,12 @@ void Byzance::_thread_byzance_function() {
 		_firmware_changed = 0;
 	}
 
-	if(_rgb_module_enabled){	//if RGBModule shoue be used
-		_rgb_module = new RGBModule(LED_RED,LED_GREEN,LED_BLUE);
-		_update_rgb_module();	//sync state with module
+	if(_rgb_module_enabled){	//if RGBModule should be used
+		led_module(true);		//init and sync it
 	}
 	MQTTCommands::attach_blink(_queue.event(_mqtt_blink_event));	//attach blink function
 	MQTTCommands::attach_restart(_queue.event(_restart_event));
-
+	_queue.call_every(500,feed_watchdog);
 	while(true) {
 		BinManager::yield();	//service BinManager
 		_queue.dispatch(100);	//service events
@@ -871,7 +863,7 @@ void Byzance::_thread_byzance_function() {
 }
 
 void Byzance::_second_timer_event(){
-	Watchdog::instance()->service();
+
 	/*
 	 * Calculate CPU usage
 	 */
@@ -885,6 +877,10 @@ void Byzance::_second_timer_event(){
 	_hook_cnt = 0;
 
 	_uptime++;
+	if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+			_connected_time++;
+	}
+
 	if(_restart_pending){
 		if(_time_to_restart){
 			_time_to_restart--;
@@ -893,39 +889,6 @@ void Byzance::_second_timer_event(){
 			_do_restart();
 		}
 	}
-
-	/*
-	 * Solve pending restart
-	 *//*
-	if(restart_pending){
-
-		restart_sec--;
-
-		if(restart_sec){
-			__WARNING("restart will follow in %d sec\n", restart_sec);
-		} else {
-
-			// notify user that restart will follow
-			if(_restart_follows_callback){
-				_restart_follows_callback.call();
-			}
-
-			// in callback user could increment restart time
-			// check again if happened so or restart should follow
-			if(!restart_sec){
-				__WARNING("restarting right now\n");
-				// wait to write previous warning
-				Thread::wait(10);
-				HAL_NVIC_SystemReset();
-			} else {
-				__WARNING("restart time has been incremented to %d sec\n", restart_sec);
-			}
-		}
-	}*/
-	if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-		_connected_time++;
-	}
-
 }
 
 /*
@@ -933,14 +896,6 @@ void Byzance::_second_timer_event(){
  */
 void Byzance::_client_msg_thrown(uint32_t code){
 	__ERROR("client thrown away incomming message for some reason (code=%d)\n", code);
-}
-
-/*
- * Klient přijal novou zprávu
- */
-void Byzance::_client_msg_rcvd(void){
-	__ERROR("requesting _receive_msg_event\n");
-	_queue.call(_receive_msg_event);//_thread_byzance->signal_set(THREAD_SIGNAL_NEW_MSG);
 }
 
 void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
@@ -988,15 +943,6 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 	}
 	_update_rgb_module();
 }
-
-/*
- * Zmena pripojeni v linkove vrstve
- */
-void Byzance::itf_status_changed(nsapi_event_t evt, intptr_t i){
-	__ERROR("queue _itf_status_changed_event\n");
-	_queue.call(_itf_status_changed_event,evt,i);
-}
-
 
 void Byzance::_client_connection_change_event(client_status_t status){
 	__ERROR("dispatching _client_connection_change_event\n");
@@ -1055,42 +1001,24 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		_postponed_connection_timeout.attach(&Byzance::_postponed_connection_function, POSTPONE_CONNECTION_SECONDS);
 
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
-
-		__DEBUG("client connection change - NOW FAILED\n");
-
-		_server_failed++;
-
-		__DEBUG("failed counter = %d\n", _server_failed);
-
-		__TRACE("setting signal THREAD_SIGNAL_CONNECT_CLIENT\n");
-		//_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
-		__ERROR("queue _client_connect_event\n");
-		_queue.call(_client_connect_event);
-
+		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){
+			_server_failed++;
+			__ERROR("client connect failed for %d time, queuing connect evetn\n",_server_failed);
+			_queue.call(_client_connect_event);
+		}
 	}
 	_update_rgb_module();
-}
-/*
- * Zmena pripojeni v MQTT clientu
- */
-void Byzance::_client_connection_change(client_status_t status){
-	__ERROR("queue _client_connection_change_event\n");
-	_queue.call(_client_connection_change_event,status);
 }
 
 void Byzance::_postponed_connection_function(){
 	__TRACE("setting signal THREAD_SIGNAL_CONNECT_CLIENT\n");
 	__ERROR("queue _client_connect_event\n");
 	_queue.call(_client_connect_event);
-	//_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
 }
 
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
-
 	__DEBUG("binmgr state changed callback - comp=%d, state=%d\n", comp, state);
-
 	ByzanceReporter::report_state(comp, state);
-
 }
 
 uint32_t Byzance::get_stack_size(void) {
@@ -1253,7 +1181,6 @@ void Byzance::_link_up_event(){
 	uint32_t tmp32;
 	__ERROR("dispatching _link_up_event\n");
 	__DEBUG("interface is connected (signal set)\n");
-	//_link_connected = 1;
 	__WARNING("interface ip = %s\n", _itf->get_ip_address());
 	__INFO("interface mac = %s\n", _itf->get_mac_address());
 
@@ -1292,6 +1219,7 @@ void Byzance::_link_up_event(){
 	}
 	#endif
 	__ERROR("queue _client_connect_event\n");
+	//_link_connected = 1;
 	_queue.call(_client_connect_event);
 }
 
@@ -1305,7 +1233,7 @@ void Byzance::_link_connect_event(){
 	__DEBUG("LINK connecting\n");
 	int rc = _itf->connect();
 	__ERROR("itf connect returned %d\n",rc);
-	if(rc == NSAPI_ERROR_DEVICE_ERROR){
+	if(rc == NSAPI_ERROR_DEVICE_ERROR){		//on device error
 		_nwk_device_error = true;
 		_update_rgb_module();
 	}
