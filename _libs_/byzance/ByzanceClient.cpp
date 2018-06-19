@@ -675,15 +675,15 @@ void ByzanceClient::connection_status(client_status_t* status){
 /*
  * Function is called when client throws some message away for some reason
  */
-void ByzanceClient::attach_msg_thrown(void (*function)(uint32_t)) {
+void ByzanceClient::attach_msg_thrown(Callback< void(uint32_t)> function) {
 	_msg_thrown_callback = function;
 }
 
-void ByzanceClient::attach_msg_rcvd(void (*function)(void)) {
-	  _msg_rcvd_callback = function;
+void ByzanceClient::attach_msg_rcvd(Callback< void(void)> func) {
+	  _msg_rcvd_callback = func;
 }
 
-void ByzanceClient::attach_connection_change(void (*function)(client_status_t)) {
+void ByzanceClient::attach_connection_change(Callback< void(client_status_t)> function) {
 	_connection_change_callback = function;
 }
 

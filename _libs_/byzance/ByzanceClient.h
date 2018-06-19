@@ -170,8 +170,8 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_msg_thrown(void (*function)(uint32_t));
-	    template<typename T>
+	    static void attach_msg_thrown(Callback< void(uint32_t)> function);
+
 		
 		/**
 	     * Buffer overflow callback
@@ -180,6 +180,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
+	    template<typename T>
 	    static void attach_msg_thrown(T *object, void (T::*member)(uint32_t)) {
 	  	  _msg_thrown_callback.attach(object, member);
 	    }
@@ -191,8 +192,8 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_msg_rcvd(void (*function)(void));
-	    template<typename T>
+	    static void attach_msg_rcvd(Callback< void(void)> func);
+
 
 		/**
 	     * TO DO
@@ -201,6 +202,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
+	    template<typename T>
 	    static void attach_msg_rcvd(T *object, void (T::*member)(void)) {
 	  	  _msg_rcvd_callback.attach(object, member);
 	    }
@@ -212,8 +214,8 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_connection_change(void (*function)(client_status_t));
-	    template<typename T>
+	    static void attach_connection_change(Callback< void(client_status_t)> function);
+
 
 		/**
 	     * TO DO
@@ -222,6 +224,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
+	    template<typename T>
 	    static void attach_connection_change(T *object, void (T::*member)(client_status_t)) {
 	  	  _connection_change_callback.attach(object, member);
 	    }
