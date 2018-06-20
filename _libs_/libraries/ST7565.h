@@ -114,6 +114,10 @@ class ST7565 {
 		  uint8_t color);
   void drawcharPos(uint8_t x,uint8_t y,  char c);
   void drawstringPos(uint8_t x, uint8_t y,const char *c);
+  void pauseConnection();
+  void resumeConnection();
+  void selectDisplayTipe(uint8_t a);
+
 
  private:
   SPI spi;
@@ -125,6 +129,7 @@ class ST7565 {
 
   void spiwrite(uint8_t c);
   void my_setpixel(uint8_t x, uint8_t y, uint8_t color);
-
+  uint8_t lcdY(uint8_t a);
+  uint8_t lcdYLine(uint8_t a);
   //uint8_t buffer[128*64/8]; 
 };

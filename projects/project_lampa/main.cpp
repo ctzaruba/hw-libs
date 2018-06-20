@@ -3,15 +3,14 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
-#define USE_ANALOG			1
-#define USE_DALI			1
-#define USE_DAC				1
-#define USE_RELE			1
-#define USE_METEO			1
+#define USE_DALI			1		// DALI interface
+#define USE_ANALOG			1		// Analog output 0-10V
+#define USE_RELAY			1		// 230V relay
+#define USE_METEO			1		// Meteo shield
 #define USE_PHOTO_DIODE		1
 #define USE_OFFLINE_MODE	0
 
-#define BYZANCE_OVER_USB 	1
+#define BYZANCE_OVER_USB 	0
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -25,18 +24,15 @@ char 				text_array[32];
 
 #if USE_PHOTO_DIODE
 	float 			photo_diod;
+	AnalogIn 		light_sens(Y19);
 #endif
 
-#if USE_DAC
+#if USE_ANALOG
 	PwmOut 			pwm_dac(Y06);
 #endif
 
-#if USE_RELE
+#if USE_RELAY
 	DigitalOut 		rele_out(Y13);
-#endif
-
-#if USE_PHOTO_DIODE
-	AnalogIn 		light_sens(Y19);
 #endif
 
 #if USE_DALI
@@ -93,7 +89,7 @@ ANALOG_INPUT(blocko_dimm_dali, {
  * Input value from blocko to hardware.
  * Input values are 0 or 1.
  */
-#if USE_RELE
+#if USE_RELAY
 DIGITAL_INPUT(blocko_rele, {
 	if(value == 0){
 		to_computer("Rele = %d\n", (int) 0);
@@ -145,14 +141,14 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 	// Turn lamp on
-#if USE_RELE
+#if USE_RELAY
 	rele_out = 1;
 	Thread::wait(2000);
 #endif
 
 
 	// Set PWM period to 5kHz
-#if USE_DAC
+#if USE_ANALOG
 	pwm_dac.period_us(200);
 #endif
 
@@ -290,6 +286,7 @@ void client_changed_callback(client_status_t status){
 }
 #endif
 
+#if USE_ANALOG
 void set_val_analog(float val){
 
 	to_computer("Dimming level analog = %2.0f%% (%4.2f)\n", val * 100, val);
@@ -301,7 +298,9 @@ void set_val_analog(float val){
 		to_computer("Invalid input.\n");
 	}
 }
+#endif
 
+#if USE_DALI
 void set_val_dali(float val){
 
 	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
@@ -316,7 +315,7 @@ void set_val_dali(float val){
 		to_computer("Invalid input.\n");
 	}
 }
-
+#endif
 
 void to_computer(const char* format, ...){
 	char buffer[256];

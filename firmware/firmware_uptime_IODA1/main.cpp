@@ -33,6 +33,11 @@ struct ioda{
 
 };
 
+/*
+ * Prototyp, který bude vybírat, kam se konzole vypisuje
+ */
+void to_computer(const char* format, ...);
+
 
 // IO
 DigitalOut ledGrn(X00);
@@ -40,8 +45,14 @@ DigitalOut ledOrn(X02);
 DigitalOut ledRed(X04);
 InterruptIn btn(X01);
 
-// Bus definition
-USBSerial	pc(0x1f00, 0x2012, 0x0001, false);
+#define BYZANCE_OVER_USB 0
+
+#if BYZANCE_OVER_USB
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+#else
+	Serial		pc(X11, X09); // tx, rx
+#endif
+
 Serial ioda2_serial(X06, X07);  // Serial communiation with IODA2 UART1()
 
 // Thread
@@ -60,7 +71,7 @@ int loop_cnt = 0;
 
 // Virtual IO
 MESSAGE_INPUT(handshake_in, INTEGER, {
-	pc.printf("[RECIEVED MESSAGE CLOUD] \"%i\" \n", arg1);
+	to_computer("[RECIEVED MESSAGE CLOUD] \"%i\" \n", arg1);
 	ack_cloud = arg1;
 });
 
@@ -110,7 +121,7 @@ void statemonitor_function() {
 void test_liveness() {
 
 	liveness_test = 1;
-	pc.printf("[LIVENESS TEST] triggered \n");
+	to_computer("[LIVENESS TEST] triggered \n");
 
 }
 
@@ -132,8 +143,8 @@ int report_state() {
 	ioda1.compute_connected();
 	ioda1.compute_uptime();
 
-	//pc.printf("[STATE REPORT] \t ip_address: %s \n, \t uptime: %d days  %dh  %dm : %d \n \t voltage: %f \n \t CPU temp: %f \n",ioda1.ip, ioda1.days, ioda1.hours, ioda1.min, up_t % 60, voltage, temp);
-	pc.printf("[STATE REPORT] send data to IODA2 \n");
+	//to_computer("[STATE REPORT] \t ip_address: %s \n, \t uptime: %d days  %dh  %dm : %d \n \t voltage: %f \n \t CPU temp: %f \n",ioda1.ip, ioda1.days, ioda1.hours, ioda1.min, up_t % 60, voltage, temp);
+	to_computer("[STATE REPORT] send data to IODA2 \n");
 
 	// STRING
 	report_state_msg(ioda1.ip.c_str(), ioda1.uptime, ioda1.voltage, ioda1.CPU_temp);
@@ -161,12 +172,12 @@ int report_state() {
 	t.reset();
 	if (ack_serial > 0){
 
-		pc.printf("[STATE REPORT] Serial acknoledge recieved with latency %d ms\n", waiting);
+		to_computer("[STATE REPORT] Serial acknoledge recieved with latency %d ms\n", waiting);
 		return waiting;
 
 	}else{
 
-		pc.printf("[ERROR] IODA2 did not acknoledge a serial communication\n");
+		to_computer("[ERROR] IODA2 did not acknoledge a serial communication\n");
 		return -1;
 
 	}
@@ -190,7 +201,7 @@ int cloud_com_test() {
 	Timer t;
 
 	// Send SYN handshake signal 
-	pc.printf("[CLOUD_COM_TEST] Send SYN signla: %d \n", syn);
+	to_computer("[CLOUD_COM_TEST] Send SYN signal: %d \n", syn);
 	handshake(syn);
 
 	// Wait for response
@@ -211,8 +222,8 @@ int cloud_com_test() {
 
 	if (get_ack && (ack_cloud == (syn + 1))) {
 
-		pc.printf("[CLOUD_COM_TEST] Recieved ACK : %d \n", ack_cloud);
-		pc.printf("[CLOUD_COM_TEST] Handshake was succesfull with latency %d \n", waiting);
+		to_computer("[CLOUD_COM_TEST] Received ACK : %d \n", ack_cloud);
+		to_computer("[CLOUD_COM_TEST] Handshake was successful with latency %d \n", waiting);
 
 		// Send ACK back to cloud
 		handshake(ack_cloud + 1);
@@ -221,14 +232,14 @@ int cloud_com_test() {
 
 	} else if (get_ack) {
 
-		pc.printf("[CLOUD_COM_TEST] Recieved ACK : %d \n", ack_cloud);
-		pc.printf("[ERROR] Handshake was not succesfull - wrong acknowledge %d \n ", ack_cloud);
+		to_computer("[CLOUD_COM_TEST] Received ACK : %d \n", ack_cloud);
+		to_computer("[ERROR] Handshake was not successful - wrong acknowledge %d \n ", ack_cloud);
 		ack_cloud = 0;
 		return -1;
 
 	} else {
 
-		pc.printf("[ERROR] Handshake was not succesfull - TIMEOUT \n");
+		to_computer("[ERROR] Handshake was not successful - TIMEOUT \n");
 		ack_cloud = 0;
 		return -1;
 
@@ -242,7 +253,7 @@ void rx_interrupt() {
 
 		// Read char from serial
 		char c = ioda2_serial.getc();
-		pc.printf("RECIEVED FROM IODA2: %c", c);
+		to_computer("RECIEVED FROM IODA2: %c", c);
 		// acknoledge flag
 		if (c == '!'){
 
@@ -287,13 +298,19 @@ void perform_livness_test(){
 
 }
 
-
+// speciální funkce, do které program skočí dřív než do initu
+// slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
 
-	ByzanceLogger::init(&pc);
+	#if BYZANCE_OVER_USB
+		ByzanceLogger::init(&usb);
+	#else
+		ByzanceLogger::init(&pc);
+		pc.baud(115200);
+	#endif
+
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
-
 }
 
 void init() {
@@ -344,6 +361,23 @@ void loop() {
 
 	Thread::wait(200);
 	loop_cnt++;
+
+}
+
+void to_computer(const char* format, ...){
+
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
 
 }
 
