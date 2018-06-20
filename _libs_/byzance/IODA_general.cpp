@@ -494,14 +494,8 @@ Byzance_Err_TypeDef Byzance::set_restartbl(uint32_t val){
  **********************************************/
 
 Byzance_Err_TypeDef Byzance::get_revision(uint32_t* val){
-
-	/*
-	uint32_t tmp32 = 0;
-	tmp32 = get_revision();
-	memcpy(val, &tmp32, sizeof(uint32_t));
-	*/
-	// TODO: implement
-
+	//call get_revesion() using global namespace
+	*val = ::get_revision();
 	return BYZANCE_OK;
 }
 
