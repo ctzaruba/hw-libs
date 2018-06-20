@@ -314,7 +314,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-		static void connection_failed();
+		static void connection_failed(client_status_t status);
 
 		/**
 	     * TO DO

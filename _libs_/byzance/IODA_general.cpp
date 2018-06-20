@@ -802,7 +802,6 @@ void Byzance::restart_postpone(time_t sec) {
 
 time_t Byzance::restart_pending() {
 	return _time_to_restart;
-	__ERROR("usupported\n");
 }
 
 void Byzance::attach_restart_follows(void (*function)(void)) {
@@ -935,7 +934,7 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 }
 
 void Byzance::_client_connection_change_event(client_status_t status){
-	__DEBUG("client status updated from %d to %d\n", _client_status, status);
+	__ERROR("client status updated from %d to %d\n", _client_status, status);
 	_client_status = status;
 
 	if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
@@ -968,8 +967,8 @@ void Byzance::_client_connection_change_event(client_status_t status){
 
 		__DEBUG("refused counter = %d\n", _server_refused);
 
-		__DEBUG("new connection is postponed for %d sec\n", POSTPONE_CONNECTION_SECONDS);
-		_queue.call_in(POSTPONE_CONNECTIONMILI_SECONDS,_client_connect_event);
+		__DEBUG("new connection is postponed for %d msec\n", POSTPONE_CONNECTION_MILISECONDS);
+		_queue.call_in(POSTPONE_CONNECTION_MILISECONDS,_client_connect_event);
 
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
 		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){

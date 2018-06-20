@@ -45,7 +45,7 @@ typedef enum
 } server_type_t;
 
 
-#define POSTPONE_CONNECTIONMILI_SECONDS	30000
+#define POSTPONE_CONNECTION_MILISECONDS	30000
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;

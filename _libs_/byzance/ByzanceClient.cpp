@@ -191,7 +191,7 @@ void ByzanceClient::thread_connection() {
 					_send_sem.release();	//release semaphore
 					__TRACE("publish returned %d\n", rc);
 					if(rc){
-						connection_failed();
+						connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 						__ERROR("publish error %d\n", rc);
 						break;
 					}
@@ -207,7 +207,7 @@ void ByzanceClient::thread_connection() {
 					if(rc){
 						__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
 
-						connection_failed();
+						connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 					}
 				}
 
@@ -233,26 +233,12 @@ void ByzanceClient::thread_connection() {
 
 					if(rc==5){
 						__ERROR("connection refused by broker (credentials), rc=%d\n", rc);
-
-						_connection_active = false;
-
-						destroy_client();
-
-						if(_connection_status != CLIENT_CONNECTION_STATUS_REFUSED) {
-							_connection_status = CLIENT_CONNECTION_STATUS_REFUSED;
-
-							if(_connection_change_callback){
-								_connection_change_callback(_connection_status);
-							}
-						}
+						connection_failed(CLIENT_CONNECTION_STATUS_REFUSED);
 
 					} else {
 						__ERROR("connect to broker failed (err=%d)\n", rc);
-
-						connection_failed();
+						connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 					}
-
-					destroy_client();
 					__TRACE("client is destroyed\n");
 					Thread::wait(500);
 				} else {
@@ -274,7 +260,7 @@ void ByzanceClient::thread_connection() {
 					rc = ByzanceClient::subscribe_all(CLIENT_NUMBER_OF_SEND_ATTEMPTS, 1);
 					if(rc<0){
 						__ERROR("subscribe failed (err=%d)\n", rc);
-						destroy_client();
+						connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 
 						_connection_active = false;
 					} else {
@@ -321,7 +307,7 @@ void ByzanceClient::thread_connection() {
     			rc = ByzanceClient::_mqttsocket->connect((char*)_connection.hostname, _connection.port, 5000);
     			if(rc){
     				__WARNING("socket connect failed (error=%d)\n", rc);
-    				connection_failed();
+    				connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
     			} else {
     				__INFO("socket connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
     			}
@@ -350,7 +336,7 @@ void ByzanceClient::thread_connection() {
 
 				if(rc){
 					__WARNING("socket connect failed (error=%d)\n", rc);
-					connection_failed();
+					connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 				} else {
 					__INFO("socket connected to %s:%d\n", _connection.hostname,_connection.port);
 				}
@@ -377,7 +363,7 @@ void ByzanceClient::thread_connection() {
     }
 }
 
-void ByzanceClient::connection_failed(){
+void ByzanceClient::connection_failed(client_status_t status){
 
 	__TRACE("start\n");
 
@@ -387,9 +373,9 @@ void ByzanceClient::connection_failed(){
 
 	__TRACE("client destroyed, calling callback\n");
 
-	if(_connection_status!= CLIENT_CONNECTION_STATUS_FAILED){
+	if(_connection_status!= status){
 
-		_connection_status= CLIENT_CONNECTION_STATUS_FAILED;
+		_connection_status= status;
 
 		if(_connection_change_callback){
 			_connection_change_callback.call(_connection_status);
