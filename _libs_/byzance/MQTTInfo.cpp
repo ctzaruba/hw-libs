@@ -809,6 +809,30 @@ void MQTTInfo::threads(picojson::value& json_data_incomming){
 
 }
 
+void MQTTInfo::lowpan_credentials(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting revision\n");
+
+	char buffer[64];
+	lowpan_nwk_struct nwk;
+	KeyManager::instance()->get_network(0, &nwk);
+	int len = strnlen(nwk.name,16);
+	strncpy(buffer,nwk.name,16);
+	buffer[len] = '-';
+	for(uint8_t i = 0; i<16; i++){
+		sprintf(buffer+len+1+2*i,"%02x",nwk.key[i]);
+	}
+	(*_result.json_out)["lowpan_credentials"] = picojson::value(buffer);
+
+	__INFO("lowpan_credentials = %s\n", buffer);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+}
+
 void MQTTInfo::attach_done(void (*function)(worker_result*)) {
 	__TRACE("attaching done callback\n");
 	_req_done = callback(function);

@@ -21,6 +21,7 @@
 #include "BinManager.h"
 #include "Configurator.h"
 #include "MqttManager.h"
+#include "KeyManager.h"
 #include "struct_mqtt_topic.h"
 
 /** 
@@ -80,6 +81,7 @@ public:
 	static void	netsource(picojson::value& json_data_incomming);
 	static void	revision(picojson::value& json_data_incomming);
 	static void	threads(picojson::value& json_data_incomming);
+	static void lowpan_credentials(picojson::value& json_data_incomming);
 
 	/** TODO add brief
      *
@@ -146,6 +148,7 @@ const struct_mqtt_topic inf_topics[] = {
 	{"netsource", 				MQTTInfo::netsource},
 	{"revision", 				MQTTInfo::revision},
 	{"threads",					MQTTInfo::threads},
+	{"lowpan_credentials",		MQTTInfo::lowpan_credentials},
 
 };
 
