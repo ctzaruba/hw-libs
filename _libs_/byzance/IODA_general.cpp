@@ -72,6 +72,7 @@ uint32_t 	Byzance::_hook_cnt;
 uint8_t 	Byzance::_cpu_load;
 
 bool 		Byzance::_nwk_device_error;
+bool 		Byzance::_bin_is_busy;
 
 bool Byzance::_rgb_module_enabled=true;
 
@@ -105,8 +106,6 @@ Callback<void(client_status_t status)> 		Byzance::_client_connection_changed_cal
 client_status_t 		Byzance::_client_status;
 
 server_type_t			Byzance::_server_type;
-
-Timeout 				Byzance::_postponed_connection_timeout;
 
 bool					Byzance::_restart_pending = false;
 
@@ -635,7 +634,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 				__TRACE("%02X - (%c)\n", nwk.name[i], nwk.name[i]);
 			}
 
-			__ERROR("key = \n");
+			__TRACE("key = \n");
 			for(uint32_t i = 0; i<16; i++){
 				__TRACE("%02X\n", nwk.key[i]);
 			}
@@ -790,7 +789,7 @@ void Byzance::restart(time_t sec){
 }
 
 void Byzance::restart_postpone(time_t sec) {
-	__ERROR("request to postpone restart for %d sec\n", sec);
+	__TRACE("request to postpone restart for %d sec\n", sec);
 	_restart_event(sec);
 }
 
@@ -889,7 +888,7 @@ void Byzance::_client_msg_thrown(uint32_t code){
 }
 
 void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
-	__ERROR("dispatch _itf_status_changed_event\n");
+	__TRACE("dispatch _itf_status_changed_event\n");
 	switch(i){
 		case NSAPI_STATUS_LOCAL_UP:
 			__WARNING("***** EVENT = local up\n");
@@ -928,7 +927,7 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 }
 
 void Byzance::_client_connection_change_event(client_status_t status){
-	__ERROR("client status updated from %d to %d\n", _client_status, status);
+	__TRACE("client status updated from %d to %d\n", _client_status, status);
 	_client_status = status;
 
 	if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
@@ -967,7 +966,7 @@ void Byzance::_client_connection_change_event(client_status_t status){
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
 		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){
 			_server_failed++;
-			__ERROR("client connect failed for %d time, queuing connect evetn\n",_server_failed);
+			__WARNING("client connect failed for %d time, queuing connect event\n",_server_failed);
 			_queue.call(_client_connect_event);
 		}
 	}
@@ -976,12 +975,6 @@ void Byzance::_client_connection_change_event(client_status_t status){
 	if(_client_connection_changed_callback){
 		_client_connection_changed_callback.call(_client_status);
 	}
-}
-
-void Byzance::_postponed_connection_function(){
-	__TRACE("setting signal THREAD_SIGNAL_CONNECT_CLIENT\n");
-	__ERROR("queue _client_connect_event\n");
-	_queue.call(_client_connect_event);
 }
 
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
@@ -1018,7 +1011,9 @@ bool Byzance::get_connected_link(void){
 }
 
 void Byzance::_bin_busy(bool busy){
-	__ERROR("****** BIN_BUSY CALLED *********\n");
+	__TRACE("****** BIN_BUSY CALLED *********\n");
+	_bin_is_busy = busy;
+	_update_rgb_module();
 	if(_bin_busy_callback){
 		_bin_busy_callback.call(busy);
 	}
@@ -1030,6 +1025,10 @@ void Byzance::_update_rgb_module(){
 	}
 	if(_nwk_device_error){
 		_rgb_module->set(LED_COLOR_ORANGE,0b1100);
+		return;
+	}
+	if(_bin_is_busy){
+		_rgb_module->set(LED_COLOR_VIOLET,0b1100);
 		return;
 	}
 	if(_link_status == NSAPI_STATUS_LOCAL_UP || _link_status == NSAPI_STATUS_GLOBAL_UP){
@@ -1044,7 +1043,7 @@ void Byzance::_update_rgb_module(){
 }
 
 void Byzance::_receive_msg_event(){
-	__ERROR("dispatching _receive_msg_event\n");
+	__TRACE("dispatching _receive_msg_event\n");
 	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		message_struct* msg;
 		do{
@@ -1113,11 +1112,11 @@ void Byzance::_client_connect_event(){
 		if(_server_type == SERVER_TYPE_NORMAL){
 			__TRACE("loading normal mqtt connection informations\n");
 			MqttManager::get_connection(MQTT_NORMAL, &connection);
-			__ERROR("connecting to NORMAL mqtt broker\n");
+			__WARNING("connecting to NORMAL mqtt broker\n");
 		} else {
 			__WARNING("loading backup mqtt connection informations\n");
 			MqttManager::get_connection(MQTT_BACKUP, &connection);
-			__ERROR("connecting to BACKUP mqtt broker\n");
+			__WARNING("connecting to BACKUP mqtt broker\n");
 		}
 
 		ByzanceClient::connect(&connection, &credentials);
@@ -1177,7 +1176,7 @@ void Byzance::_link_up_event(){
 
 void Byzance::_link_down_event(){
 	_queue.call(_link_connect_event);
-	__ERROR("link down event");
+	__TRACE("link down event");
 }
 
 void Byzance::_link_connect_event(){
@@ -1204,7 +1203,7 @@ void Byzance::_mqtt_blink_event(){
 		return;
 	}
 	static int counter = 0;
-	__ERROR("counter is %d\n",counter);
+	__TRACE("counter is %d\n",counter);
 	switch(counter){
 	case 0:
 		_rgb_module->set(LED_COLOR_RED);
@@ -1232,13 +1231,13 @@ void Byzance::_restart_event(time_t time){
 		_time_to_restart = time;
 	}
 	_restart_pending = true;
-	__ERROR("_restart_function called\n");
+	__TRACE("_restart_function called\n");
 }
 
 void Byzance::_do_restart(){
 	// if there is some Byzance procedure in progress, postpone restart
 	if(BinManager::is_busy()){
-		__ERROR("_restart_follows: some byzance procedure in progress, postpone restart\n");
+		__WARNING("_restart_follows: some byzance procedure in progress, postpone restart\n");
 		_restart_event(1);
 	// byzance is ready to restart, notify user
 	} else {

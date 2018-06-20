@@ -741,8 +741,6 @@ protected:
     // firmware version changed
     static Callback<void(char*)>		_firmware_changed_callback;
 
-    static void _postponed_connection_function();
-
     static void _callback_binmgr_state_changed(bin_component_t comp, bin_state_t state);
 
     // internal restart pending callback
@@ -750,8 +748,6 @@ protected:
 
     // bin is busy callback
     static Callback<void(bool)>		_bin_busy_callback;
-
-    static Timeout 					_postponed_connection_timeout;
 
     static void _update_rgb_module();
 
@@ -804,6 +800,8 @@ protected:
     static char 		_full_id[32];
 
     static time_t		_time_to_restart;
+
+    static bool			_bin_is_busy;
 
 private:
     /*
