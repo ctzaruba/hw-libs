@@ -4,14 +4,14 @@
 #include "ByzanceLogger.h"
 
 /*
- * ZAP/VYP makra, nehrabat do toho
+ * ZAP/VYP makra, nehrabat do toho.. Refaktorováno z ON a OFF na BYZANCE_ON a BYZANCE_OFF
  */
-#ifndef ON
-#define ON	1
+#ifndef BYZANCE_DEBUG_ON
+#define BYZANCE_DEBUG_ON	1
 #endif
 
-#ifndef OFF
-#define OFF 0
+#ifndef BYZANCE_DEBUG_OFF
+#define BYZANCE_DEBUG_OFF 0
 #endif
 
 /*********************************************************************************************
