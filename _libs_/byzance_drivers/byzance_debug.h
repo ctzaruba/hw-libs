@@ -3,17 +3,6 @@
 
 #include "ByzanceLogger.h"
 
-/*
- * ZAP/VYP makra, nehrabat do toho.. Refaktorováno z ON a OFF na BYZANCE_ON a BYZANCE_OFF
- */
-#ifndef BYZANCE_DEBUG_ON
-#define BYZANCE_DEBUG_ON	1
-#endif
-
-#ifndef BYZANCE_DEBUG_OFF
-#define BYZANCE_DEBUG_OFF 0
-#endif
-
 /*********************************************************************************************
  *
  * DEBUG JEDNOTLIVÝCH KOMPONENT
