@@ -1321,8 +1321,24 @@ osPriority Byzance::get_priority(void){
 	return _thread_byzance->get_priority();
 }
 
-bool Byzance::get_connected_link(void){
-	return _link_connected;
+bool Byzance::is_connected_link(void){
+
+	if((_link_status==NSAPI_STATUS_LOCAL_UP)||(_link_status==NSAPI_STATUS_GLOBAL_UP)){
+		return true;
+	}
+
+    return false;
+
+}
+
+bool Byzance::is_connected_client(void){
+
+	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+		return true;
+	}
+
+	return false;
+
 }
 
 // internal function for this class which calls user callback for higher layer
