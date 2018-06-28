@@ -967,7 +967,7 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){
 			_server_failed++;
 			__WARNING("client connect failed for %d time, queuing connect event\n",_server_failed);
-			_queue.call(_client_connect_event);
+			_queue.call_in(2000,_client_connect_event);
 		}
 	}
 
@@ -1024,21 +1024,21 @@ void Byzance::_update_rgb_module(){
 		return;
 	}
 	if(_nwk_device_error){
-		_rgb_module->set(LED_COLOR_ORANGE,0b1100);
+		_rgb_module->set(LED_COLOR_ORANGE,0b1001001000000);
 		return;
 	}
 	if(_bin_is_busy){
-		_rgb_module->set(LED_COLOR_VIOLET,0b1100);
+		_rgb_module->set(LED_COLOR_WHITE,0b1000000000000);
 		return;
 	}
 	if(_link_status == NSAPI_STATUS_LOCAL_UP || _link_status == NSAPI_STATUS_GLOBAL_UP){
 		if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-			_rgb_module->set(LED_COLOR_GREEN,0b11000000000000000000);
+			_rgb_module->set(LED_COLOR_GREEN,0b1000000000000);
 		}else{
-			_rgb_module->set(LED_COLOR_GREEN,0b11001100000000000000);
+			_rgb_module->set(LED_COLOR_GREEN,0b1001000000000);
 		}
 	}else{
-		_rgb_module->set(LED_COLOR_GREEN,0b11001100110000000000);
+		_rgb_module->set(LED_COLOR_GREEN,0b1001001000000);
 	}
 }
 
@@ -1086,7 +1086,24 @@ void Byzance::_client_connect_event(){
 
 		mqtt_connection		connection;
 
+		if(_server_type == SERVER_TYPE_NORMAL){		//try normal server 10 times
+
+			if(_server_failed >= 10){
+				__ERROR("switching to backup\n");
+				_server_type=SERVER_TYPE_BACKUP;
+				_server_failed	= 0;
+				_server_refused = 0;
+			}
+		}else{	//try backup server 2 times
+			if(_server_failed >= 2){
+				__ERROR("switching to normal\n");
+				_server_type=SERVER_TYPE_NORMAL;
+				_server_failed	= 0;
+				_server_refused = 0;
+			}
+		}
 		// switch between normal and backup server if client connection failed
+		/*
 		if(_server_failed>=3) {
 			// switch normal -> backup
 			if(_server_type==SERVER_TYPE_NORMAL){
@@ -1098,7 +1115,7 @@ void Byzance::_client_connect_event(){
 			_server_failed	= 0;
 			_server_refused = 0;
 		}
-
+		*/
 		// switch between normal and backup server if client connection has been refused
 		if(_server_refused>=3) {
 			// switch normal -> backup
