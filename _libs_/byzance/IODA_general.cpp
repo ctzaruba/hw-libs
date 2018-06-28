@@ -967,7 +967,7 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){
 			_server_failed++;
 			__WARNING("client connect failed for %d time, queuing connect event\n",_server_failed);
-			_queue.call_in(2000,_client_connect_event);
+			_queue.call_in(POSTPONE_CONNECTION_MILISECONDS,_client_connect_event);
 		}
 	}
 
