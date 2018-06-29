@@ -53,6 +53,7 @@ fi
 RED='\033[1;31m'
 GREEN='\033[1;32m'
 YELLOW='\033[1;33m'
+PURPLE='\033[1;35m'
 NC='\033[0m' # No Color
 
 
@@ -154,7 +155,17 @@ function build_section(){
 			fi 
 		fi
 
+
+
+
 		printf "%s" "Testing project $i...."
+
+		if [ -a $i".testignore" ];
+			then 
+			printf "\t\t\t${PURPLE}%s${NC}\n" "IGNORED"
+			continue	
+		fi 
+
 		if [ -a $i"main.cpp" ];
 			then
 			
@@ -197,7 +208,7 @@ function build_section(){
 							FAILED_PROGRAMS=$(printf "$FAILED_PROGRAMS\n $DIR_NAME")
 							
 							# printHeader $DIR_NAME ${MAKE_DIR} # Function printHeader not used at the moment .. need to add argument for ${MAKE_DIR}
-							printf "\n" >> ${MAKE_DIR}_logs_/BUILD_FAILED.log 
+							printf "\n" >> ${MAKE_DIR}_logs_/BUILD_FAILED.log
 							printf '*************************************************** \n' >> ${MAKE_DIR}_logs_/BUILD_FAILED.log 
 							printf "PROJECT %s BUILD LOG \n" "$DIR_NAME" >> ${MAKE_DIR}_logs_/BUILD_FAILED.log
 							printf '*************************************************** \n' >> ${MAKE_DIR}_logs_/BUILD_FAILED.log
