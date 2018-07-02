@@ -148,6 +148,14 @@
 #define ERROR_CODE_COMMAND_BIN_INVALID					(uint32_t) 30013
 #endif
 
+#ifndef ERROR_CODE_COMMAND_BIN_DUPLICITY_BUFFER
+#define ERROR_CODE_COMMAND_BIN_DUPLICITY_BUFFER			(uint32_t) 30014
+#endif
+
+#ifndef ERROR_CODE_COMMAND_BACKUP_MISSING
+#define ERROR_CODE_COMMAND_BACKUP_MISSING				(uint32_t) 30015
+#endif
+
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS
  *        (group id 4)

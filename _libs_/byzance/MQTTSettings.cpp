@@ -172,13 +172,30 @@ void MQTTSettings::autobackup(picojson::value& json_data_incomming){
 
 	JSON_CHECK_TYPE(bool);
 
-	bool val = json_data_incomming.get("value").get<bool>();
+	int rc = 0;
+	bool val = 0;
 
-	int rc = Configurator::set_autobackup(val);
+	val = json_data_incomming.get("value").get<bool>();
+
+	// result is OK by default
+	_result.rc = ERROR_CODE_OK;
+
+	// autobackup disable request
+	if(!val){
+		bin_state_t state;
+
+		// if there is no valid backup, autobackup cannot be disabled
+		BinManager::get_state(BIN_COMPONENT_BACKUP, &state);
+		if(state!=BINSTRUCT_STATE_VALID){
+			_result.rc = ERROR_CODE_COMMAND_BACKUP_MISSING;
+			// enable autobackup for response
+			val = 1;
+		}
+	}
+
+	rc = Configurator::set_autobackup(val);
 	if(rc){
 		_result.rc = ERROR_CODE_LOCK_ERROR;
-	}else {
-		_result.rc = ERROR_CODE_OK;
 	}
 
 	(*_result.json_out)["value"] = picojson::value(val);

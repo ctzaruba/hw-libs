@@ -126,7 +126,7 @@ int BinManager::_fix_component(bin_component_t comp, bool forced){
 	// set to default
 	if(erase||forced||correct){
 		if(erase||forced){
-			defaults_struct_bin(&_component_ptr(comp)->bin);
+			defaults_struct(&_component_ptr(comp)->bin);
 		}
 
 		rc = _save_binary(comp);
@@ -748,7 +748,7 @@ int BinManager::backup_stop(){
 
 }
 
-int BinManager::buffer_check(struct_binary* bin){
+int BinManager::compare_component(bin_component_t comp, struct_binary* bin){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -756,7 +756,23 @@ int BinManager::buffer_check(struct_binary* bin){
 
 	// compare with requested struct
 	// return which field is different
-	rc = _bin_compare(&_bin_buffer.bin, bin);
+	// third argument check state is disabled if missing
+	rc = _bin_compare(&_component_ptr(comp)->bin, bin);
+
+	return rc;
+
+}
+
+int BinManager::compare_components(bin_component_t comp1, bin_component_t comp2){
+
+	BINMANAGER_INIT_CHECK;
+
+	int rc = 0;
+
+	// compare with requested struct
+	// return which field is different
+	// third argument check state is disabled if missing
+	rc = _bin_compare(&_component_ptr(comp1)->bin, &_component_ptr(comp2)->bin);
 
 	return rc;
 
@@ -1655,6 +1671,33 @@ int BinManager::_bin_compare(struct_binary* b1,  struct_binary* b2, bool check_s
 
 }
 
+void BinManager::defaults_struct(struct_binary *bin){
+
+	// doesn't save any binary
+
+	bin->size				= DEFAULTS_BIN_SIZE;
+	bin->crc				= DEFAULTS_BIN_CRC;
+	strcpy(bin->build_id, 	  DEFAULTS_BIN_BUILD_ID);
+	strcpy(bin->version,      DEFAULTS_BIN_VERSION);
+	bin->timestamp			= DEFAULTS_BIN_TIMESTAMP;
+	strcpy(bin->usr_version,  DEFAULTS_BIN_USR_VERSION);
+	strcpy(bin->usr_name, 	  DEFAULTS_BIN_USR_NAME);
+	bin->state				= DEFAULTS_BIN_STATE;
+}
+
+int BinManager::defaults_component(bin_component_t comp){
+
+	BINMANAGER_INIT_CHECK;
+
+	int rc = 0;
+
+	defaults_struct(&_component_ptr(comp)->bin);
+
+	rc = _save_binary(comp);
+
+	return rc;
+
+}
 
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
 	__TRACE("attaching state changed callback\n");
