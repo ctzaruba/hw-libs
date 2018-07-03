@@ -113,3 +113,26 @@ int KeyManager::_save(uint32_t ms){
 	}
 	return rc;
 }
+
+
+bool KeyManager::parse_string2hex(std::string key_str, char key_bin[16]){
+    if(key_str.length() != 32){
+        printf("invalid len\n");
+        return false;
+    }
+    for(int i = 0; i<32 ; i++){
+        if( (key_str.at(i) >= '0' && key_str.at(i) <= '9') || (key_str.at(i) >= 'a' && key_str.at(i) <= 'f') || (key_str.at(i) >= 'A' && key_str.at(i) <= 'F')){
+            continue;
+        }else{
+            printf("key consists incorrect characters %c\n",key_str.at(i));
+            return false;
+        }
+    }
+    char temp_str[3];
+    for(int i = 0; i<16 ; i++){
+		temp_str[0] = key_str.at(i*2);		//fill upper half
+		temp_str[1] = key_str.at(i*2+1);
+		key_bin[i] = std::stoi(temp_str,NULL,16);		//convert it and store
+	}
+	return true;
+}

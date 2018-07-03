@@ -35,6 +35,8 @@ public:
 
 	void print_all_block();
 
+	static bool parse_string2hex(std::string key_str, char key_bin[16]);
+
 protected:
 	KeyManager(ExtMem *mem);
 
