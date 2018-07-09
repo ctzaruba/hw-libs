@@ -640,13 +640,21 @@ class Byzance {
      */
     static osPriority get_priority(void);
 
-    /** get_connected_link
+    /** is_connected_link
      *
      * TODO add long description
      *
      * \return TODO doplnit
      */
-    static bool get_connected_link(void);
+    static bool is_connected_link(void);
+
+    /** is_connected_client
+     *
+     * TODO add long description
+     *
+     * \return TODO doplnit
+     */
+    static bool is_connected_client(void);
 
     static uint8_t get_cpuload();
 
@@ -722,8 +730,8 @@ protected:
 	static void itf_status_changed(nsapi_event_t evt, intptr_t i);
 	
     static bool _link_connection_enabled;
-    static bool _link_connected;
-    static bool _client_connected;
+    //static bool _link_connected;
+    //static bool _client_connected;
 
     static nsapi_connection_status_t _link_status;
 

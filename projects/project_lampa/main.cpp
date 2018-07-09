@@ -8,9 +8,9 @@
 #define USE_RELAY			1		// 230V relay
 #define USE_METEO			1		// Meteo shield
 #define USE_PHOTO_DIODE		1
-#define USE_OFFLINE_MODE	0
+#define USE_OFFLINE_MODE	1
 
-#define BYZANCE_OVER_USB 	0
+#define BYZANCE_OVER_USB 	1
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -49,10 +49,6 @@ char 				text_array[32];
 #if USE_OFFLINE_MODE
 	time_t 		timestamp;
 	struct		tm * ptm;
-
-	// by default, use offline mode until board is connected
-	bool		offline_mode = true;
-	void		client_changed_callback(client_status_t status);
 #endif
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -92,10 +88,10 @@ ANALOG_INPUT(blocko_dimm_dali, {
 #if USE_RELAY
 DIGITAL_INPUT(blocko_rele, {
 	if(value == 0){
-		to_computer("Rele = %d\n", (int) 0);
+		to_computer("Setting rellay state to = %d\n", (int) 0);
 		rele_out = 0;
 	} else {
-		to_computer("Rele = %d\n", (int) 1);
+		to_computer("Setting rellay state to = %d\n", (int) 1);
 		rele_out = 1;
 	}
 });
@@ -165,11 +161,6 @@ void init(){
 	i2c.frequency(50000);	// Set I2C frequency
 	ms.cmd_reset();	// reset MS5637
 #endif
-
-#if USE_OFFLINE_MODE
-	//set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
-	Byzance::attach_client_connection_changed(&client_changed_callback);
-#endif
 }
 
 
@@ -218,8 +209,9 @@ void loop(){
 
 #if USE_OFFLINE_MODE
 
-	if(offline_mode){
-		to_computer("offline mode\n");
+	// client is not connected -> use offline mode
+	if(!Byzance::is_connected_client()){
+		to_computer("***** offline mode *****\n");
 
 		// get current time from RTC
 		time(&timestamp);
@@ -233,8 +225,9 @@ void loop(){
 		// invalid timestamp
 		if(timestamp<946684800){
 
-			to_computer("invalid timestamp -> light is enabled\n");
+			to_computer("***** offline and invalid timestamp -> light is enabled *****\n");
 
+			rele_out = 1;
 			set_val_analog(1.0);
 			set_val_dali(1.0);
 
@@ -247,15 +240,17 @@ void loop(){
 
 			// if time is between 6:00 - 18:00 -> day mode (lamp disabled)
 			if((ptm->tm_hour>6)&&(ptm->tm_hour<18)){
-				to_computer("offline day mode -> light is disabled\n");
+				to_computer("***** offline day mode -> light is disabled *****\n");
 
+				rele_out = 0;
 				set_val_analog(0.0);
 				set_val_dali(0.0);
 
 			// otherwise night mode (lamp enabled)
 			} else {
-				to_computer("offline night mode -> light is enabled\n");
+				to_computer("***** offline night mode -> light is enabled *****\n");
 
+				rele_out = 1;
 				set_val_analog(1.0);
 				set_val_dali(1.0);
 
@@ -263,39 +258,23 @@ void loop(){
 		}
 
 	} else {
-		to_computer("online mode\n");
+		to_computer("***** online mode *****\n");
 	}
 
 #endif
 
 }
-
-
-#if USE_OFFLINE_MODE
-
-void client_changed_callback(client_status_t status){
-
-	if(status!=CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-		offline_mode = true;
-		to_computer("offline mode callback -> subscribed\n");
-	} else {
-		offline_mode = false;
-		to_computer("offline mode callback -> disconnected\n");
-	}
-
-}
-#endif
 
 #if USE_ANALOG
 void set_val_analog(float val){
 
-	to_computer("Dimming level analog = %2.0f%% (%4.2f)\n", val * 100, val);
+	to_computer("Dimming level to analog itf from Blocko = %2.0f%% (%4.2f)\n", val * 100, val);
 
 	if((val >= 0.00) || (val <= 1.0)){
 		pwm_dac.write(val);
-		to_computer("Successfull.\n");
+		to_computer("Diming to analog set successfully.\n");
 	} else {
-		to_computer("Invalid input.\n");
+		to_computer("Diming to analog - invalid input.\n");
 	}
 }
 #endif
@@ -306,13 +285,13 @@ void set_val_dali(float val){
 	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
 	int my_val =  (int)(160 + val * (float)(245 - 160));	// Dimming 0-100% in range 160-245 (Meanwell LED driver).
 
-	to_computer("Dimming level DALI = %d (%4.2f)\n", my_val, val);
+	to_computer("Dimming level to DALI itf from Blocko = %d (%4.2f)\n", my_val, val);
 
 	if((my_val >= 0) || (my_val <= 255)){
 		dali.send(BROADCAST_DP, my_val);
-		to_computer("Successfull.\n");
+		to_computer("Diming to DALI set successfully.\n");
 	} else {
-		to_computer("Invalid input.\n");
+		to_computer("Diming to DALI - invalid input.\n");
 	}
 }
 #endif

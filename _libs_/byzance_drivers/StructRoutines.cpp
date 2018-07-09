@@ -29,19 +29,6 @@ void struct_clean(void *data, uint32_t size){
 	}
 }
 
-
-void defaults_struct_bin(struct_binary *bin){
-
-	bin->size				= DEFAULTS_BIN_SIZE;
-	bin->crc				= DEFAULTS_BIN_CRC;
-	strcpy(bin->build_id, 	  DEFAULTS_BIN_BUILD_ID);
-	strcpy(bin->version,      DEFAULTS_BIN_VERSION);
-	bin->timestamp			= DEFAULTS_BIN_TIMESTAMP;
-	strcpy(bin->usr_version,  DEFAULTS_BIN_USR_VERSION);
-	strcpy(bin->usr_name, 	  DEFAULTS_BIN_USR_NAME);
-	bin->state				= DEFAULTS_BIN_STATE;
-}
-
 void defaults_mqtt_connection(mqtt_connection *conn){
 	strcpy(conn->hostname, DEFAULTS_MQTT_HOSTNAME);
 	conn->port			 = DEFAULTS_MQTT_PORT;

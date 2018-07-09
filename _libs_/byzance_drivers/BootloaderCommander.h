@@ -112,7 +112,7 @@ class BootloaderCommander{
 
 		static int cmd_info(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_memsize(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_format(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_erase(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_firmware(cmd_type_t type, const char* arg, char* resp);
 
 		static const char* type_to_str(cmd_type_t type);
@@ -231,8 +231,8 @@ const struct_bootloader_cmd commands[] = {
 	// bootloader, firmware, buffer, backup
 	{COMMAND_TYPE_PARAM, "memsize",		BootloaderCommander::cmd_memsize},
 
-	// intmem, extmem
-	{COMMAND_TYPE_PARAM, "format",		BootloaderCommander::cmd_format},
+	// firmware, buffer, backup, extmem
+	{COMMAND_TYPE_PARAM, "erase",		BootloaderCommander::cmd_erase},
 
 	// backup, restore
 	{COMMAND_TYPE_PARAM, "firmware",	BootloaderCommander::cmd_firmware}

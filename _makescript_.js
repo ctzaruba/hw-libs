@@ -110,7 +110,12 @@ if (command == "all") {
         makeCommandIncludes = " BUILD_INCLUDES=\""+includes+"\"";
     }
 
-    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" GCC_BIN=\""+gccBin+"\" USING_FOLDER_MAIN=1 CUSTOM_BUILD_ID=RND_BUILD_ID_"+Math.round(Math.random()*1000)+""+makeCommandIncludes+" "+includesNamesFinal;
+    // Radnomly generated CUSTOM_BUILD_ID with zero padding 
+    var rnd_number = ("0000" + (Math.floor((Math.random() * 10000) + 1)).toString());
+    var cst_build = rnd_number.substr(rnd_number.length - 4);
+
+    // BUILD COMMAND, ADD Offline programming prefix "%%OF?*%%" for CUSTOM_BUILD_ID 
+    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" GCC_BIN=\""+gccBin+"\" USING_FOLDER_MAIN=1 CUSTOM_BUILD_ID=%%OF?*%%"+ cst_build +""+ makeCommandIncludes + " " + includesNamesFinal;
 
     console.log("MAKE COMMAND: "+makeCommand);
 
@@ -120,6 +125,7 @@ if (command == "all") {
         var parts = makeCommand.split(" ");
 		var returncode = 0;
 
+        // Execute BUILD COMMAND
         const ls = child_process.spawn(parts[0], parts.slice(1), {cwd: __dirname, shell: true});
 
         ls.stdout.on('data', (data) => {
@@ -136,10 +142,7 @@ if (command == "all") {
 			
 			// EXIT CODE 
 			process.exit(code);
-        });
-		
-		
-		
+        });		
 
     } catch (e) {
         //console.log(e.toString("utf8"));

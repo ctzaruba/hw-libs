@@ -95,9 +95,9 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 				rc = commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
 
-			// not supported, probably because command needs parameter
+			// not supported, probably because command needs argument
 			} else {
-				sprintf(resp, "%s=error", commands[i].name);
+				sprintf(resp, "%s=error#argument_missing", commands[i].name);
 				return COMMAND_RESPONSE_ERROR;
 			}
 
@@ -111,7 +111,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 			// not supported, because command is only possible without argument
 			} else {
-				sprintf(resp, "%s=error", commands[i].name);
+				sprintf(resp, "%s=error#argument_redundant", commands[i].name);
 				return COMMAND_RESPONSE_ERROR;
 			}
 
@@ -132,7 +132,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 		case COMMAND_RESPONSE_ERROR:
 
-			sprintf(resp, "%s=error\n", commands[i].name);
+			sprintf(resp, "%s=error#%s\n", commands[i].name, response);
 			return -1;
 
 		default:
@@ -142,7 +142,8 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 	}
 
-	sprintf(resp, "%s=command invalid", cmd);
+	// command not found in list
+	sprintf(resp, "%s=error#unknown_command", cmd);
 
 	return -1;
 
@@ -596,14 +597,36 @@ int BootloaderCommander::cmd_autobackup(cmd_type_t type, const char* arg, char* 
 
 	uint32_t tmp32 = 0;
 
+	int problem = 0;
+
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
+
+		// autobackup disable request
+		if(!tmp32){
+			bin_state_t state;
+
+			// if there is no valid backup, autobackup cannot be disabled
+			BinManager::get_state(BIN_COMPONENT_BACKUP, &state);
+			if(state!=BINSTRUCT_STATE_VALID){
+				// enable autobackup for response
+				tmp32 = 1;
+				problem = 1;
+			}
+		}
+
 		Configurator::set_autobackup(tmp32);
 
 	}
 
 	Configurator::get_autobackup(&tmp32);
+
+	if(problem){
+		strcpy(resp, "declined");
+		return COMMAND_RESPONSE_ERROR;
+	}
+
 	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
@@ -1032,18 +1055,66 @@ int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* res
 
 }
 
-int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp){
+int BootloaderCommander::cmd_erase(cmd_type_t type, const char* arg, char* resp){
 
 	UNUSED(type);
 
-	if(strcmp(arg, "intmem")==0){
+	// erase the whole firmware part -> belongs to intmem
+	if(strcmp(arg, "firmware")==0){
 
 		_intmem->erase(INTPART_FIRMWARE, INTMEM_END);
+
+		// erase info in binmanager
+		BinManager::defaults_component(BIN_COMPONENT_FIRMWARE);
 
 		strcpy(resp, "ok");
 
 		return COMMAND_RESPONSE_OK;
 
+	// erase buffer part -> belongs to extmem
+	} else if(strcmp(arg, "buffer")==0){
+
+		// buffer is from addr 0 to 2MiB
+		// 2MiB / 65 536B (sector size) == 32 sectors
+		for(uint32_t i=0; i<32; i++){
+			_extmem->erase_sectors(i, 1);
+
+			// callback for external led blinking
+			if(_led_blink){
+				_led_blink.call();
+			}
+
+		}
+
+		// erase info in binmanager
+		BinManager::defaults_component(BIN_COMPONENT_BUFFER);
+
+		strcpy(resp, "ok");
+
+		return COMMAND_RESPONSE_OK;
+
+	// erase backup part -> belongs to extmem
+	} else if(strcmp(arg, "backup")==0){
+
+		// buffer is from addr 2MiB (sector 32) to 4MiB (sector 64)
+		// 2MiB / 65 536B (sector size) == 32 sectors
+		for(uint32_t i=32; i<64; i++){
+			_extmem->erase_sectors(i, 1);
+
+			// callback for external led blinking
+			if(_led_blink){
+				_led_blink.call();
+			}
+
+		}
+
+		BinManager::defaults_component(BIN_COMPONENT_BACKUP);
+
+		strcpy(resp, "ok");
+
+		return COMMAND_RESPONSE_OK;
+
+	// erase the whole extmem part
 	} else if (strcmp(arg, "extmem")==0){
 
 		for(uint32_t i=0; i<SPIFLASH_SECTORS; i++){
@@ -1064,7 +1135,10 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 		strcpy(resp, "ok");
 
 		return COMMAND_RESPONSE_OK;
+
 	}
+
+	// TODO: implement erase of user space
 
 	strcpy(resp, "unsupported");
 

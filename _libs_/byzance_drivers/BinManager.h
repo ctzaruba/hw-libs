@@ -338,8 +338,14 @@ class BinManager {
 		* \param
 		* \return
 		*/
-		static int	buffer_check(struct_binary* bin);
+		static int	compare_component(bin_component_t comp, struct_binary* bin);
 
+		/**
+		 *
+		 * \param
+		 * \return
+		 */
+		static int compare_components(bin_component_t comp1, bin_component_t comp2);
 		
 		/**
 		* erase function included inside
@@ -419,6 +425,24 @@ class BinManager {
 	     *
 	     */
 		static void attach_led_blink(void (*function)(void));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param
+	     *
+	     */
+	    static void defaults_struct(struct_binary *bin);
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param
+	     *
+	     */
+	    static int defaults_component(bin_component_t comp);
 
 		/** TODO add brief
 	     *

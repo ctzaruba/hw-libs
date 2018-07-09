@@ -97,7 +97,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 	struct_binary tmp_bin;
 
-	defaults_struct_bin(&tmp_bin);
+	BinManager::defaults_struct(&tmp_bin);
 
 	/*
 	 * update temporary struct in RAM with given parameters
@@ -141,7 +141,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	/*
 	 * Check if buffer binary is different than current one
 	 */
-	rc = BinManager::buffer_check(&tmp_bin);
+	rc = BinManager::compare_component(BIN_COMPONENT_BUFFER, &tmp_bin);
 	if(rc==0){
 
 		/*
@@ -152,8 +152,8 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 		BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 		if(tmp_state==BINSTRUCT_STATE_VALID){
-			__ERROR("bin duplicity\n");
-			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
+			__ERROR("bin duplicity_buffer\n");
+			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY_BUFFER;
 			_req_done(&_result);
 			return;
 		} else {
@@ -485,12 +485,31 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 	switch(component){
 	case BIN_COMPONENT_FIRMWARE:
 
+		__INFO("update - IODA FW\n");
+
+		/*
+		 * Check if bin in buffer is the same as bin in firmware
+		 */
+		rc = BinManager::compare_components(BIN_COMPONENT_BUFFER, BIN_COMPONENT_FIRMWARE);
+		if(rc==0){
+
+			/*
+			 * requested and current binary are the same (zero different bytes)
+			 * no need to check firmware validity, because it's running right now -> must be valid
+			 */
+			__ERROR("bin duplicity (firmware)\n");
+			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
+			_req_done(&_result);
+			return;
+
+		} else {
+			__WARNING("requested bin is different than bin in firmware, diff=%d\n", rc);
+		}
+
 		/*
 		 * for IODA firmware update just enable flashflag and bootloader will do the rest
 		 * to start update process Homer must restart this device
 		 */
-		__INFO("update - IODA FW\n");
-
 		rc = Configurator::set_flashflag(1);
 		if(rc){
 			_result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
@@ -508,6 +527,26 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 	case BIN_COMPONENT_BOOTLOADER:
 
 		__INFO("update: ioda bootloader update start\n");
+
+		/*
+		 * Check if bin in buffer is the same as bin in bootloader
+		 */
+		rc = BinManager::compare_components(BIN_COMPONENT_BUFFER, BIN_COMPONENT_BOOTLOADER);
+		if(rc==0){
+
+			/*
+			 * requested and current binary are the same (zero different bytes)
+			 * no need to check bootloader validity, because without working bootloader it's not possible to launch this firmware
+			 */
+			__ERROR("bin duplicity (bootloader)\n");
+			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
+			_req_done(&_result);
+			return;
+
+		} else {
+			__WARNING("requested bin is different than bin in bootloader, diff=%d\n", rc);
+		}
+
 		rc = BinManager::update_component(BIN_COMPONENT_BOOTLOADER);
 		if(rc){
 			_result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
@@ -524,6 +563,34 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 
 	case BIN_COMPONENT_BACKUP:
 
+		/*
+		 * Check if bin in buffer is the same as bin in backup
+		 */
+		rc = BinManager::compare_components(BIN_COMPONENT_BUFFER, BIN_COMPONENT_BACKUP);
+		if(rc==0){
+
+			/*
+			 * requested and current binary are the same (zero different bytes)
+			 * check validity of backup
+			 * if it's valid, binaires are duplicate and buffer is valid
+			 */
+			BinManager::get_state(BIN_COMPONENT_BACKUP, &tmp_state);
+			if(tmp_state==BINSTRUCT_STATE_VALID){
+				__ERROR("bin duplicity (backup)\n");
+				_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
+				_req_done(&_result);
+				return;
+			} else {
+				__WARNING("binary is currently in backup, but it's invalid\n");
+			}
+
+		} else {
+			__WARNING("requested bin is different than bin in backup, diff=%d\n", rc);
+		}
+
+		/*
+		// if autobackup is enabled, static backup update is declined
+		// no longer supported, because autobackup cannot start in firmware
 		uint32_t tmp32;
 		rc = Configurator::get_autobackup(&tmp32);
 		if(rc){
@@ -532,11 +599,11 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 			return;
 		}
 		if(tmp32){
-			// if autobackup is enabled, static backup update is declined
 			_result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;
 			_req_done(&_result);
 			return;
 		}
+		*/
 
 		__INFO("update: ioda BACKUP update start\n");
 		rc = BinManager::update_component(BIN_COMPONENT_BACKUP);
