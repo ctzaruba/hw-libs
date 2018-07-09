@@ -512,11 +512,16 @@ Byzance_Err_TypeDef Byzance::get_connected_time(uint32_t* val){
 	return BYZANCE_OK;
 }
 
+Byzance_Err_TypeDef Byzance::get_full_id(char* val){
+	if(_full_id){
+		strcpy(val, _full_id);
+		return BYZANCE_OK;
+	}
+	return BYZANCE_GENERAL_ERROR;
+}
+
 char* Byzance::get_full_id(){
 	return _full_id;
-	// todo: implement
-
-	//return BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_supply_voltage(float* val){

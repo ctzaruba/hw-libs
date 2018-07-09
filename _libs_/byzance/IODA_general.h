@@ -346,6 +346,7 @@ class Byzance {
 	 * \return Full ID
 	 */
 	static char* get_full_id();
+	static Byzance_Err_TypeDef get_full_id(char* val);
 
 	/** Value of supply voltage
 	 *
