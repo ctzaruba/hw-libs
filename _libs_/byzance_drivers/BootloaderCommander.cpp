@@ -701,6 +701,38 @@ int BootloaderCommander::cmd_configured(cmd_type_t type, const char* arg, char* 
 	return COMMAND_RESPONSE_OK;
 }
 
+int BootloaderCommander::cmd_reconnect(cmd_type_t type, const char* arg, char* resp){
+
+	uint32_t tmp32 = 0;
+
+	if (type == COMMAND_TYPE_PARAM){
+		tmp32 = atoi(arg);
+		Configurator::set_reconnect(tmp32);
+
+	}
+
+	Configurator::get_reconnect(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
+
+	return COMMAND_RESPONSE_OK;
+}
+
+int BootloaderCommander::cmd_encryption(cmd_type_t type, const char* arg, char* resp){
+
+	uint32_t tmp32 = 0;
+
+	if (type == COMMAND_TYPE_PARAM){
+		tmp32 = atoi(arg);
+		Configurator::set_encryption(tmp32);
+
+	}
+
+	Configurator::get_encryption(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
+
+	return COMMAND_RESPONSE_OK;
+}
+
 int BootloaderCommander::cmd_webview(cmd_type_t type, const char* arg, char* resp){
 
 	uint32_t tmp32 = 0;

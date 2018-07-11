@@ -13,8 +13,8 @@ struct struct_config_ioda {
   uint32_t  configured;
   uint32_t  launched;
   char		alias[64];
-  uint32_t	_dummy1; // previously "trusted"
-  uint32_t	_dummy2; // previously "backuptime"
+  uint32_t	reconnect;
+  uint32_t	encryption;
   uint32_t	webview;
   uint32_t	webport;
   int		timeoffset;

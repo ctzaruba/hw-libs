@@ -114,6 +114,16 @@ int Configurator::set_defaults(bool forced){
 				correct = 1;
 			}
 
+			if(_config.reconnect==0xFFFFFFFF){
+				_config.reconnect = DEFAULTS_CONF_RECONNECT;
+				correct = 1;
+			}
+
+			if(_config.encryption==0xFFFFFFFF){
+				_config.encryption = DEFAULTS_CONF_ENCRYPTION;
+				correct = 1;
+			}
+
 			if(_config.webview==0xFFFFFFFF){
 				_config.webview = DEFAULTS_CONF_WEBVIEW;
 				correct = 1;
@@ -290,6 +300,34 @@ int Configurator::get_alias(char* val, uint32_t ms){
 	CONFIGURATOR_MUTEX_LOCK;
 
 	strcpy(val, _config.alias);
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::get_reconnect(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.reconnect;
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::get_encryption(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.encryption;
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -639,6 +677,64 @@ int Configurator::set_alias(const char* val, bool save, uint32_t ms){
 	if(strcmp(val, _config.alias)!=0){
 
 		strcpy(_config.alias, val);
+
+		// save it
+		if(save){
+			rc = _save_config();
+			if(rc){
+				CONFIGURATOR_MUTEX_UNLOCK;
+				return CONFIG_ERROR_MEMORY;
+			}
+		}
+	}
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::set_reconnect(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(val!=_config.reconnect){
+
+		_config.reconnect = val;
+
+		// save it
+		if(save){
+			rc = _save_config();
+			if(rc){
+				CONFIGURATOR_MUTEX_UNLOCK;
+				return CONFIG_ERROR_MEMORY;
+			}
+		}
+	}
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::set_encryption(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(val!=_config.encryption){
+
+		_config.encryption = val;
 
 		// save it
 		if(save){

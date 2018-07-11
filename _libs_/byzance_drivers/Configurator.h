@@ -75,6 +75,8 @@ class Configurator {
 		static int get_configured(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_launched(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_alias(char* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int get_reconnect(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int get_encryption(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_webview(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_webport(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_timeoffset(int* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
@@ -95,6 +97,8 @@ class Configurator {
 		static int set_configured(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_launched(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_alias(const char* val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int set_reconnect(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int set_encryption(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_webview(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_webport(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_timeoffset(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);

@@ -49,6 +49,8 @@ void defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;
 	conf->launched				= DEFAULTS_CONF_LAUNCHED;
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
+	conf->reconnect				= DEFAULTS_CONF_RECONNECT;
+	conf->encryption			= DEFAULTS_CONF_ENCRYPTION;
 	conf->webview				= DEFAULTS_CONF_WEBVIEW;
 	conf->webport				= DEFAULTS_CONF_WEBPORT;
 	conf->timeoffset			= DEFAULTS_CONF_TIMEOFFSET;

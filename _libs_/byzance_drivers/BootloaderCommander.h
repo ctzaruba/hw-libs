@@ -100,6 +100,8 @@ class BootloaderCommander{
 		static int cmd_autobackup(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_netsource(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_configured(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_reconnect(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_encryption(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_webview(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_webport(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_timeoffset(cmd_type_t type, const char* arg, char* resp);
@@ -204,6 +206,8 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "autobackup",				BootloaderCommander::cmd_autobackup},
 	{COMMAND_TYPE_BOTH, "netsource",				BootloaderCommander::cmd_netsource},
 	{COMMAND_TYPE_BOTH, "configured",				BootloaderCommander::cmd_configured},
+	{COMMAND_TYPE_BOTH, "reconnect",				BootloaderCommander::cmd_reconnect},
+	{COMMAND_TYPE_BOTH, "encryption",				BootloaderCommander::cmd_encryption},
 	{COMMAND_TYPE_BOTH, "webview",					BootloaderCommander::cmd_webview},
 	{COMMAND_TYPE_BOTH, "webport",					BootloaderCommander::cmd_webport},
 	{COMMAND_TYPE_BOTH, "timeoffset",				BootloaderCommander::cmd_timeoffset},
