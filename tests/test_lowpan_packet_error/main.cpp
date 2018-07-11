@@ -115,7 +115,7 @@ void socket_cb2(void *ev){
 	}
 }
 
-
+Timer ipshow;
 
 void but_handler(){
 #if MODE
@@ -137,6 +137,7 @@ void but_handler(){
 		to_computer("test is already running\n");
 	}
 #endif
+
 }
 
 void init(){
@@ -145,9 +146,13 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
+	ipshow.start();
+
 }
 
 void loop(){
+
+	// open socket
 	if(socket<0){
 		ns_address_t addr;
 #if MODE
@@ -162,6 +167,8 @@ void loop(){
 		to_computer("socket %d bind rc %d\n",socket,rc);
 		but.rise(&but_handler);
 	}
+
+	// timeout -> no response
 	if(test_running && to.read_ms()>300){
 		to_computer("error occured\n");
 		err++;
@@ -170,6 +177,13 @@ void loop(){
 		to.reset();
 		to.start();
 	}
+
+	if(ipshow.read_ms()>1000){
+		to_computer("ip = %s\n", Byzance::get_ip_address());
+		ipshow.reset();
+	}
+
+
 	Thread::wait(20);
 }
 
