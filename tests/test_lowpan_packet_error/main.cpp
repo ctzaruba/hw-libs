@@ -4,7 +4,7 @@
 #include "socket_api.h"
 #include "net_interface.h"
 
-#define BYZANCE_OVER_USB 1
+#define BYZANCE_OVER_USB 0
 #define IPV6_LAN_BROADCAST {0xff,0x02,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x1}//special LAN broadcast addr
 
 #if BYZANCE_OVER_USB
@@ -20,7 +20,13 @@ uint32_t data=0;
 static int tries,err,oks;
 InterruptIn but(USR);
 Timer to;
+
+/*
+ * mode 1 - border router
+ * mode 0 - lowpan slave
+ */
 #define MODE 1
+
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
@@ -34,6 +40,7 @@ int sendall(uint32_t d){
 	memcpy(addr.address,mc_addr,16);	//send everything on multicast address
 	return socket_sendto(socket,&addr,(char*)&d,sizeof(d));
 }
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -48,6 +55,7 @@ void pre_init(){
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 }
+
 void socket_cb(void *ev){
 	socket_callback_t *sc = (socket_callback_t*)ev;
 	uint8_t buffer[4];
@@ -107,7 +115,7 @@ void socket_cb2(void *ev){
 	}
 }
 
-
+Timer ipshow;
 
 void but_handler(){
 #if MODE
@@ -129,6 +137,7 @@ void but_handler(){
 		to_computer("test is already running\n");
 	}
 #endif
+
 }
 
 void init(){
@@ -137,9 +146,13 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
+	ipshow.start();
+
 }
 
 void loop(){
+
+	// open socket
 	if(socket<0){
 		ns_address_t addr;
 #if MODE
@@ -154,6 +167,8 @@ void loop(){
 		to_computer("socket %d bind rc %d\n",socket,rc);
 		but.rise(&but_handler);
 	}
+
+	// timeout -> no response
 	if(test_running && to.read_ms()>300){
 		to_computer("error occured\n");
 		err++;
@@ -162,6 +177,13 @@ void loop(){
 		to.reset();
 		to.start();
 	}
+
+	if(ipshow.read_ms()>1000){
+		to_computer("ip = %s\n", Byzance::get_ip_address());
+		ipshow.reset();
+	}
+
+
 	Thread::wait(20);
 }
 
