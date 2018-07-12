@@ -76,6 +76,8 @@ public:
 	static void	normal_mqtt_connection(picojson::value& json_data_incomming);
 	static void	backup_mqtt_connection(picojson::value& json_data_incomming);
 	static void	console(picojson::value& json_data_incomming);
+	static void	reconnect(picojson::value& json_data_incomming);
+	static void	encryption(picojson::value& json_data_incomming);
 	static void	webview(picojson::value& json_data_incomming);
 	static void	webport(picojson::value& json_data_incomming);
 	static void	netsource(picojson::value& json_data_incomming);
@@ -143,6 +145,8 @@ const struct_mqtt_topic inf_topics[] = {
 	{"normal_mqtt_connection", 	MQTTInfo::normal_mqtt_connection},
 	{"backup_mqtt_connection", 	MQTTInfo::backup_mqtt_connection},
 	{"console",					MQTTInfo::console},
+	{"reconnect",				MQTTInfo::reconnect},
+	{"encryption",				MQTTInfo::encryption},
 	{"webview",					MQTTInfo::webview},
 	{"webport",					MQTTInfo::webport},
 	{"netsource", 				MQTTInfo::netsource},

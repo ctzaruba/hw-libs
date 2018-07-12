@@ -530,6 +530,56 @@ void MQTTSettings::console(picojson::value& json_data_incomming){
 
 }
 
+void MQTTSettings::reconnect(picojson::value& json_data_incomming){
+
+	__INFO("reconnect\n");
+
+	JSON_CHECK_TYPE(double);
+
+	int rc = 0;
+	uint32_t tmp32 = 0;
+
+	tmp32 = json_data_incomming.get("value").get<double>();
+
+	rc = Configurator::set_reconnect(tmp32);
+	if(rc){
+		_result.rc = ERROR_CODE_LOCK_ERROR;
+	}else{
+		_result.rc = ERROR_CODE_OK;
+	}
+
+	(*_result.json_out)["value"] = picojson::value((bool)tmp32);
+	__INFO("reconnect = %d\n",tmp32);
+	_req_done(&_result);
+	return;
+
+}
+
+void MQTTSettings::encryption(picojson::value& json_data_incomming){
+
+	__INFO("encryption\n");
+
+	JSON_CHECK_TYPE(bool);
+
+	int rc = 0;
+	bool tmp32 = 0;
+
+	tmp32 = json_data_incomming.get("value").get<bool>();
+
+	rc = Configurator::set_encryption(tmp32);
+	if(rc){
+		_result.rc = ERROR_CODE_LOCK_ERROR;
+	}else{
+		_result.rc = ERROR_CODE_OK;
+	}
+
+	(*_result.json_out)["value"] = picojson::value((bool)tmp32);
+	__INFO("encryption = %d\n",tmp32);
+	_req_done(&_result);
+	return;
+
+}
+
 void MQTTSettings::webview(picojson::value& json_data_incomming){
 
 	__INFO("webview\n");

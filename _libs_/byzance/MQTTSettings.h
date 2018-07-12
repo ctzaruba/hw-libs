@@ -77,6 +77,8 @@ public:
 	static void mqtt_username(picojson::value& json_data_incomming);
 	static void mqtt_password(picojson::value& json_data_incomming);
 	static void console(picojson::value& json_data_incomming);
+	static void reconnect(picojson::value& json_data_incomming);
+	static void encryption(picojson::value& json_data_incomming);
 	static void webview(picojson::value& json_data_incomming);
 	static void webport(picojson::value& json_data_incomming);
 	static void netsource(picojson::value& json_data_incomming);
@@ -136,6 +138,8 @@ const struct_mqtt_topic set_topics[] = {
 	{"mqtt_username", 			MQTTSettings::mqtt_username},
 	{"mqtt_password", 			MQTTSettings::mqtt_password},
 	{"console", 				MQTTSettings::console},
+	{"reconnect", 				MQTTSettings::reconnect},
+	{"encryption", 				MQTTSettings::encryption},
 	{"webview", 				MQTTSettings::webview},
 	{"webport", 				MQTTSettings::webport},
 	{"netsource", 				MQTTSettings::netsource},
