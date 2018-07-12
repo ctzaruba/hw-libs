@@ -637,6 +637,52 @@ void MQTTInfo::console(picojson::value& json_data_incomming){
 
 }
 
+void MQTTInfo::reconnect(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting reconnect\n");
+
+	uint32_t tmp32 = 0;
+
+	int rc = Configurator::get_reconnect(&tmp32);
+	if(rc){
+		_result.rc = ERROR_CODE_LOCK_ERROR;
+	}else{
+		(*_result.json_out)["reconnect"] = picojson::value((double)tmp32);
+
+		__INFO("reconnect = %d\n", (int)tmp32);
+
+		_result.rc = ERROR_CODE_OK;
+	}
+	_req_done(&_result);
+	return;
+
+}
+
+void MQTTInfo::encryption(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting encryption\n");
+
+	uint32_t tmp32;
+	tmp32 = Configurator::get_encryption(&tmp32);
+
+	(*_result.json_out)["encryption"] = picojson::value((bool)tmp32);
+
+	if(tmp32){
+		__INFO("encryption enabled\n");
+	} else {
+		__INFO("encryption disabled\n");
+	}
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
+}
+
 void MQTTInfo::webview(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);
