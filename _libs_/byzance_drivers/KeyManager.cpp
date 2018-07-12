@@ -117,14 +117,14 @@ int KeyManager::_save(uint32_t ms){
 
 bool KeyManager::parse_string2hex(std::string key_str, char key_bin[16]){
     if(key_str.length() != 32){
-        printf("invalid len\n");
+    	__ERROR("invalid len\n");
         return false;
     }
     for(int i = 0; i<32 ; i++){
         if( (key_str.at(i) >= '0' && key_str.at(i) <= '9') || (key_str.at(i) >= 'a' && key_str.at(i) <= 'f') || (key_str.at(i) >= 'A' && key_str.at(i) <= 'F')){
             continue;
         }else{
-            printf("key consists incorrect characters %c\n",key_str.at(i));
+            __ERROR("key consists incorrect characters %c\n",key_str.at(i));
             return false;
         }
     }
@@ -134,5 +134,20 @@ bool KeyManager::parse_string2hex(std::string key_str, char key_bin[16]){
 		temp_str[1] = key_str.at(i*2+1);
 		key_bin[i] = std::stoi(temp_str,NULL,16);		//convert it and store
 	}
+	return true;
+}
+
+bool KeyManager::parse_string2nwk(const char *str, lowpan_nwk_struct *nwk){
+	char *separator_pos = strrchr(str,'-');
+	if(separator_pos == NULL){
+		__ERROR("missing separator\n");
+		return false;
+	}
+	if(!parse_string2hex(separator_pos+1,nwk->key)){
+		__ERROR("error parsing key\n");
+		return false;
+	}
+	memset(nwk->name,0,sizeof( ((lowpan_nwk_struct*)(0))->name ));
+	memcpy(nwk->name,str,(separator_pos-str));
 	return true;
 }

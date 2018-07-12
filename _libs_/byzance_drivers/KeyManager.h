@@ -12,6 +12,7 @@
 #include "ExtMem.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "mbed.h"
 
 #define SECURE_BLOCK_SIZE 	512
 #define KEY_MANAGER_VALID_ROW 		0xe4d1
@@ -37,6 +38,7 @@ public:
 
 	static bool parse_string2hex(std::string key_str, char key_bin[16]);
 
+	static bool parse_string2nwk(const char *str, lowpan_nwk_struct *nwk);
 protected:
 	KeyManager(ExtMem *mem);
 

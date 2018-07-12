@@ -641,6 +641,30 @@ void MQTTSettings::netsource(picojson::value& json_data_incomming){
 
 }
 
+void MQTTSettings::lowpan_credentials(picojson::value& json_data_incomming){
+
+	__INFO("lowpan_credentials\n");
+
+	JSON_CHECK_TYPE(string);
+
+	int rc = 0;
+
+	string tmp = (string)json_data_incomming.get("value").get<string>();
+	lowpan_nwk_struct nwk;
+	if(KeyManager::parse_string2nwk(tmp.c_str(),&nwk)){
+		KeyManager::instance()->set_network(0,nwk.name,nwk.key);
+		_result.rc = ERROR_CODE_OK;
+	}else{
+		_result.rc = ERROR_CODE_JSON_INVALID_TYPE;
+	}
+
+	(*_result.json_out)["value"] = picojson::value((string)tmp);
+	__INFO("lowpan_credentials = %s\n", tmp);
+	_req_done(&_result);
+	return;
+
+}
+
 void MQTTSettings::attach_done(void (*function)(worker_result*)) {
 	__TRACE("attaching done callback\n");
 	_req_done = callback(function);

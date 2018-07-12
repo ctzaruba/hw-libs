@@ -80,6 +80,7 @@ public:
 	static void webview(picojson::value& json_data_incomming);
 	static void webport(picojson::value& json_data_incomming);
 	static void netsource(picojson::value& json_data_incomming);
+	static void lowpan_credentials(picojson::value& json_data_incomming);
 
 	/** TODO add brief
 	 *
@@ -138,6 +139,7 @@ const struct_mqtt_topic set_topics[] = {
 	{"webview", 				MQTTSettings::webview},
 	{"webport", 				MQTTSettings::webport},
 	{"netsource", 				MQTTSettings::netsource},
+	{"lowpan_credentials", 		MQTTSettings::lowpan_credentials},
 };
 
 #endif /* MQTTSETTINGS_H */
