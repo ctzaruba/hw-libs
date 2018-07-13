@@ -432,6 +432,20 @@ Byzance_Err_TypeDef Byzance::get_alias(char* val){
 	return BYZANCE_OK;
 }
 
+Byzance_Err_TypeDef Byzance::get_reconnect(uint32_t* val){
+
+	Configurator::get_reconnect(val);
+
+	return BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_encryption(uint32_t* val){
+
+	Configurator::get_encryption(val);
+
+	return BYZANCE_OK;
+}
+
 Byzance_Err_TypeDef Byzance::get_webview(uint32_t *val){
 
 	Configurator::get_webview(val);

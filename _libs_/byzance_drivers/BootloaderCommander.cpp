@@ -233,6 +233,10 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_netsource), response);
 	cmd_configured(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_configured), response);
+	cmd_reconnect(COMMAND_TYPE_WITHOUT, "", response);
+	__INFO("%s=%s\n", _get_name(cmd_reconnect), response);
+	cmd_encryption(COMMAND_TYPE_WITHOUT, "", response);
+	__INFO("%s=%s\n", _get_name(cmd_encryption), response);
 	cmd_webview(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_webview), response);
 	cmd_webport(COMMAND_TYPE_WITHOUT, "", response);

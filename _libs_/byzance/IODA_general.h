@@ -228,24 +228,21 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef get_alias(char *val);
 
-	/** Is firmware trusted?
+	/** Reconnect
 	 *
-	 * Is firmware trusted?
-	 * It means if it was connected to servers
-	 * and has been running for a while without problems?
+	 * Reconnect interval settings
 	 *
-	 * \return true - trusted
-	 * \return false - not trusted
+	 * \return reconnect
 	 */
-	static Byzance_Err_TypeDef get_trusted(uint32_t *val);
+	static Byzance_Err_TypeDef get_reconnect(uint32_t *val);
 
-	/** Backup time
+	/** Encryption
 	 *
-	 * Backup time settings
+	 * Encryption settings
 	 *
-	 * \return backuptime
+	 * \return encryption
 	 */
-	static Byzance_Err_TypeDef get_backuptime(uint32_t *val);
+	static Byzance_Err_TypeDef get_encryption(uint32_t *val);
 
 	/** Webview
 	 *

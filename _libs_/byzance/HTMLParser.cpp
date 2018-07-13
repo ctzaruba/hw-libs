@@ -1431,7 +1431,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 
-		response+="<tr><td>wdtime</td><td><input type=\"text\" name=\"wdtime\" value=\"";
+		response+="<tr><td>wdtime</td><td><input type=\"number\" name=\"wdtime\" value=\"";
 		rc = Configurator::get_wdtime(&tmp32);
 		if(rc){
 			response+="error";
@@ -1455,14 +1455,16 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 
-		response+="<tr><td>Netsource</td><td><input type=\"text\" name=\"netsource\" value=\"";
+		response+="<tr><td>Netsource</td><td><select name=\"netsource\">";
 		rc = Configurator::get_netsource(&tmp32);
 		if(rc){
 			response+="error";
-		}
-		else{
-			sprintf(_buffer, "%u", (unsigned int)tmp32);
-			response+=_buffer;
+		} else {
+			response+="<option value=\"disabled\">disabled</option>";
+			response+="<option value=\"ethernet\" selected>ethernet</option>";
+			response+="<option value=\"wifi\">wifi</option>";
+			response+="<option value=\"6lowpan\">6lowpan</option>";
+			response+="<option value=\"gsm\">gsm</option>";
 		}
 		response += "\"></td></tr>";
 
@@ -1500,6 +1502,28 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "\"></td></tr>";
 
+		response+="<tr><td>Reconnect</td><td><input type=\"number\" name=\"reconnect\" value=\"";
+		rc = Configurator::get_reconnect(&tmp32);
+		if(rc){
+			response+=">error";
+		} else {
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
+		response += "\"></td></tr>";
+
+		response+="<tr><td>Encryption</td><td><input type=\"checkbox\" name=\"encryption\" ";
+		rc = Configurator::get_encryption(&tmp32);
+		if(rc){
+			response+=">error";
+		}
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
+
 		response+="<tr><td>Webview</td><td><input type=\"checkbox\" name=\"webview\" ";
 		rc = Configurator::get_webview(&tmp32);
 		if(rc){
@@ -1512,7 +1536,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 
-		response+="<tr><td>Webport</td><td><input type=\"text\" name=\"webport\" value=\"";
+		response+="<tr><td>Webport</td><td><input type=\"number\" name=\"webport\" value=\"";
 		rc = Configurator::get_webport(&tmp32);
 		if(rc){
 			response+="error";
@@ -1523,7 +1547,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "\"></td></tr>";
 
-		response+="<tr><td>Timeoffset</td><td><input type=\"text\" name=\"timeoffset\" value=\"";
+		response+="<tr><td>Timeoffset</td><td><input type=\"number\" name=\"timeoffset\" value=\"";
 		rc = Configurator::get_timeoffset(&tmpi);
 		if(rc){
 			response+="error";
@@ -1546,7 +1570,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 
-		response+="<tr><td>autojump</td><td><input type=\"text\" name=\"autojump\" value=\"";
+		response+="<tr><td>autojump</td><td><input type=\"number\" name=\"autojump\" value=\"";
 		rc = Configurator::get_autojump(&tmp32);
 		if(rc){
 			response+="error";
