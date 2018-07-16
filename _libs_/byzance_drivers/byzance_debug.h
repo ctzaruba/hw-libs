@@ -307,6 +307,11 @@ constexpr DebugLevel_t Dali_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool ATSENSE_DEBUGGING = true;
 constexpr DebugLevel_t ATSENSE_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
+/*
+ * iButton reader
+ */
+constexpr bool iButton_DEBUGGING = true;
+constexpr DebugLevel_t iButton_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER

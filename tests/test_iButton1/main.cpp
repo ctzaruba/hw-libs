@@ -1,5 +1,6 @@
 #include "byzance.h"
 #include "OneWire.h"
+#include "iButton.h"
 //Code created by Andres Sosa
 //iButton reader cables: white-> Plate  gray-> ground  yellow->Common Cathode  green-> Green LED anode  brown-> Red LED Anode
 //connect Plate directly to the digital pin and to 3v3 trough a pull up resistor 2.2k.
@@ -12,6 +13,8 @@
 #else
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
+
+	/*
 DigitalOut REDLED(X12);
 DigitalOut GREENLED(X10);
 OneWire ds(X14);
@@ -19,12 +22,16 @@ int keyStatus=0;
 uint8_t present = 0;
 uint8_t data[12];
 uint8_t addr[8];
+*/
+
+iButton reader(X14, X10, X12);
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
-void getKeyCode();
+//void getKeyCode();
+void show_code(char* code);
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -49,9 +56,17 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
+	if(reader.check_reader()){
+		to_computer("reader not found");
+	}
+
+	reader.attach_button_found(&show_code);
+
 }
 
 void loop(){
+
+	/*
 	getKeyCode();
 	if(keyStatus==3){
 		GREENLED=1; REDLED=0;
@@ -65,7 +80,7 @@ void loop(){
 	  else { to_computer("%d",keyStatus); GREENLED=0; REDLED=1;}
 
 	to_computer("\n");
-
+	 */
 
 	Thread::wait(1000);
 }
@@ -87,6 +102,11 @@ void to_computer(const char* format, ...){
 
 }
 
+void show_code(char* code){
+	to_computer("code is = %s\n", code);
+}
+
+/*
 void getKeyCode(){
   present = 0;
   keyStatus=0;
@@ -109,6 +129,7 @@ void getKeyCode(){
   keyStatus=3;
   ds.reset();
 }
+*/
 
 
 
