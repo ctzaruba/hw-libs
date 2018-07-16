@@ -56,8 +56,8 @@ void loop(){
 	if(keyStatus==3){
 		GREENLED=1; REDLED=0;
 		uint8_t i;
-		to_computer("%02X",addr[8]);
-	      for( i = 7; i >0; i--) {
+		to_computer("%02X",addr[7]);
+	      for( i = 6; i >0; i--) {
 	    	  to_computer(":");
 	    	  to_computer("%02X",addr[i]);
 	      }
