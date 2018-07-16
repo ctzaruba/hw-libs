@@ -12,7 +12,8 @@
 #else
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
-
+DigitalOut REDLED(X12);
+DigitalOut GREENLED(X10);
 OneWire ds(X14);
 int keyStatus=0;
 uint8_t present = 0;
@@ -53,6 +54,7 @@ void init(){
 void loop(){
 	getKeyCode();
 	if(keyStatus==3){
+		GREENLED=1; REDLED=0;
 		uint8_t i;
 		to_computer("%02X",addr[8]);
 	      for( i = 7; i >0; i--) {
@@ -60,7 +62,7 @@ void loop(){
 	    	  to_computer("%02X",addr[i]);
 	      }
 	  }
-	  else { to_computer("%d",keyStatus);}
+	  else { to_computer("%d",keyStatus); GREENLED=0; REDLED=1;}
 
 	to_computer("\n");
 
