@@ -12,7 +12,7 @@
 #define EC310_DIRECTION_ANTICLOCKWISE 0
 
 #define EC310_DAC_SUPPLY 10.0
-#define EC310_DAC_PERIOD 0.00002
+#define EC310_DAC_PERIOD 0.00001
 enum{
 	EC310_ERROR_OK = 0,
 	EC310_ERROR_IN_ERROR_STATE,
@@ -33,7 +33,6 @@ public:
 		}else{
 			_has_error = false;
 		}
-
 		_error.rise(callback(this,&EC310::_error_occured_cb));
 		_error.fall(callback(this,&EC310::_error_released_cb));
 	}
