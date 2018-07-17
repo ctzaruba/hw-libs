@@ -9,55 +9,56 @@ iButton::iButton(PinName reader, PinName led_grn, PinName led_red): _reader(read
 	__TRACE("class created\n");
 
 	t.attach(callback(this,&iButton::check_button), 0.1);
-	tBlock.attach(callback(this,&iButton::red_light), 15);
+
 	_led_red=1;
 	_led_grn=0;
 }
 
 void iButton::check_button(){
 
+	// note: check button is called by ticker -> log doesnt work
 
-  if ( !_reader.search(_addr)) {
-      _reader.reset_search();
-      return;
-  }
-
-
-  if (OneWire::crc8(_addr, 7) != _addr[7]) {
-      return;
-  }
-
-  if (_addr[0] != 0x01) {
-      return;
-  }
+	if (!_reader.search(_addr)) {
+		_reader.reset_search();
+		return;
+	}
 
 
+	if (OneWire::crc8(_addr, 7) != _addr[7]) {
+		return;
+	}
 
-  char tmp[8];
+	if (_addr[0] != 0x01) {
+		return;
+	}
+
+	// clean buffer
+	char tmp[8];
 	sprintf(_code, "");
 
+	// print code to buffer
 	for(int i = 7; i >0; i--) {
 		sprintf(tmp, "%02X", (unsigned int)_addr[i]);
 		strcat(_code, tmp);
 	}
 
+	// check and call callback only if code has changed
+	if(strncmp(_code, _lastCode, 7)){
 
-  if(strncmp(_code,_lastCode,7)){
-	  if(_button_found_callback){
-	  _button_found_callback.call(_code);
-  }
-	  sprintf(_lastCode, "");
-	  strcat(_lastCode, _code);
+		if(_button_found_callback){
+			_button_found_callback.call(_code);
+		}
 
-	  _led_red=0;
-	  _led_grn=1;
+		strcpy(_lastCode, _code);
 
-  }
+		_led_red=0;
+		_led_grn=1;
 
+		tBlock.attach(callback(this,&iButton::red_light), 15);
 
+	}
 
-
-  _reader.reset();
+	_reader.reset();
 }
 
 void iButton::attach_button_found(void (*function)(char*)) {
@@ -65,9 +66,13 @@ void iButton::attach_button_found(void (*function)(char*)) {
 }
 
 bool iButton::check_reader() {
+
 	if(_reader.reset()){
-	return true;}
-	else return false;
+		return true;
+	}
+
+	return false;
+
 }
 
 void iButton::red_light(){

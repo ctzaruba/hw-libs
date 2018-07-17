@@ -49,26 +49,25 @@ class iButton {
 
   private:
 
-	DigitalOut _led_red;
-	DigitalOut _led_grn;
-	OneWire _reader;
+	DigitalOut	_led_red;
+	DigitalOut	_led_grn;
+	OneWire		_reader;
 
-	int _keyStatus=0;
-	uint8_t _present = 0;
-	char _code[32];
-	char _lastCode[32];
-	uint8_t _addr[8];
+	int			_keyStatus=0;
+	uint8_t		_present = 0;
+	char		_code[32];
+	char		_lastCode[32];
+	uint8_t		_addr[8];
 
-	Ticker t;
-	Ticker tBlock;
-
+	Ticker		t;
+	Timeout 	tBlock;
 
 	static Callback<void(char*)> _button_found_callback;
 
-
-	 void callBack();
-	 void getKeyCode();
-	 void check_button();
+	/**
+	 * TODO: write description
+	 */
+	void check_button();
 
 
 };
