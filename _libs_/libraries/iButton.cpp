@@ -9,6 +9,7 @@ iButton::iButton(PinName reader, PinName led_grn, PinName led_red): _reader(read
 	__TRACE("class created\n");
 
 	t.attach(callback(this,&iButton::check_button), 0.1);
+	tBlock.attach(callback(this,&iButton::red_light), 15);
 	_led_red=1;
 	_led_grn=0;
 }
@@ -50,7 +51,9 @@ void iButton::check_button(){
 
 	  _led_red=0;
 	  _led_grn=1;
+
   }
+
 
 
 
@@ -62,5 +65,12 @@ void iButton::attach_button_found(void (*function)(char*)) {
 }
 
 bool iButton::check_reader() {
-	return false;
+	if(_reader.reset()){
+	return true;}
+	else return false;
+}
+
+void iButton::red_light(){
+	_led_red=1;
+	_led_grn=0;
 }

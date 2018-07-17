@@ -33,18 +33,15 @@ class iButton {
 	iButton(PinName reader, PinName led_grn = NC, PinName led_red = NC);
 
 	/**
-	 * TODO: add some description
+	 * Function to check if the reader is properly connected
 	 */
 	bool check_reader();
+	void red_light();
 
 	/**
-	 * TODO: add some description
+	 * Function to be attached to another function that will be called when a iButton is found
 	 */
 	static void attach_button_found(void (*function)(char*));
-
-	/**
-	 * TODO: add some description
-	 */
 	template<typename T>
 	void attach_button_found(T *object, void (T::*member)(char*)) {
 		_button_found_callback.attach(object, member);
@@ -63,6 +60,8 @@ class iButton {
 	uint8_t _addr[8];
 
 	Ticker t;
+	Ticker tBlock;
+
 
 	static Callback<void(char*)> _button_found_callback;
 
