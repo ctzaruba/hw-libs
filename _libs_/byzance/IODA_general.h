@@ -286,7 +286,7 @@ class Byzance {
 	 *
 	 * \return
 	 */
-	static time_t get_localtime(int *val);
+	static Byzance_Err_TypeDef  get_localtime(time_t *val);
 
 	/** Get localtime
 	 *
@@ -295,7 +295,7 @@ class Byzance {
 	 *
 	 * \return
 	 */
-	static struct tm * get_localtime(int *val);
+	static Byzance_Err_TypeDef get_localtime(struct tm *val);
 
 	/** Get timesync
 	 *
