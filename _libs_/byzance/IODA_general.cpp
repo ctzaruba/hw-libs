@@ -461,12 +461,16 @@ Byzance_Err_TypeDef Byzance::get_webport(uint32_t *val){
 	return BYZANCE_OK;
 }
 
+// TODO: datetime
+
 Byzance_Err_TypeDef Byzance::get_timeoffset(int* val){
 
 	Configurator::get_timeoffset(val);
 
 	return 	BYZANCE_OK;
 }
+
+// TODO: localtime
 
 Byzance_Err_TypeDef Byzance::get_timesync(uint32_t *val){
 
@@ -949,6 +953,20 @@ void Byzance::_client_connection_change_event(client_status_t status){
 	__TRACE("client status updated from %d to %d\n", _client_status, status);
 	_client_status = status;
 
+	uint32_t reconnect = 0;
+	int rc = 0;
+
+	rc = Configurator::get_reconnect(&reconnect);
+	// acquire failed -> assign to default
+	if(rc!=CONFIG_OK){
+		// convert from seconds to milliseconds
+		reconnect = DEFAULTS_CONF_RECONNECT * 1000;
+		__DEBUG("config reconnect read failed -> set to default = %d (ms)\n");
+	}
+
+	// convert from seconds to milliseconds
+	reconnect*=1000;
+
 	if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
 		__DEBUG("client connection change - NOW DISCONNECTED\n");
 		// no need to report disconnect event because there is no possibility to deliver it
@@ -977,16 +995,24 @@ void Byzance::_client_connection_change_event(client_status_t status){
 
 		_server_refused++;
 
-		__DEBUG("refused counter = %d\n", _server_refused);
+		__DEBUG("refused counter = %d/%d\n", _server_refused, SERVER_RETRY_REFUSE);
 
-		__DEBUG("new connection is postponed for %d msec\n", POSTPONE_CONNECTION_MILISECONDS);
-		_queue.call_in(POSTPONE_CONNECTION_MILISECONDS,_client_connect_event);
+		__DEBUG("new connection is postponed for %d msec\n", reconnect);
+		_queue.call_in(reconnect, _client_connect_event);
 
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
 		if(_link_status == NSAPI_STATUS_GLOBAL_UP || _link_status == NSAPI_STATUS_LOCAL_UP){
 			_server_failed++;
-			__WARNING("client connect failed for %d time, queuing connect event\n",_server_failed);
-			_queue.call_in(POSTPONE_CONNECTION_MILISECONDS,_client_connect_event);
+
+			if(_server_type == SERVER_TYPE_NORMAL){
+				__WARNING("client connect failed %d/%d\n", _server_failed, SERVER_RETRY_NORMAL);
+			} else {
+				__WARNING("client connect failed %d/%d\n", _server_failed, SERVER_RETRY_BACKUP);
+			}
+
+			__WARNING("queuing connect event for %d msec\n", reconnect);
+
+			_queue.call_in(reconnect, _client_connect_event);
 		}
 	}
 
@@ -1121,17 +1147,19 @@ void Byzance::_client_connect_event(){
 
 		mqtt_connection		connection;
 
-		if(_server_type == SERVER_TYPE_NORMAL){		//try normal server 10 times
-
-			if(_server_failed >= 10){
-				__ERROR("switching to backup\n");
+		// switch from normal to backup server
+		if(_server_type == SERVER_TYPE_NORMAL){
+			if(_server_failed >= SERVER_RETRY_NORMAL){
+				__ERROR("switching server from normal to backup\n");
 				_server_type=SERVER_TYPE_BACKUP;
 				_server_failed	= 0;
 				_server_refused = 0;
 			}
-		}else{	//try backup server 2 times
-			if(_server_failed >= 2){
-				__ERROR("switching to normal\n");
+
+		// switch from backup to normal server
+		} else {
+			if(_server_failed >= SERVER_RETRY_BACKUP){
+				__ERROR("switching server from backup to normal\n");
 				_server_type=SERVER_TYPE_NORMAL;
 				_server_failed	= 0;
 				_server_refused = 0;
@@ -1152,11 +1180,12 @@ void Byzance::_client_connect_event(){
 		}
 		*/
 		// switch between normal and backup server if client connection has been refused
-		if(_server_refused>=3) {
+		if(_server_refused>=SERVER_RETRY_REFUSE) {
 			// switch normal -> backup
 			if(_server_type==SERVER_TYPE_NORMAL){
 				_server_type=SERVER_TYPE_BACKUP;
 				_server_refused=0;
+				__WARNING("switching from normal to backup server\n");
 			}
 			// client is connected to backup and was refused-> stay on backup and try it forever
 		}

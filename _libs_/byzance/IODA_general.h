@@ -44,8 +44,10 @@ typedef enum
 	SERVER_TYPE_BACKUP	= 0x01
 } server_type_t;
 
+#define SERVER_RETRY_NORMAL		10
+#define SERVER_RETRY_BACKUP		2
+#define SERVER_RETRY_REFUSE		3
 
-#define POSTPONE_CONNECTION_MILISECONDS	12000
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;
@@ -260,6 +262,15 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef get_webport(uint32_t *val);
 
+	/** Get datetime
+	 *
+	 * Get UTC timestamp
+	 * TODO: implement
+	 *
+	 * \return
+	 */
+	static Byzance_Err_TypeDef get_datetime(int *val);
+
 	/** Get timeoffset
 	 *
 	 * Get previously stored time offset from UTC time
@@ -267,6 +278,24 @@ class Byzance {
 	 * \return time offset
 	 */
 	static Byzance_Err_TypeDef get_timeoffset(int *val);
+
+	/** Get localtime
+	 *
+	 * Get local timestamp: datetime + timeoffset
+	 * TODO: implement
+	 *
+	 * \return
+	 */
+	static time_t get_localtime(int *val);
+
+	/** Get localtime
+	 *
+	 * Get local timestamp: datetime + timeoffset
+	 * TODO: implement
+	 *
+	 * \return
+	 */
+	static struct tm * get_localtime(int *val);
 
 	/** Get timesync
 	 *

@@ -22,7 +22,7 @@
 #define DEFAULTS_CONF_CONFIGURED			0                              	// user configurable
 #define DEFAULTS_CONF_LAUNCHED				0                              	// managed by byzance
 #define DEFAULTS_CONF_ALIAS					""                       		// user configurable
-#define DEFAULTS_CONF_RECONNECT				30                             	// user configurable
+#define DEFAULTS_CONF_RECONNECT				15                             	// user configurable
 #define DEFAULTS_CONF_ENCRYPTION			0                             	// user configurable
 #define DEFAULTS_CONF_WEBVIEW				1                               // user configurable
 #define DEFAULTS_CONF_WEBPORT				80                              // user configurable
