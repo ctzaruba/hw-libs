@@ -23,17 +23,19 @@ class EC310{
 public:
 	EC310(PinName dac_out, PinName dir_out, PinName on_out, PinName error_in):
 		_speed_control(dac_out,EC310_DAC_SUPPLY , EC310_DAC_PERIOD), _dir(dir_out), _on(on_out), _error(error_in){
-		if(_error.read()){
-			_has_error = false;
-		}else{
-			_has_error = true;
-		}
+		_speed_control = 0.0;	//set output voltage to zero
 		_is_running = false;
 		_dir = EC310_DIRECTION_CLOCKWISE;	//set default direction
-		_speed_control = 0.0;	//set output voltage to zero
-		_error.fall(callback(this,&EC310::_error_occured_cb));
-		_error.rise(callback(this,&EC310::_error_released_cb));
 		_on = 1;	//finally on the motor
+		wait_us(100);
+		if(_error.read()){
+			_has_error = true;
+		}else{
+			_has_error = false;
+		}
+
+		_error.rise(callback(this,&EC310::_error_occured_cb));
+		_error.fall(callback(this,&EC310::_error_released_cb));
 	}
 
 	void power_off(){
@@ -126,18 +128,22 @@ protected:
 	Callback<void(bool)>		_error_cahnge_cb;
 
 	void _error_occured_cb(){
-		_has_error = true;
-		printf("error occured\n");
-		if(_error_cahnge_cb){
-			_error_cahnge_cb(true);
+		if(_on){
+			_has_error = true;
+			printf("error occured\n");
+			if(_error_cahnge_cb){
+				_error_cahnge_cb(true);
+			}
 		}
 		//power_off();
 	}
 	void _error_released_cb(){
-		_has_error = false;
-		printf("error released\n");
-		if(_error_cahnge_cb){
-			_error_cahnge_cb(false);
+		if(_on){
+			_has_error = false;
+			printf("error released\n");
+			if(_error_cahnge_cb){
+				_error_cahnge_cb(false);
+			}
 		}
 	}
 
