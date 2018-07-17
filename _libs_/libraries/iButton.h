@@ -13,21 +13,29 @@ class iButton {
 
   public:
 
-	/** TODO: add name
+	/**iButton Class
 	 *
-	 * TODO: add description
+	 * This class manages the reader for iButton devices
+	 * Authors: Andres Sosa and Martin Borysek
+	 * iButton reader cables:
+	 * white-> One wire pin
+	 * gray-> Ground
+	 * yellow->Common Cathode
+	 * green-> Green LED anode
+	 * brown-> Red LED Anode
+	 * connect Plate directly to the digital pin and to 3v3 trough a pull up resistor 2.2k.
 	 *
-	 * \param pin		one wire pin
-	 * \param green		green led pin
-	 * \param red		red led pin
+	 * \param reader		one wire pin
+	 * \param led_grn		green led pin
+	 * \param led_red		red led pin
 	 *
 	 */
-	iButton(PinName pin, PinName green = NC, PinName red = NC);
+	iButton(PinName reader, PinName led_grn = NC, PinName led_red = NC);
 
 	/**
 	 * TODO: add some description
 	 */
-	void check_reader();
+	bool check_reader();
 
 	/**
 	 * TODO: add some description
@@ -43,7 +51,7 @@ class iButton {
 	}
 
   private:
-	//PinName _pin, _green, _red;
+
 	DigitalOut _led_red;
 	DigitalOut _led_grn;
 	OneWire _reader;
@@ -51,6 +59,7 @@ class iButton {
 	int _keyStatus=0;
 	uint8_t _present = 0;
 	char _code[32];
+	char _lastCode[32];
 	uint8_t _addr[8];
 
 	Ticker t;
@@ -60,7 +69,6 @@ class iButton {
 
 	 void callBack();
 	 void getKeyCode();
-
 	 void check_button();
 
 
