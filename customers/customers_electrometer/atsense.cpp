@@ -53,7 +53,7 @@ Atsense::Atsense(void){
 
 
 void Atsense::init(void){
-	thread->set_priority(osPriorityRealtime);
+	thread->set_priority(osPriorityHigh);
 	thread->start(this, &Atsense::thread_function);
 
 	irq->fall(this, &Atsense::irq_function);
