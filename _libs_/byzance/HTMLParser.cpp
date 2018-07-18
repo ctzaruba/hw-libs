@@ -1736,6 +1736,9 @@ void HTMLParser::show_binary(bin_component_t comp, string& buffer){
 
 	struct_binary	tmp_bin;
 
+	struct tm * timeinfo;
+	 time_t rawtime;
+
 	BinManager::get_bin_info(comp, &tmp_bin);
 
 	uint8_t	tmp_progress = 0;
@@ -1749,7 +1752,13 @@ void HTMLParser::show_binary(bin_component_t comp, string& buffer){
 	buffer += _buffer;
 	sprintf(_buffer, "<tr><td>version</td><td>%s</td></tr>\n", (char*)tmp_bin.version);
 	buffer += _buffer;
-	sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
+	sprintf(_buffer,"<tr><td>timestamp</td><td>%u (", (unsigned int)tmp_bin.timestamp);
+	buffer += _buffer;
+	rawtime = tmp_bin.timestamp;
+	timeinfo = localtime(&rawtime);
+	strftime(_buffer, 80,"%c", timeinfo);
+	buffer += _buffer;
+	strcpy(_buffer," UTC)</td></tr>\n");
 	buffer += _buffer;
 	sprintf(_buffer,"<tr><td>usr_version</td><td>%s</td></tr>\n", (char*)tmp_bin.usr_version);
 	buffer += _buffer;
