@@ -461,16 +461,60 @@ Byzance_Err_TypeDef Byzance::get_webport(uint32_t *val){
 	return BYZANCE_OK;
 }
 
-// TODO: datetime
+Byzance_Err_TypeDef Byzance::get_datetime(int *tmpi){
+	time_t time_utc;
+		time(&time_utc);
+		int temp=(int)time_utc;
+		memcpy(tmpi, &temp, sizeof(temp));
 
-Byzance_Err_TypeDef Byzance::get_timeoffset(int* val){
+	return BYZANCE_OK;
+}
 
-	Configurator::get_timeoffset(val);
+Byzance_Err_TypeDef Byzance::get_timeoffset(int *tof){
+
+	Configurator::get_timeoffset(tof);
 
 	return 	BYZANCE_OK;
 }
 
-// TODO: localtime
+
+Byzance_Err_TypeDef  Byzance::get_localtime(time_t *val){
+	time_t time_utc;
+	time_t time_local;
+	// load UTC time to variable
+	time(&time_utc);
+	int timeoffset=0;
+	Byzance::get_timeoffset(&timeoffset);
+	// calculate local time using timeoffset getter
+	time_local = time_utc + (time_t)timeoffset;
+	// convert localtime from timestamp to time struct
+	memcpy(val, &time_local,sizeof(time_local));
+
+	return BYZANCE_OK;
+
+}
+
+Byzance_Err_TypeDef Byzance::get_localtime(struct tm *p_local){
+
+	time_t time_utc;
+	time_t time_local;
+	struct tm *p_temp;
+
+	// load UTC time to variable
+	time(&time_utc);
+	int timeoffset=0;
+	Byzance::get_timeoffset(&timeoffset);
+	// calculate local time using timeoffset getter
+	time_local = time_utc + (time_t)timeoffset;
+
+	// convert localtime from timestamp to time struct
+	p_temp = gmtime(&time_local);
+	memcpy(p_local, p_temp, sizeof(tm));
+
+	return BYZANCE_OK;
+
+}
+
 
 Byzance_Err_TypeDef Byzance::get_timesync(uint32_t *val){
 
