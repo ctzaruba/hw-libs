@@ -9,6 +9,7 @@
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "struct_defaults.h"
 
 typedef enum : int {
 	CONFIG_OK					= 0,
@@ -110,6 +111,8 @@ class Configurator {
 	private:
 
 		static	int					_save_config();
+
+		static void					_defaults_struct_config_ioda(struct_config_ioda *conf);
 
 		static	ExtMem*				_extmem;
 

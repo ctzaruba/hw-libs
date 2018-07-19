@@ -354,7 +354,7 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 	// set to default
 	if(erase||forced||correct){
 		if(erase||forced){
-			defaults_mqtt_connection(_connection_ptr(type));
+			_defaults_mqtt_connection(type, _connection_ptr(type));
 		}
 
 		rc = _save_connection(type);
@@ -397,7 +397,7 @@ int MqttManager::_fix_credentials(bool forced){
 	// set to default
 	if(erase||forced||correct){
 		if(erase||forced){
-			defaults_mqtt_credentials(&_credentials_broker);
+			_defaults_mqtt_credentials(&_credentials_broker);
 		}
 
 		rc = _save_credentials();
@@ -481,4 +481,20 @@ int MqttManager::_credentials_compare(mqtt_credentials* cred1,  mqtt_credentials
 	}
 
 	return 0;
+}
+
+void MqttManager::_defaults_mqtt_connection(mqtt_type_t type, mqtt_connection *conn){
+
+	if(type==MQTT_NORMAL){
+		strcpy(conn->hostname, DEFAULTS_MQTT_MAIN_HOSTNAME);
+		conn->port			 = DEFAULTS_MQTT_MAIN_PORT;
+	} else {
+		strcpy(conn->hostname, DEFAULTS_MQTT_BACKUP_HOSTNAME);
+		conn->port			 = DEFAULTS_MQTT_BACKUP_PORT;
+	}
+}
+
+void MqttManager::_defaults_mqtt_credentials(mqtt_credentials *cred){
+	strcpy(cred->username, DEFAULTS_MQTT_USERNAME);
+	strcpy(cred->password, DEFAULTS_MQTT_PASSWORD);
 }

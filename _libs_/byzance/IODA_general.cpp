@@ -34,6 +34,7 @@
 
 #include "mbed_config.h"
 #include "GSMInterface.h"
+#include "struct_defaults.h"
 
 REGISTER_DEBUG(byzance);
 

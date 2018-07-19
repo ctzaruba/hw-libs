@@ -14,6 +14,7 @@
 #include "ByzanceLogger.h"
 #include "StructRoutines.h"
 #include "enum_component.h"
+#include "struct_defaults.h"
 
 #define BIN_UPLOAD_TIMEOUT	60 // seconds
 

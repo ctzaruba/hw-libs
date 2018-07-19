@@ -164,7 +164,7 @@ int Configurator::set_defaults(bool forced){
 	// set to default
 	if(erase||forced||correct){
 		if(erase||forced){
-			defaults_struct_config_ioda(&_config);
+			_defaults_struct_config_ioda(&_config);
 			__DEBUG("set_defaults: set\n");
 		}
 		rc = _save_config();
@@ -962,4 +962,25 @@ int Configurator::_save_config(){
 
 	return rc;
 
+}
+
+void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
+	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
+	conf->autobackup			= DEFAULTS_CONF_AUTOBACKUP;
+	conf->wdenable				= DEFAULTS_CONF_WATCHDOG_ENABLED;
+	conf->wdtime				= DEFAULTS_CONF_WATCHDOG_TIME;
+	conf->blreport				= DEFAULTS_CONF_BOOTLOADER_REPORT;
+	conf->netsource				= DEFAULTS_CONF_NETSOURCE;
+	conf->configured			= DEFAULTS_CONF_CONFIGURED;
+	conf->launched				= DEFAULTS_CONF_LAUNCHED;
+	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
+	conf->reconnect				= DEFAULTS_CONF_RECONNECT;
+	conf->encryption			= DEFAULTS_CONF_ENCRYPTION;
+	conf->webview				= DEFAULTS_CONF_WEBVIEW;
+	conf->webport				= DEFAULTS_CONF_WEBPORT;
+	conf->timeoffset			= DEFAULTS_CONF_TIMEOFFSET;
+	conf->timesync				= DEFAULTS_CONF_TIMESYNC;
+	conf->lowpanbr				= DEFAULTS_CONF_LOWPANBR;
+	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
+	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
 }

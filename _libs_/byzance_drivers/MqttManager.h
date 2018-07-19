@@ -10,6 +10,7 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 #include "StructRoutines.h"
+#include "struct_defaults.h"
 
 typedef enum{
 	MQTT_NORMAL,
@@ -106,6 +107,9 @@ class MqttManager {
 
 		static int 					_connection_compare(mqtt_connection* ptr1,  mqtt_connection* ptr2);
 		static int 					_credentials_compare(mqtt_credentials* cred1,  mqtt_credentials* cred2);
+
+		static void 				_defaults_mqtt_connection(mqtt_type_t type, mqtt_connection *conn);
+		static void 				_defaults_mqtt_credentials(mqtt_credentials *cred);
 
 		static	ExtMem*				_extmem;
 

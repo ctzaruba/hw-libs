@@ -7,8 +7,11 @@
 #define DEFAULTS_UNKNOWN_VALUE				0xFFFFFFFF
 
 // MQTT defaults
-#define DEFAULTS_MQTT_HOSTNAME				(const char*)"192.168.65.179"  	// user configurable
-#define DEFAULTS_MQTT_PORT					(uint32_t)1881                  // user configurable
+#define DEFAULTS_MQTT_MAIN_HOSTNAME			(const char*)"main.homer.byzance.cz"		// user configurable
+#define DEFAULTS_MQTT_MAIN_PORT				(uint32_t)1881								// user configurable
+#define DEFAULTS_MQTT_BACKUP_HOSTNAME		(const char*)"backup.homer.byzance.cz"		// user configurable
+#define DEFAULTS_MQTT_BACKUP_PORT			(uint32_t)1881								// user configurable
+
 #define DEFAULTS_MQTT_USERNAME				(const char*)"user"            	// user configurable
 #define DEFAULTS_MQTT_PASSWORD				(const char*)"pass"            	// user configurable
 

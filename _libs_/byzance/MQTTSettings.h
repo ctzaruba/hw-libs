@@ -15,6 +15,7 @@
 #include "struct_worker_result.h"
 #include "Console.h"
 #include "struct_mqtt_topic.h"
+#include "struct_defaults.h"
 
 
 // check type of argument
