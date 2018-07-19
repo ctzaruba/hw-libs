@@ -748,14 +748,15 @@ int BinManager::backup_stop(){
 
 }
 
-int BinManager::compare_component(bin_component_t comp, struct_binary* bin){
+int BinManager::compare_components(bin_component_t comp, struct_binary* bin){
 
 	BINMANAGER_INIT_CHECK;
 
 	int rc = 0;
 
 	// compare with requested struct
-	// return which field is different
+	// return 0 - components are the same
+	// return number - some field is different
 	// third argument check state is disabled if missing
 	rc = _bin_compare(&_component_ptr(comp)->bin, bin);
 
@@ -773,6 +774,30 @@ int BinManager::compare_components(bin_component_t comp1, bin_component_t comp2)
 	// return which field is different
 	// third argument check state is disabled if missing
 	rc = _bin_compare(&_component_ptr(comp1)->bin, &_component_ptr(comp2)->bin);
+
+	return rc;
+
+}
+
+int BinManager::compare_build_id(bin_component_t comp1, struct_binary* bin){
+
+	BINMANAGER_INIT_CHECK;
+
+	int rc = 0;
+
+	rc = strncmp(_component_ptr(comp1)->bin.build_id, bin->build_id, BINARY_BUILD_ID_MAX_LENGTH);
+
+	return rc;
+
+}
+
+int BinManager::compare_build_id(bin_component_t comp1, bin_component_t comp2){
+
+	BINMANAGER_INIT_CHECK;
+
+	int rc = 0;
+
+	rc = strncmp(_component_ptr(comp1)->bin.build_id, _component_ptr(comp2)->bin.build_id, BINARY_BUILD_ID_MAX_LENGTH);
 
 	return rc;
 

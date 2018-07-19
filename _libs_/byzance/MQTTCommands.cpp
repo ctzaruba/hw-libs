@@ -141,7 +141,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	/*
 	 * Check if buffer binary is different than current one
 	 */
-	rc = BinManager::compare_component(BIN_COMPONENT_BUFFER, &tmp_bin);
+	rc = BinManager::compare_build_id(BIN_COMPONENT_BUFFER, &tmp_bin);
 	if(rc==0){
 
 		/*
@@ -150,6 +150,8 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 		 * If yes, we are sure current binary is ready and it's true duplicity
 		 */
 
+		__DEBUG("structs looks to be the same, state check follows\n");
+
 		BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 		if(tmp_state==BINSTRUCT_STATE_VALID){
 			__ERROR("bin duplicity_buffer\n");
@@ -157,13 +159,13 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			_req_done(&_result);
 			return;
 		} else {
-			__WARNING("upload/start: binary is currently in buffer, but it's invalid\n");
+			__WARNING("binary is currently in buffer, but it's invalid\n");
 		}
 	} else {
-		__WARNING("upload/start: requested bin is different than bin in buffer, diff=%d\n", rc);
+		__WARNING("requested bin is different than bin in buffer, diff=%d\n", rc);
 	}
 
-	__WARNING("upload/start: upload process continues\n");
+	__WARNING("upload process continues\n");
 
 	/*
 	 * disable flashflag in all cases, from now there can be mess in extmem and integrity of files can be broken
@@ -218,7 +220,8 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 		__INFO("crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 	} else {
 
-		BinManager::upload_stop();
+		// forced stop -> argument = 1
+		BinManager::upload_stop(1);
 
 		__ERROR(" crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 		_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
@@ -383,46 +386,15 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 	}
 
 	/*
-	 * KONTROLA CRC
-	 *
-	 * Existují 2 způsoby, jak dostat do Yody binárku pro update
-	 *
-	 * - buď v tomto běhu programu byla binárka doručena, tudíž její CRC mám ve statické proměnné
-	 *
-	 * - nebo byla doručena do bufferu třeba před týdnem a mezi tím se zařízení několikrát restartovalo
-	 *   tudíž crc v RAM nemám (ukládá se tam při komunikaci s Homerem)
-	 *   V takovém případě přečtu očekávanou hodnotu z flashky a provedu kontrolu celé flashky.
-	 *
+	 *	binary validity check
+	 * 	no CRC check at this point is required
+	 * 	because if binary is valid, CRC check was performed at upload_end
+	 * 	doesn't matter if upload was previously or in current program run
 	 */
-
-	// pokud je přijatá hodnota nenulová,
-	// znamená to, že se v tomto běhu programu posílala nějaká binárka
-	// nemusím procházet celou flashku (trvá to), ale jenom porovnám hodnoty od Homera
-	// todo: CRC klidně může být 0, co s tím?!
-	if(_bin_crc_received){
-
-		if(_bin_crc_received==_bin_crc_calculated){
-			__INFO("crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-		} else {
-
-			__WARNING("crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-			_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
-			_req_done(&_result);
-			return;
-		}
-
-	} else {
-
-		__WARNING("crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-		_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
-		_req_done(&_result);
-		return;
-	}
 
 	uint32_t	tmp_size;
 	bin_state_t	tmp_state;
 
-	// binary is not valid
 	BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 	if(tmp_state!=BINSTRUCT_STATE_VALID){
 		_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
@@ -490,7 +462,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 		/*
 		 * Check if bin in buffer is the same as bin in firmware
 		 */
-		rc = BinManager::compare_components(BIN_COMPONENT_BUFFER, BIN_COMPONENT_FIRMWARE);
+		rc = BinManager::compare_build_id(BIN_COMPONENT_BUFFER, BIN_COMPONENT_FIRMWARE);
 		if(rc==0){
 
 			/*
@@ -531,7 +503,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 		/*
 		 * Check if bin in buffer is the same as bin in bootloader
 		 */
-		rc = BinManager::compare_components(BIN_COMPONENT_BUFFER, BIN_COMPONENT_BOOTLOADER);
+		rc = BinManager::compare_build_id(BIN_COMPONENT_BUFFER, BIN_COMPONENT_BOOTLOADER);
 		if(rc==0){
 
 			/*
@@ -566,7 +538,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 		/*
 		 * Check if bin in buffer is the same as bin in backup
 		 */
-		rc = BinManager::compare_components(BIN_COMPONENT_BUFFER, BIN_COMPONENT_BACKUP);
+		rc = BinManager::compare_build_id(BIN_COMPONENT_BUFFER, BIN_COMPONENT_BACKUP);
 		if(rc==0){
 
 			/*

@@ -334,19 +334,33 @@ class BinManager {
 		static int	backup_stop();
 
 		/**
-		* 
-		* \param
-		* \return
-		*/
-		static int	compare_component(bin_component_t comp, struct_binary* bin);
+		 * @param
+		 * @return 0 - binaries are the same
+		 * @return number - there is some difference in structs
+		 */
+		static int	compare_components(bin_component_t comp, struct_binary* bin);
 
 		/**
-		 *
-		 * \param
-		 * \return
+		 * @param
+		 * @return 0 - binaries are the same
+		 * @return number - there is some difference in structs
 		 */
 		static int compare_components(bin_component_t comp1, bin_component_t comp2);
 		
+		/**
+		 * @param
+		 * @return 0 - binaries are the same
+		 * @return number - number of different bytes
+		 */
+		static int compare_build_id(bin_component_t comp1, struct_binary* bin);
+
+		/**
+		 * @param
+		 * @return 0 - binaries are the same
+		 * @return number - number of different bytes
+		 */
+		static int compare_build_id(bin_component_t comp1, bin_component_t comp2);
+
 		/**
 		* erase function included inside
 		* \param
@@ -548,6 +562,11 @@ class BinManager {
 		*/
 	    static bin_wrapper*		_component_ptr(bin_component_t comp);
 
+	    /**
+		 * @param
+	     * @return 0 - binaries are the same
+	     * @return number - there is some difference in structs
+	     */
 	    static int 				_bin_compare(struct_binary* b1,  struct_binary* b2, bool check_state = false);
 
 	    static Callback<void(bool)>		_busy_function;
