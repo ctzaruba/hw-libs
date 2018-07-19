@@ -12,6 +12,8 @@ char tmpc;
 uint32_t tmp32;
 int tmpi;
 float tmpf;
+struct tm tmstr;
+time_t val;
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -29,8 +31,9 @@ void pre_init(){
 		pc.baud(115200);
 	#endif
 
-	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_DEBUG);
 	ByzanceLogger::enable_prefix(false);
+
 }
 
 void init(){
@@ -87,7 +90,17 @@ void init(){
 	to_computer("main: webport: %u\n", tmp32);
 
 	Byzance::get_timeoffset(&tmpi);
-	to_computer("main: timeoffset: %d\n", tmp32);
+	to_computer("main: timeoffset: %d\n", tmpi);
+
+	Byzance::get_datetime(&tmpi);
+	to_computer("main: datetime: %d\n", tmpi);
+
+	Byzance::get_localtime(&val);
+	to_computer("main: localtime (int): %d\n", val);
+
+	Byzance::get_localtime(&tmstr);
+	to_computer("main: localtime (struct tm):%2d:%2d:%2d\n",tmstr.tm_hour%24,tmstr.tm_min, tmstr.tm_sec);
+
 
 	Byzance::get_timesync(&tmp32);
 	to_computer("main: timesync: %d\n", tmp32);
@@ -126,6 +139,7 @@ void init(){
 
 void loop(){
 
+/*
 	#if BYZANCE_OVER_USB
 		to_computer("running over USB\n");
 	#else
@@ -137,7 +151,9 @@ void loop(){
 
 	Byzance::get_supply_voltage(&tmpf);
 	to_computer("main: supply_voltage: %f\n", tmpf);
+*/
 }
+
 
 void to_computer(const char* format, ...){
 
