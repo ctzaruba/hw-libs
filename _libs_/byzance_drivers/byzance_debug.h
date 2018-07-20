@@ -314,6 +314,12 @@ constexpr bool iButton_DEBUGGING = true;
 constexpr DebugLevel_t iButton_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
+/*
+ * iButton reader
+ */
+constexpr bool LIGHT_CLV_DEBUGGING = true;
+constexpr DebugLevel_t LIGHT_CLV_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
 #else
