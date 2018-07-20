@@ -315,7 +315,7 @@ constexpr DebugLevel_t iButton_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 /*
- * iButton reader
+ * CLV light current detection
  */
 constexpr bool LIGHT_CLV_DEBUGGING = true;
 constexpr DebugLevel_t LIGHT_CLV_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
