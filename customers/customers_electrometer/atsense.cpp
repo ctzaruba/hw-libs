@@ -34,8 +34,28 @@ Atsense::Atsense(void){
 
 
 	spi -> format(8,2);		// SPI mode 2 (https://en.wikipedia.org/wiki/Serial_Peripheral_Interface_Bus#Mode_numbers)
-	spi -> frequency(8000000);
 
+	/*
+	 * MCU STM32F438IIH* runs on 168 MHz
+	 * SPI6 is on APB2 bus, which runs on SYSCLK/2 -> 84 MHz
+	 * Maximum for SPI6 is APB2/2 -> 42 MHz, other frequencies are divided by 2
+	 * 21 MHz, 10.5 MHz, 5.25 Mhz etc.
+	 * maximum for ATSENSE chip is 8MHz -> MCU should be set to 5 250 000 MHz
+	 * setting to 8Mhz will round off frequency to 5.25 Mhz
+	 */
+	spi -> frequency(5250000);
+
+	/*
+	 * NOTE
+	 * for ISR called on 16kHz, one period is 62.5us
+	 * one write @5.25 MHz takes 9bytes * 8bits á 190ns = 14us
+	 * so quarter of CPU time takes just communication with ATSENSE chip
+	 * with overhead it can be almost one-third of CPU time
+	 */
+
+	/*
+	 * generate converter sampling rate
+	 */
 	// Init clock from IODA
 	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct;
 	PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_PLLI2S|RCC_PERIPHCLK_I2S;
@@ -62,109 +82,77 @@ void Atsense::init(void){
 
 	samples_cnt = 0;
 
-	// Step 4
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SOFT_NRESET);
-	spi->write(0x01);
-	cs->write(1);
+	// Step 4 - Release the internal reset
+	write_cmd(ATSESE_SOFT_NRESET, 0x01);
 	__ERROR("Step 4 finished\n");
 	Thread::wait(50);
 
-
-	// Step 5
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_ANA_CTRL);
-	spi->write(0x04);
-	cs->write(1);
+	// Step 5 - If used, start the VDDA regulator
+	write_cmd(ATSESE_ANA_CTRL, 0x04);
 	__ERROR("Step 5 finished\n");
 	Thread::wait(50);
 
-
-
-	// Step 6
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_ANA_CTRL);
-	spi->write(0x05);
-	cs->write(1);
+	// Step 6 - Start the analog BIAS generator
+	write_cmd(ATSESE_ANA_CTRL, 0x05);
 	__ERROR("Step 6 finished\n");
 	Thread::wait(50);
 
 
-	// Step 7
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_ANA_CTRL);
-	spi->write(0x07);
-	cs->write(1);
+	// Step 7 - If used, start the voltage reference
+	write_cmd(ATSESE_ANA_CTRL, 0x07);
 	__ERROR("Step 7 finished\n");
 	Thread::wait(200);	// minimum 100ms
 
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_ATCFG);
-	spi->write(0x03);
-	cs->write(1);
+	// step 7.5
+	// MSB_MODE = 0 (32 bit mode)
+	// OSR64 -> interrupt with frequency 16kHz
+	write_cmd(ATSESE_ATCFG, 0x03);
 	__ERROR("Step 7.5 finished\n");
 	Thread::wait(50);
 
-
-	// Step 8
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_ITCR);
-	spi->write(0x04);	//0x07);
-	cs->write(1);
+	// Step 8 - Enable the interrupts
+	write_cmd(ATSESE_ITCR, 0x04);
 	__ERROR("Step 8 finished\n");
 	Thread::wait(50);
 
-	// Step 9
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_ITOUTCR);
-	spi->write(0x04);	//0x07);
-	cs->write(1);
+	// Step 9 - Enable the output interrupt line
+	write_cmd(ATSESE_ITOUTCR, 0x04);
 	__ERROR("Step 9 finished\n");
 	Thread::wait(50);
 
 	// Step 10
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SDI0);
-	spi->write(0x31);
-	cs->write(1);
+
+	/*
+	// not used in this design
+	// channel I0 ON with gain x8
+	write_cmd(ATSESE_SDI0, 0x31); //
+	Thread::wait(10);
+	*/
+	//channel I1 ON with gain x8
+	write_cmd(ATSESE_SDI1, 0x31);
+	Thread::wait(10);
+
+	//channel V1 ON
+	write_cmd(ATSESE_SDV1, 0x01);
+	Thread::wait(10);
+
+	// channel I2 ON with gain x8
+	write_cmd(ATSESE_SDI2, 0x31);
+	Thread::wait(10);
+
+	// channel V2 ON
+	write_cmd(ATSESE_SDV2, 0x01);
+	Thread::wait(10);
+
+	// channel I3 ON with gain x8
+	write_cmd(ATSESE_SDI3, 0x31);
+	Thread::wait(10);
+
+	// channel V3 ON
+	write_cmd(ATSESE_SDV3, 0x01);
+	Thread::wait(10);
+
 	__ERROR("Step 10 finished\n");
-	Thread::wait(10);
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SDI1);
-	spi->write(0x31);
-	cs->write(1);
-	Thread::wait(10);
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SDV1);
-	spi->write(0x01);
-	cs->write(1);
-	Thread::wait(10);
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE +  ATSESE_SDI2);
-	spi->write(0x31);
-	cs->write(1);
-	Thread::wait(10);
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SDV2);
-	spi->write(0x01);
-	cs->write(1);
-	Thread::wait(10);
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SDI3);
-	spi->write(0x31);
-	cs->write(1);
-	Thread::wait(10);
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE + ATSESE_SDV3);
-	spi->write( 0x01);
-	cs->write(1);
-	Thread::wait(10);
 
 	status();
 }
@@ -172,7 +160,6 @@ void Atsense::init(void){
 
 void Atsense::irq_function(void){
 	thread->signal_set(0x01);
-
 }
 
 void Atsense::thread_function(void){
@@ -181,53 +168,59 @@ void Atsense::thread_function(void){
 
 	while(1){
 		thread->signal_wait(0x01, osWaitForever);
+
 		//status();
 		read_chip(buff);
+
+		//Thread::wait(10);
 	}
 }
 
 
 void Atsense::read_chip(uint8_t * buff_rx){
-	static const char buff_tx[1] = {ATSESE_READ + ATSESE_ADCI1_TAG + 8 * ATSENSE_PHASE_OFFSET};
-	static int32_t val;
 
-	cs->write(0);
-	spi->write(buff_tx, 1, (char *)buff_rx, ATSESE_READ_LEN + 1);
+	int buff32[6];
+	int swapped = 0;
 
-	// Join all bytes together (3x 8b to 32b number)
-	// + 1 because first byte contains command
-	for (uint8_t i = 0; i < ATSESE_BUFF_SIZE; i++) {
-		// Znamenko - zaporna cisla (novy)
-		if((buff_rx[4 * i + 1 + 1] & 0b10000000) != 0){
-			val = buff_rx[4 * i + 3 + 1] + (buff_rx[4 * i + 2 + 1] << 8) + (buff_rx[4 * i + 1 + 1] << 16) + (0xFF << 24);
-		} else{
-			val = buff_rx[4 * i + 3 + 1] + (buff_rx[4 * i + 2 + 1] << 8) + (buff_rx[4 * i + 1 + 1] << 16);
+	*cs = 0;
+	// write request
+	spi->write(ATSESE_READ + ATSESE_ADCI1_TAG);
+	// read data
+	spi->write(NULL, 0, (char*)buff32, 6*4);
+	*cs = 1;
+
+
+	for (uint8_t i = 0; i < 6; i++) {
+
+		// swap endianity
+		swapped = ((buff32[i]>>24)&0x000000ff) | // move byte 3 to byte 0
+		          ((buff32[i]<< 8)&0x00ff0000) | // move byte 1 to byte 2
+		          ((buff32[i]>> 8)&0x0000ff00) | // move byte 2 to byte 1
+		          ((buff32[i]<<24)&0xff000000);  // byte 0 to byte 3
+
+		/*
+		 * highest bit is TAG register
+		 * remove it by padding:
+		 * - positive numbers with 0x00
+		 * - negative numbers with 0xFF (two's complement)
+		 */
+		if(swapped&(1<<23)){
+			swapped |= 0xFF000000;
+		} else {
+			swapped &= 0x00FFFFFF;
 		}
 
-		// Komepenzace offsetu
-		switch(i){
-			case 0:
-				val = val + 19878;		// Current offset channel 1
-				break;
-			case 1:
-				val = val + 36112;		// Volatage offset channel 1
-				break;
-			case 2:
-				val = val + 12740;		// Current offset channel 2
-				break;
-			case 3:
-				val = val + 0;		// Volatage offset channel 2
-				break;
-			case 4:
-				val = val + 15800;		// Current offset channel 3
-				break;
-			case 5:
-				val = val + 0;		// Volatage offset channel 3
-				break;
+		// remove offset
+		buff32[i] = swapped - _offsets[i];
 
-			default:
-				__ERROR("Missing offset calibration\n");
-		}
+		__ERROR("result[%d] = %d\n", i, buff32[i]);
+
+	}
+
+	/*
+		__ERROR("val[%d] = 0x%08X\n", i, val);
+		//__ERROR("val[%d] = 0x%08X\n", i, buff32[i]);
+
         buff_rx_raw[i] = val;
 
         // Calculate current and voltage
@@ -240,9 +233,12 @@ void Atsense::read_chip(uint8_t * buff_rx){
 		//__ERROR("0x%06X: %6d   ", val, val);
 		//	__ERROR("%6d   ", val);
 		//Thread::wait(10);
+
 	}
+	*/
+
 	//__ERROR("\n");
-	cs->write(1);
+	//*cs = 1;
 }
 
 
@@ -331,42 +327,14 @@ void Atsense::calculate_power(float * buffer_it, float * power_out){
 	}
 }
 
+void Atsense::write_cmd(uint8_t reg, uint8_t val){
 
-void Atsense::read_chip_obsolete(uint32_t * current, uint32_t * voltage){
-
-
-	int buff[ATSESE_READ_LEN];
-
-
-	// Read out all voltage and current data (all channels)
 	cs->write(0);
-	spi->write(ATSESE_READ + ATSESE_ADCI1_TAG);
-	for (int i = 0; i < ATSESE_READ_LEN; i++) {
-		buff[i] = spi->write(0);
-	}
+	spi->write(ATSESE_WRITE + reg);
+	spi->write(val);
 	cs->write(1);
 
-	__ERROR("Values: \n");
-	for (int i = 0; i < ATSESE_READ_LEN; i++) {
-		__ERROR("0x%02X, ", buff[i]);
-
-		if((i % 8) == 7){
-			__ERROR("\n");
-		}
-	}
-	__ERROR("\n");
-
-	// Recalculate current and voltage
-	for (uint8_t i = 0; i < 3; i++) {
-		//current[i] = buff[8 * i + 3] + (buff[8 * i + 2] << 8) + (buff[8 * i + 1] << 16);
-		//voltage[i] = buff[8 * i + 7] + (buff[8 * i + 6] << 8) + (buff[8 * i + 5] << 16);
-
-		__ERROR("Current 0x%08X, voltage 0x%08X\n", current[i], voltage[i]);
-	}
-	__ERROR("\n");
 }
-
-
 
 void Atsense::attach_results(void (*function)(float * power, uint8_t len)) {
 	callback_results = callback(function);

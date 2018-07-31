@@ -4,7 +4,7 @@
 #include "mbed.h"
 
 
-#define SINGLE_PHASE				1
+#define SINGLE_PHASE				0
 #if SINGLE_PHASE
 	#define ATSESE_READ_LEN 		((uint8_t) 24/3)
 	#define ATSESE_PHASES			((uint8_t) 1)
@@ -90,6 +90,11 @@ class Atsense{
 
 		void irq_function(void);
 		void thread_function(void);
+
+		void write_cmd(uint8_t reg, uint8_t val);
+
+		// offsets measured with shortcut on voltage and current pins with averaging over 512 values
+		const int _offsets[6] = {-11830, -40257, -12945, -36002, -15783, -41049};
 
 };
 
