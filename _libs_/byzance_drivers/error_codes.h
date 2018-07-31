@@ -152,10 +152,6 @@
 #define ERROR_CODE_COMMAND_BIN_DUPLICITY_BUFFER			(uint32_t) 30014
 #endif
 
-#ifndef ERROR_CODE_COMMAND_BACKUP_MISSING
-#define ERROR_CODE_COMMAND_BACKUP_MISSING				(uint32_t) 30015
-#endif
-
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS
  *        (group id 4)
@@ -167,6 +163,10 @@
 
 #ifndef ERROR_CODE_SETTINGS_TIME_REFUSED
 #define ERROR_CODE_SETTINGS_TIME_REFUSED			(uint32_t) 40001
+#endif
+
+#ifndef ERROR_CODE_COMMAND_BACKUP_MISSING
+#define ERROR_CODE_COMMAND_BACKUP_MISSING				(uint32_t) 4002
 #endif
 
 /*********************************************
