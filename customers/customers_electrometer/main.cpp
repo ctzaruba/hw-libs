@@ -1,7 +1,7 @@
 #include "byzance.h"
 #include "atsense.h"
 
-#define BYZANCE_OVER_USB 0
+#define BYZANCE_OVER_USB 1
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -127,7 +127,7 @@ void loop(){
 	} else {
 		relay_1.write(0); relay_2.write(0); relay_3.write(0);
 	}*/
-	Thread::wait(10000);
+	Thread::wait(1000);
 }
 
 void to_computer(const char* format, ...){
