@@ -223,7 +223,7 @@ endif
 ifeq ($(ADD_LIBRARIES), 1)
   # SYS_OBJECTS
   SYS_OBJECTS += ./_libs_/libraries/WS2812.$(BUILD_TARGET).o
-	SYS_OBJECTS += ./_libs_/libraries/ms5637.$(BUILD_TARGET).o  
+  SYS_OBJECTS += ./_libs_/libraries/ms5637.$(BUILD_TARGET).o  
   SYS_OBJECTS += ./_libs_/libraries/TCA6424A.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/PCA9536.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/MFRC522.$(BUILD_TARGET).o
@@ -241,7 +241,8 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/Knock.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/WakeUp.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/ST7565.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/libraries/iButton.$(BUILD_TARGET).o                            
+  SYS_OBJECTS += ./_libs_/libraries/iButton.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/SalesModel.$(BUILD_TARGET).o
     
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries
