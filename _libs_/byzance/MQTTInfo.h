@@ -142,6 +142,8 @@ const struct_mqtt_topic inf_topics[] = {
 	{"timeoffset", 				MQTTInfo::timeoffset},
 	{"timesync", 				MQTTInfo::timesync},
 	{"uptime", 					MQTTInfo::uptime},
+	{"bytessent", 				MQTTInfo::bytessent},
+	{"bytesrecieved", 			MQTTInfo::bytesrecieved},
 	{"autobackup", 				MQTTInfo::autobackup},
 	{"state", 					MQTTInfo::state},
 	{"normal_mqtt_connection", 	MQTTInfo::normal_mqtt_connection},
