@@ -502,6 +502,36 @@ void MQTTInfo::uptime(picojson::value& json_data_incomming){
 
 }
 
+void MQTTInfo::bytessent(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting bytes sent\n");
+	uint32_t tmp32=(uint32_t)ByzanceClient::total_bytes_sent();
+	(*_result.json_out)["bytessent"] = picojson::value((double)tmp32);
+	__INFO("bytes sent = %u\n", (unsigned int)tmp32);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
+}
+
+void MQTTInfo::bytesrecieved(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting bytes recieved\n");
+	uint32_t tmp32=(uint32_t)ByzanceClient::total_bytes_rcvd();
+	(*_result.json_out)["bytesrecieved"] = picojson::value((double)tmp32);
+	__INFO("bytes recieved = %u\n", (unsigned int)tmp32);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
+}
+
 void MQTTInfo::autobackup(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);

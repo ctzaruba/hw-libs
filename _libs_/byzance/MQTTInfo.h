@@ -70,6 +70,8 @@ public:
 	static void	datetime(picojson::value& json_data_incomming);
 	static void	timeoffset(picojson::value& json_data_incomming);
 	static void	timesync(picojson::value& json_data_incomming);
+	static void	bytessent(picojson::value& json_data_incomming);
+	static void	bytesrecieved(picojson::value& json_data_incomming);
 	static void	uptime(picojson::value& json_data_incomming);
 	static void	autobackup(picojson::value& json_data_incomming);
 	static void	state(picojson::value& json_data_incomming);
