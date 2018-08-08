@@ -11,8 +11,8 @@
 #define EC310_DIRECTION_CLOCKWISE 1
 #define EC310_DIRECTION_ANTICLOCKWISE 0
 
-#define EC310_DAC_SUPPLY 10.0
-#define EC310_DAC_PERIOD 0.00001
+#define EC310_DAC_SUPPLY 12.0
+#define EC310_DAC_PERIOD 0.0001
 enum{
 	EC310_ERROR_OK = 0,
 	EC310_ERROR_IN_ERROR_STATE,
@@ -50,7 +50,7 @@ public:
 		if(!_on){
 			printf("powering on\n");
 			_is_running = false;
-			_speed_control = 0.0;
+			_speed_control = 2.0;
 			_on = true;
 		}
 	}
@@ -90,7 +90,7 @@ public:
 
 	void stop(){
 		printf("stopping motor\n");
-		_speed_control = 0.0;
+		_speed_control = 2.0;
 		_is_running = false;
 	}
 
@@ -111,7 +111,7 @@ public:
 	}
 
 	void attach_error_callback(Callback< void(bool)> func){
-		_error_cahnge_cb = func;
+		_error_cahnge_cb = callback(func);
 	}
 
 protected:
@@ -129,7 +129,7 @@ protected:
 	void _error_occured_cb(){
 		if(_on){
 			_has_error = true;
-			printf("error occured\n");
+			//printf("error occured\n");
 			if(_error_cahnge_cb){
 				_error_cahnge_cb(true);
 			}
@@ -139,7 +139,7 @@ protected:
 	void _error_released_cb(){
 		if(_on){
 			_has_error = false;
-			printf("error released\n");
+			//printf("error released\n");
 			if(_error_cahnge_cb){
 				_error_cahnge_cb(false);
 			}

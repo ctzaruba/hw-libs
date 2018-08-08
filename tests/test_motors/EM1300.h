@@ -8,10 +8,30 @@
 #ifndef EM1300_H_
 #define EM1300_H_
 
-typedef struct {
+typedef struct barcode {
 	char code[64];
 	uint8_t len;
+
+    bool operator==(const barcode& a) const
+	{
+    	if(len != a.len){
+    		return false;
+    	}
+    	if(memcmp(code,a.code,len) != 0){
+    		return false;
+    	}
+    	return true;
+	}
+
+    barcode &operator=(const barcode & a)
+    {
+        len=a.len;
+        memcpy(code,a.code,64);
+        return *this;
+    }
 } barcode_t;
+
+
 
 class EM1300{
 public:
@@ -38,6 +58,13 @@ public:
 
 	void delete_code(barcode_t* p){
 		_buffer.free(p);
+	}
+
+	static void print_bc(char *ps, barcode_t *p){
+		for(uint8_t i = 0; i < p->len; i++){
+			sprintf(ps+i,"%c",p->code[i]);
+		}
+		sprintf(ps+p->len,"\0");
 	}
 
 
