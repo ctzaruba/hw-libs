@@ -1,4 +1,4 @@
-#include "OneWire.h"
+#include "OneWireInterface.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
@@ -16,7 +16,7 @@ class iButton {
 	/**iButton Class
 	 *
 	 * This class manages the reader for iButton devices
-	 * Authors: Andres Sosa and Martin Borysek
+	 * Authors: Andres Sosa and Martin Borysek, David Kopecky
 	 * iButton reader cables:
 	 * white-> One wire pin
 	 * gray-> Ground
@@ -24,13 +24,25 @@ class iButton {
 	 * green-> Green LED anode
 	 * brown-> Red LED Anode
 	 * connect Plate directly to the digital pin and to 3v3 trough a pull up resistor 2.2k.
-	 *
-	 * \param reader		one wire pin
+	 * \param readerIn		one wire pin
 	 * \param led_grn		green led pin
 	 * \param led_red		red led pin
 	 *
 	 */
-	iButton(PinName reader, PinName led_grn = NC, PinName led_red = NC);
+
+	iButton(PinName reader, PinName led_grn, PinName led_red);
+
+
+	 /**
+	  * Constructor used for optocoupled wiring of iButton based on schema described in youtrack HW-1211
+	  *
+	  * \param readerIn		one wire pin IN (data from reader)
+	  * \param readerOut		one wire pin OUT (data to reader)
+	  * \param led_grn		green led pin
+	  * \param led_red		red led pin
+	  *
+	  */
+	iButton(PinName readerIn, PinName readerOut, PinName led_grn, PinName led_red);
 
 	/**
 	 * Function to check if the reader is properly connected
@@ -41,17 +53,17 @@ class iButton {
 	/**
 	 * Function to be attached to another function that will be called when a iButton is found
 	 */
-	static void attach_button_found(void (*function)(char*));
-	template<typename T>
-	void attach_button_found(T *object, void (T::*member)(char*)) {
-		_button_found_callback.attach(object, member);
+	void attach_button_found(void (*function)(char*));
+	//template<typename T>
+	void attach_button_found(Callback<void(char*)> func) {
+		_button_found_callback = callback(func);
 	}
 
   private:
 
 	DigitalOut	_led_red;
 	DigitalOut	_led_grn;
-	OneWire		_reader;
+	OneWireInterface  *_reader;
 
 	int			_keyStatus=0;
 	uint8_t		_present = 0;
@@ -62,7 +74,7 @@ class iButton {
 	Ticker		t;
 	Timeout 	tBlock;
 
-	static Callback<void(char*)> _button_found_callback;
+	Callback<void(char*)> _button_found_callback;
 
 	/**
 	 * TODO: write description

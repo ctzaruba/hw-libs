@@ -56,7 +56,7 @@ DS1820::DS1820(PinName pin) :
  *          pin:    Name of data pin
  * @retval
  */
-DS1820::DS1820(char model, PinName pin) :
+DS1820::DS1820(char model, PinName pin):
     oneWire(pin) {
     if((model == 'S') or (model == 's')) {
         present = true;

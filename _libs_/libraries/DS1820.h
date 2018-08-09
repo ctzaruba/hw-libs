@@ -4,7 +4,7 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
-#include <OneWire.h>
+#include <OneWireInterface.h>
 
 /**
  * @brief Driver to control DS1820 1-Wire temperature sensor.
