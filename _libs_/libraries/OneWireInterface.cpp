@@ -114,86 +114,11 @@ sample code bearing this copyright.
 //--------------------------------------------------------------------------
 */
 
-#include "OneWire.h"
+#include "OneWireInterface.h"
 
 REGISTER_DEBUG(OneWire);
 
-OneWire::OneWire(PinName pin):
-    wire(pin)
-{   
-#if ONEWIRE_SEARCH
-    reset_search();
-#endif
-}
 
-
-// Perform the onewire reset function.  We will wait up to 250uS for
-// the bus to come high, if it doesn't then it is broken or shorted
-// and we return a 0;
-//
-// Returns 1 if a device asserted a presence pulse, 0 otherwise.
-//
-uint8_t OneWire::reset(void)
-{
-   uint8_t r;
-   uint8_t retries = 125;
-
-    wire.input();
-    // wait until the wire is high... just in case
-    do {
-        if (--retries == 0) {
-             return 0;
-        }
-        wait_us(2);
-    } while (wire.read() != 1);
-
-    wire.output();
-    wire = 0;
-    wait_us(480);
-    wire.input();
-    wait_us(70);
-    r = !wire.read();
-    wait_us(410);
-    return r;
-}
-
-//
-// Write a bit. Port and bit is used to cut lookup time and provide
-// more certain timing.
-//
-void OneWire::write_bit(uint8_t v)
-{
-    wire.output();
-    if (v & 1) {
-        wire = 0;   // drive output low
-        wait_us(10);
-        wire = 1;   // drive output high
-        wait_us(55);
-    } else {
-        wire = 0;   // drive output low
-        wait_us(65);
-        wire = 1;   // drive output high
-        wait_us(5);
-    }
-}
-
-//
-// Read a bit. Port and bit is used to cut lookup time and provide
-// more certain timing.
-//
-uint8_t OneWire::read_bit(void)
-{
-    uint8_t r;
-
-    wire.output();
-    wire = 0;
-    //wait_us(1);
-    wire.input();
-    wait_us(5);
-    r = wire.read();
-    wait_us(54);
-    return r;
-}
 
 //
 // Write a byte. The writing code uses the active drivers to raise the
@@ -202,43 +127,70 @@ uint8_t OneWire::read_bit(void)
 // go tri-state at the end of the write to avoid heating in a short or
 // other mishap.
 //
-void OneWire::write(uint8_t v, uint8_t power /* = 0 */) {
+void OneWireInterface::write(uint8_t v, uint8_t power /* = 0 */) {
     uint8_t bitMask;
 
     for (bitMask = 0x01; bitMask; bitMask <<= 1) {
-    OneWire::write_bit( (bitMask & v)?1:0);
+        write_bit( (bitMask & v)?1:0);
     }
+
     if ( !power) {
-        wire.input();
+        depower(); // wire.input();
     }
+
 }
 
-void OneWire::write_bytes(const uint8_t *buf, uint16_t count, bool power /* = 0 */) {
+uint8_t OneWireInterface::reset(void)
+{
+  /* Meant to be overridden */ 
+}
+
+void OneWireInterface::write_bit(uint8_t v)
+{
+  /* Meant to be overridden */
+}
+
+uint8_t OneWireInterface::read_bit(void)
+{
+  /* Meant to be overridden */
+}
+
+void OneWireInterface::depower()
+{
+  /* Meant to be overridden */
+}
+
+
+
+void OneWireInterface::write_bytes(const uint8_t *buf, uint16_t count, bool power /* = 0 */) {
   for (uint16_t i = 0 ; i < count ; i++){
     write(buf[i]);
   }
 
+
   if (!power) {
-        wire.input();
+       depower(); // wire.input();
   }
+
 }
 
 //
 // Read a byte
 //
-uint8_t OneWire::read() {
+uint8_t OneWireInterface::read() {
     uint8_t bitMask;
     uint8_t r = 0;
 
     for (bitMask = 0x01; bitMask; bitMask <<= 1) {
-		if ( OneWire::read_bit()){
-			r |= bitMask;
-		}
+    if ( OneWireInterface::read_bit()){
+      r |= bitMask;
+    }
     }
     return r;
 }
 
-void OneWire::read_bytes(uint8_t *buf, uint16_t count) {
+
+void OneWireInterface::read_bytes(uint8_t *buf, uint16_t count) {
   for (uint16_t i = 0 ; i < count ; i++){
     buf[i] = read();
   }
@@ -247,28 +199,23 @@ void OneWire::read_bytes(uint8_t *buf, uint16_t count) {
 //
 // Do a ROM select
 //
-void OneWire::select(const uint8_t rom[8])
+void OneWireInterface::select(const uint8_t rom[8])
 {
     uint8_t i;
 
     write(0x55);           // Choose ROM
 
     for (i = 0; i < 8; i++){
-    	write(rom[i]);
+      write(rom[i]);
     }
 }
 
 //
 // Do a ROM skip
 //
-void OneWire::skip()
+void OneWireInterface::skip()
 {
     write(0xCC);           // Skip ROM
-}
-
-void OneWire::depower()
-{
-    wire.input();
 }
 
 #if ONEWIRE_SEARCH
@@ -277,7 +224,7 @@ void OneWire::depower()
 // You need to use this function to start a search again from the beginning.
 // You do not need to do it for the first search, though you could.
 //
-void OneWire::reset_search()
+void OneWireInterface::reset_search()
 {
   // reset the search state
   LastDiscrepancy = 0;
@@ -289,10 +236,11 @@ void OneWire::reset_search()
   }
 }
 
+
 // Setup the search to find the device type 'family_code' on the next call
 // to search(*newAddr) if it is present.
 //
-void OneWire::target_search(uint8_t family_code)
+void OneWireInterface::target_search(uint8_t family_code)
 {
    // set the search state to find SearchFamily type devices
    ROM_NO[0] = family_code;
@@ -320,7 +268,7 @@ void OneWire::target_search(uint8_t family_code)
 // Return true  : device found, ROM number in ROM_NO buffer
 //        false : device not found, end of search
 //
-uint8_t OneWire::search(uint8_t *newAddr)
+uint8_t OneWireInterface::search(uint8_t *newAddr)
 {
    uint8_t id_bit_number;
    uint8_t last_zero, rom_byte_number, search_result;
@@ -438,12 +386,13 @@ uint8_t OneWire::search(uint8_t *newAddr)
 
 #endif
 
+
 #if ONEWIRE_CRC
 // The 1-Wire CRC scheme is described in Maxim Application Note 27:
 // "Understanding and Using Cyclic Redundancy Checks with Maxim iButton Products"
 // Compute a Dallas Semiconductor 8 bit CRC directly.
 //
-uint8_t OneWire::crc8(const uint8_t *addr, uint8_t len)
+uint8_t OneWireInterface::crc8(const uint8_t *addr, uint8_t len)
 {
     uint8_t crc = 0;
     
@@ -459,3 +408,184 @@ uint8_t OneWire::crc8(const uint8_t *addr, uint8_t len)
     return crc;
 }
 #endif
+
+
+/////////////////////////////////// ONEWIRE ///////////////////////////////////////
+
+OneWire::OneWire(PinName pin):
+  wire(pin)
+{
+
+  #if ONEWIRE_SEARCH
+    reset_search();
+  #endif
+
+};
+
+// Perform the onewire reset function.  We will wait up to 250uS for
+// the bus to come high, if it doesn't then it is broken or shorted
+// and we return a 0;
+//
+// Returns 1 if a device asserted a presence pulse, 0 otherwise.
+//
+uint8_t OneWire::reset(void)
+{
+   uint8_t r;
+   uint8_t retries = 125;
+
+    wire.input();
+    // wait until the wire is high... just in case
+    do {
+        if (--retries == 0) {
+             return 0;
+        }
+        wait_us(2);
+    } while (wire.read() != 1);
+
+    wire.output();
+    wire = 0;
+    wait_us(480);
+    wire.input();
+    wait_us(70);
+    r = !wire.read();
+    wait_us(410);
+    return r;
+}
+
+//
+// Write a bit. Port and bit is used to cut lookup time and provide
+// more certain timing.
+//
+void OneWire::write_bit(uint8_t v)
+{
+    wire.output();
+    if (v & 1) {
+        wire = 0;   // drive output low
+        wait_us(10);
+        wire = 1;   // drive output high
+        wait_us(55);
+    } else {
+        wire = 0;   // drive output low
+        wait_us(65);
+        wire = 1;   // drive output high
+        wait_us(5);
+    }
+}
+
+//
+// Read a bit. Port and bit is used to cut lookup time and provide
+// more certain timing.
+//
+uint8_t OneWire::read_bit(void)
+{
+    uint8_t r;
+
+    wire.output();
+    wire = 0;
+    //wait_us(1);
+    wire.input();
+    wait_us(5);
+    r = wire.read();
+    wait_us(54);
+    return r;
+}
+
+void OneWire::depower()
+{
+    wire.input();
+}
+
+/////////////////////////////////// TWOWIRE ///////////////////////////////////////
+
+TwoWire::TwoWire(PinName In, PinName Out):
+  wireIn(In),
+  wireOut(Out)
+{
+
+  #if ONEWIRE_SEARCH
+    reset_search();
+  #endif
+
+};
+
+
+// Perform the onewire reset function.  We will wait up to 250uS for
+// the bus to come high, if it doesn't then it is broken or shorted
+// and we return a 0;
+//
+// Returns 1 if a device asserted a presence pulse, 0 otherwise.
+//
+uint8_t TwoWire::reset(void)
+{
+   uint8_t r;
+   uint8_t retries = 125;
+
+    wireOut = 1;
+
+    // wait until the wire is high... just in case
+    do {
+        if (--retries == 0) {
+             return 0;
+        }
+        wait_us(2);
+    } while (wireIn.read() == 1);
+
+    wireOut = 0;
+    wait_us(480);
+
+
+    wireOut = 1;
+
+    wait_us(70);
+    r = wireIn.read();
+    wait_us(410);
+    return r;
+}
+
+//
+// Write a bit. Port and bit is used to cut lookup time and provide
+// more certain timing.
+//
+void TwoWire::write_bit(uint8_t v)
+{
+
+    if (v & 1) {
+        wireOut = 0; // drive output low
+        wait_us(10);
+        wireOut = 1; // drive output high
+        wait_us(55);
+    } else {
+        wireOut = 0; // drive output low
+        wait_us(65);
+        wireOut = 1; // drive output high
+        wait_us(5);
+    }
+}
+
+//
+// Read a bit. Port and bit is used to cut lookup time and provide
+// more certain timing.
+//
+uint8_t TwoWire::read_bit(void)
+{
+    uint8_t r;
+
+    wireOut = 0;
+    wait_us(5);  // normally 1us - delayed because of optocoupler
+    wireOut = 1;
+    wait_us(10); // normally 5us - delayed because of optocoupler
+    r = !wireIn.read();
+    wait_us(54);
+    return r;
+}
+
+
+void TwoWire::depower()
+{
+    wireOut = 1;
+}
+
+
+
+
+
