@@ -21,6 +21,15 @@ enum{
 };
 class EC310{
 public:
+
+	/**
+	 * Constructor for motor driver.
+	 *
+	 * @param dac_out PWM analog output
+	 * @param dir_out digital output for direction
+	 * @param on_out ON/OFF output
+	 * @param error_in error input
+	 */
 	EC310(PinName dac_out, PinName dir_out, PinName on_out, PinName error_in):
 		_speed_control(dac_out,EC310_DAC_SUPPLY , EC310_DAC_PERIOD), _dir(dir_out), _on(on_out), _error(error_in){
 		_speed_control = 0.0;	//set output voltage to zero
@@ -37,6 +46,9 @@ public:
 		_error.fall(callback(this,&EC310::_error_released_cb));
 	}
 
+	/**
+	 * Power off motor.
+	 */
 	void power_off(){
 		if(_on){
 			printf("powering off\n");
@@ -46,6 +58,9 @@ public:
 		}
 	}
 
+	/**
+	 * Power on motor.
+	 */
 	void power_on(){
 		if(!_on){
 			printf("powering on\n");
@@ -55,32 +70,51 @@ public:
 		}
 	}
 
+	/*
+	 * Run motor clockwise.
+	 *
+	 * @param speed speed of the motor (0.0 to 100.0)
+	 * @return EC310_ERROR_OK if motor is running or EC310_ERROR_IN_ERROR_STATE when motor is in error state
+	 */
 	int run_clockwise(float speed){
 		return run(speed,EC310_DIRECTION_CLOCKWISE);
 	}
 
+	/*
+	 * Run motor anticlockwise.
+	 *
+	 * @param speed speed of the motor (0.0 to 100.0)
+	 * @return EC310_ERROR_OK if motor is running or EC310_ERROR_IN_ERROR_STATE when motor is in error state
+	 */
 	int run_anticlockwise(float speed){
 		return run(speed,EC310_DIRECTION_ANTICLOCKWISE);
 	}
 
+	/*
+	 * Run motor.
+	 *
+	 * @param speed speed of the motor (0.0 to 100.0)
+	 * @param direction direction of run
+	 * @return EC310_ERROR_OK if motor is running or EC310_ERROR_IN_ERROR_STATE when motor is in error state
+	 */
 	int run(float speed, bool direction){
 		if(_has_error){
 			printf("trying to run the motor during error state\n");
 			return EC310_ERROR_IN_ERROR_STATE;
 		}
-		_on = 1;
-		_dir = direction;
+		_on = 1;	//power on motor
+		_dir = direction;	//set direction
 		
-		if(speed <= 0){
+		if(speed <= 0){	//check speed
 			printf("underflow - stopping\n");
 			_is_running = false;
 			_speed_control = 0.0;
 			return EC310_ERROR_OK;
-		}else if(speed >= 100.0){
+		}else if(speed >= 100.0){	//check speed
 			printf("overflow - setting max speed\n");
 			_is_running = true;
 			_speed_control = 10.0;
-		}else{
+		}else{	//speed is OK
 			printf("setting voltage %f\n",(EC310_DAC_SUPPLY - 2.3)*speed/100.0 + 2.3);
 			_is_running = true;
 			_speed_control = (EC310_DAC_SUPPLY - 2.3)*speed/100.0 + 2.3;
@@ -88,16 +122,29 @@ public:
 		return EC310_ERROR_OK;
 	}
 
-	void stop(){
+	/**
+	 * Stop motor.
+	 */
+	void stop(){	//stop motor
 		printf("stopping motor\n");
 		_speed_control = 2.0;
 		_is_running = false;
 	}
 
+	/**
+	 * Check if motor is running.
+	 *
+	 * @return true if motor is running, false otherwise
+	 */
 	bool is_running(){
 		return _is_running;
 	}
 
+	/**
+	 * Check if motor is on.
+	 *
+	 * @return true if motor is on, false otherwise
+	 */
 	bool is_on(){
 		if(_on){
 			return true;
@@ -106,10 +153,20 @@ public:
 		}
 	}
 
+	/**
+	 * Check if motor is in error state.
+	 *
+	 * @return true if motor is in error, false otherwise
+	 */
 	bool has_error(){
 		return _has_error;
 	}
 
+	/**
+	 * Attach error occured/released callback
+	 *
+	 * @param func pointer function to be called when error occured/released
+	 */
 	void attach_error_callback(Callback< void(bool)> func){
 		_error_cahnge_cb = callback(func);
 	}
@@ -126,6 +183,9 @@ protected:
 
 	Callback<void(bool)>		_error_cahnge_cb;
 
+	/**
+	 * Interrupt in callback that is called when error occured.
+	 */
 	void _error_occured_cb(){
 		if(_on){
 			_has_error = true;
@@ -136,6 +196,10 @@ protected:
 		}
 		//power_off();
 	}
+
+	/**
+	 * Interrupt in callback that is called when error released.
+	 */
 	void _error_released_cb(){
 		if(_on){
 			_has_error = false;

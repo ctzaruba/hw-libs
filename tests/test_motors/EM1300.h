@@ -67,6 +67,38 @@ public:
 		sprintf(ps+p->len,"\0");
 	}
 
+	static bool is_ean8(barcode_t *bc){
+		if(bc->len != 8){
+			return false;
+		}
+		for(int i = 0; i < 8; i++){
+			if( bc->code[i] < '0' || bc->code[i] > '9' ){
+				return false;
+			}
+		}
+		return true;
+	}
+
+	static bool ean8_checksum(barcode_t *bc){
+		if( !is_ean8(bc) ){
+			return false;
+		}
+
+		int sum_odd=0, sum_even=0;
+		for(int i = 6; i >= 0; i--){
+			if(i & 0x01){
+				sum_even += bc->code[i] - '0';
+			}else{
+				sum_odd += bc->code[i] - '0';
+			}
+
+		}
+		int check = ( 10 - (3*sum_odd + sum_even)%10 )%10;
+		if(check + '0' == bc->code[7]){
+			return true;
+		}
+		return false;
+	}
 
 protected:
 	Serial *_serial;
@@ -80,6 +112,7 @@ protected:
 	void _timeout_cb(){
 		//_serial->detach();
 		_receiving = false;
+
 		_buffer.put(_row);
 
 		//call callback to upper layer
@@ -108,6 +141,8 @@ protected:
 		//attach timeout
 		_timeout.attach(callback(this,&EM1300::_timeout_cb),_timeout_val);
 	}
+
+
 
 };
 

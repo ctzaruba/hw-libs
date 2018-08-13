@@ -74,6 +74,7 @@ bool running;
 bool poster_changing = true;
 static uint8_t poster_no = 2;
 
+/*
 void poster_changer(){
 	//static uint8_t poster_no = 2;
 	static bool direction = 1;
@@ -102,7 +103,7 @@ void start_poster_change(){
 	poster_no = 2;
 	evt.call_in(10000,poster_changer);
 }
-
+*/
 void button_pushed(uint8_t but){
 	to_computer("released button %d\n",but);
 	switch(but){
@@ -115,11 +116,19 @@ void button_pushed(uint8_t but){
 
 	case RMControllerDOWN:
 		to_computer("running motors down\n");
-		mm1.run_down(50.0);
+		if(!rm.get_state(RMControllerONOFF)){
+			mm1.run_down(50.0);
+		}else{
+			pm.poster_down();
+		}
 	break;
 
 	case RMControllerUP:
-		mm1.run_up(50.0);
+		if(!rm.get_state(RMControllerONOFF)){
+			mm1.run_up(50.0);
+		}else{
+			pm.poster_up();
+		}
 		to_computer("running up\n");
 	break;
 
@@ -147,16 +156,19 @@ void button_released(uint8_t but){
 
 	case RMControllerDOWN:
 	case RMControllerUP:
-		to_computer("stopping motors\n");
-		mm1.stop();//evt.call(stop_motors_event);
+		if(!rm.get_state(RMControllerONOFF)){
+			to_computer("stopping motors\n");
+			mm1.stop();//evt.call(stop_motors_event);
+		}
 
 	break;
 
 	case RMControllerMAN:
+		mm1.emergency_stop();
 	break;
 
 	case RMControllerXX:
-		mm1.emergency_stop();
+
 	break;
 
 	default:
@@ -177,6 +189,10 @@ const 	float b = 0.0000274;
 
 static int poster_cnt = 0;
 
+void piezo_stop(){
+	piezo.write(0.0);
+}
+
 void new_bc(){
 	br_timer.stop();
 	int time_from_last = br_timer.read_ms();
@@ -184,13 +200,24 @@ void new_bc(){
 	br_timer.reset();
 	br_timer.start();
 	barcode_t* rec = br->get_next();
-	if(rec != NULL){
+	static barcode_t last;
+	if(*rec == last){
+
+	}else{
+		piezo.write(0.5);
+		evt.call_in(100,piezo_stop);
+	}
+	memcpy(&last,rec,sizeof(last));
+	to_computer("bc ptr %p len %d: ",rec,rec->len);
+	for(uint8_t i = 0; i < rec->len; i++){
+		to_computer("%c",rec->code[i]);
+	}
+	to_computer("\n");
+	if(rec != NULL && EM1300::ean8_checksum(rec)){
 		pm.barcode_received_cb(rec);
+
+
 		/*
-		for(uint8_t i = 0; i < rec->len; i++){
-			to_computer("%c",rec->code[i]);
-		}
-		to_computer("\n");
 		if(strcmp(rec->code,bot_stop_bc) == 0){
 			if(mm1.is_running_up()){
 				d2 = 59.0;
@@ -211,12 +238,12 @@ void new_bc(){
 				}
 			}*/
 		br->delete_code(rec);
+	}else{
+		printf("invalid code\n");
 	}
 }
 
-void piezo_stop(){
-	piezo.write(0.0);
-}
+
 
 void new_bc_wrap(){
 	//piezo.write(0.5);
@@ -233,6 +260,11 @@ void mot_err_occ(bool occ){
 	}
 }
 
+void calibration_failed(){
+	printf("calibration failed, retry\n");
+	evt.call_in(2000,calibrate_wrap);
+}
+
 void init(){
 	piezo.write(0.5);
 	piezo.period_us(336);
@@ -244,10 +276,15 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 	rm.attach_pushed(evt.event(button_pushed));
 	rm.attach_released(evt.event(button_released));
-	pm.lock_mm();
-	pm.attach_calibration_done_cb(evt.event(start_poster_change));
-	evt.call_in(2000,calibrate_wrap);
-	poster_changing = true;
+	pm.attach_calibration_timeout_cb(evt.event(calibration_failed));
+	if(rm.get_state(RMControllerONOFF)){
+		pm.lock_mm();
+		//pm.attach_calibration_done_cb(evt.event(start_poster_change));
+		evt.call_in(2000,calibrate_wrap);
+		poster_changing = true;
+	}else{
+		mm1.lock();
+	}
 	//mm1.lock();
 	piezo.write(0);
 	MotorsManager::attach_error_cb(evt.event(mot_err_occ));
