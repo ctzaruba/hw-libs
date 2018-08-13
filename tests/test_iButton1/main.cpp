@@ -13,12 +13,11 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-
-
-iButton reader(X14, X10, X12);
-
+iButton *readeropto;
+iButton *readernormal;
 void to_computer(const char* format, ...);
-void show_code(char* code);
+void show_code_opto(char* code);
+void show_code_normal(char* code);
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -42,18 +41,30 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	if(reader.check_reader()){
-		to_computer("reader not found");
+	// Create object of optocoupled iButton reader -> IN | OUT | GREEN_LED (Not connected) | RED_LED (Not connected)
+	readeropto = new iButton(X13, X14, NC, NC);
+
+	// Create object of normally connected iButton reader -> ONEWIRE_PIN | GREEN_LED (Not connected) | RED_LED (Not connected)
+	readernormal = new iButton(X01, NC, NC);
+
+	if(readeropto->check_reader()){
+		to_computer("readeropto not found\n");
 	}
 
-	reader.attach_button_found(&show_code);
+	if(readernormal->check_reader()){
+		to_computer("readernormal not found\n");
+	}
+
+	// Attach function "show_code_opto" to button found callback
+	readeropto->attach_button_found(&show_code_opto);
+
+	readernormal->attach_button_found(&show_code_normal);
 
 }
 
 void loop(){
 
-
-
+	// Nothing in loop needed, checking if there is a button in reader does ticker in iButton class in background.
 	Thread::wait(1000);
 }
 
@@ -74,11 +85,14 @@ void to_computer(const char* format, ...){
 
 }
 
-void show_code(char* code){
-	to_computer("code is = %s\n", code);
+void show_code_opto(char* code){
+	to_computer("Opto iButton code is = %s\n", code);
 
 }
 
+void show_code_normal(char* code){
+	to_computer("Normal Ibutton code is = %s\n", code);
+}
 
 
 

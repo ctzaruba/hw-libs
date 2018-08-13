@@ -2,11 +2,12 @@
 
 REGISTER_DEBUG(iButton);
 
-Callback<void(char*)> iButton::_button_found_callback;
 
-iButton::iButton(PinName reader, PinName led_grn, PinName led_red): _reader(reader), _led_grn(led_grn), _led_red(led_red){
+iButton::iButton(PinName readerIn, PinName readerOut, PinName led_grn, PinName led_red): _led_grn(led_grn), _led_red(led_red){
 
-	__TRACE("class created\n");
+	__TRACE("class OneWireInterface::Twowire created\n");
+
+	_reader = new TwoWire(readerIn, readerOut);
 
 	t.attach(callback(this,&iButton::check_button), 0.1);
 
@@ -14,17 +15,31 @@ iButton::iButton(PinName reader, PinName led_grn, PinName led_red): _reader(read
 	_led_grn=0;
 }
 
+iButton::iButton(PinName reader, PinName led_grn, PinName led_red): _led_grn(led_grn), _led_red(led_red){
+
+	__TRACE("class OneWireInterface::OneWire created\n");
+
+	_reader = new OneWire(reader);
+
+	t.attach(callback(this,&iButton::check_button), 0.1);
+
+	_led_red=1;
+	_led_grn=0;
+}
+
+
+
 void iButton::check_button(){
 
 	// note: check button is called by ticker -> log doesnt work
 
-	if (!_reader.search(_addr)) {
-		_reader.reset_search();
+	if (!_reader->search(_addr)) {
+		_reader->reset_search();
 		return;
 	}
 
 
-	if (OneWire::crc8(_addr, 7) != _addr[7]) {
+	if (OneWireInterface::crc8(_addr, 7) != _addr[7]) {
 		return;
 	}
 
@@ -58,7 +73,7 @@ void iButton::check_button(){
 
 	}
 
-	_reader.reset();
+	_reader->reset();
 }
 
 void iButton::attach_button_found(void (*function)(char*)) {
@@ -67,7 +82,7 @@ void iButton::attach_button_found(void (*function)(char*)) {
 
 bool iButton::check_reader() {
 
-	if(_reader.reset()){
+	if(_reader->reset()){
 		return true;
 	}
 
