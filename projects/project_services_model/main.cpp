@@ -337,6 +337,7 @@ void init(){
     // Display grafical memory
 	glcd->display();
 	glcd2->display();
+	testProgram();
 	Thread::wait(1000);
 	//LCD Update
 	lcdUpdate.attach(&updateLCD, 0.1);// LCD update Timer inizialization
@@ -349,7 +350,7 @@ void init(){
 	   emergencySoundTimer.attach(&emergencySound, 0.1);//factory motor control
 //=====
 
-			testProgram();
+			//testProgram();
 
 
 }
@@ -527,7 +528,7 @@ void buttonFactoryPressed(){
 
 void laserDetected(){
 
-	if(busSensor1==0 && secondsMoving>3 ) {
+	if(busSensor1==0 && secondsMoving>2 ) {
 	busSensor1=busSens;
 	busWaiting=true;}
 
@@ -797,10 +798,10 @@ void testProgram(){
 	expander[0]->writePin(13,1);
 	expander[0]->writePin(10,1);
 	Thread::wait(900);
-	//Buzzer.period( 0.0003f );
-	//Buzzer.write( 0.5f );
+	Buzzer.period( 0.0003f );
+	Buzzer.write( 0.5f );
 	Thread::wait(100);
-	//Buzzer.write( 0.0f );
+	Buzzer.write( 0.0f );
     expander[0]->writePin(10,0);
     expander[0]->writePin(8,0);
     expander[0]->writePin(9,0);
@@ -850,11 +851,11 @@ if(emergencyStop!=-1){
 }
 
 void beepSound(float frec){
-	//Buzzer.period( frec );
-	//Buzzer.write( 0.5f );
-	//Thread::wait(80);
-	//Buzzer.write( 0.0f );
-	//Buzzer.period( 0.0003f );
+	Buzzer.period( frec );
+	Buzzer.write( 0.5f );
+	Thread::wait(80);
+	Buzzer.write( 0.0f );
+	Buzzer.period( 0.0003f );
 
 }
 
