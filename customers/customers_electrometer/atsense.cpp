@@ -2,59 +2,58 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
-
 REGISTER_DEBUG(ATSENSE);
 
 SPI * 			spi;
 DigitalOut * 	cs;
 InterruptIn * 	irq;
+DigitalIn*		btn;
 
-Thread *		thread;
-
-int32_t 		buff_rx_raw[ATSESE_BUFF_SIZE];
-int32_t 		buff_rx_results[ATSESE_BUFF_SIZE];
-float 			buff_rx_float[ATSESE_BUFF_SIZE];
-uint32_t		samples_cnt;
-
-float			power_cntr[ATSESE_PHASES], power_public[ATSESE_PHASES];
+Thread *		_thread;
 
 Callback<void(float * power, uint8_t len)>	callback_results;
 
+consumption_t Atsense::tot_power;
 
 Atsense::Atsense(void){
 
-	thread = new Thread();
+	_spi_done_callback = callback(this, &Atsense::transfer_done);
+
+	_buff32 = new int[ATSENSE_BUFF_SIZE];
+
+	_thread = new Thread(osPriorityNormal, 1536, NULL, "ATSENSE");
 	cs = new DigitalOut(Y18, 1);
+
 	irq = new InterruptIn(Y19);
-	Thread::wait(50);
 
 	// Init SPI module
 	spi = new SPI(Y16, Y17, Y15); 	// mosi, miso, sclk
-	//spi = new SPI(Y22, Y24, Y26); 	// mosi, miso, sclk
 
 
-	spi -> format(8,2);		// SPI mode 2 (https://en.wikipedia.org/wiki/Serial_Peripheral_Interface_Bus#Mode_numbers)
+	spi -> format(8, 2);		// SPI mode 2 (https://en.wikipedia.org/wiki/Serial_Peripheral_Interface_Bus#Mode_numbers)
 
 	/*
 	 * MCU STM32F438IIH* runs on 168 MHz
 	 * SPI6 is on APB2 bus, which runs on SYSCLK/2 -> 84 MHz
-	 * Maximum for SPI6 is APB2/2 -> 42 MHz, other frequencies are divided by 2
+	 * Maximum for SPI6 is APB2/2 -> 42 MHz, other lower frequencies are always divided by 2
 	 * 21 MHz, 10.5 MHz, 5.25 Mhz etc.
-	 * maximum for ATSENSE chip is 8MHz -> MCU should be set to 5 250 000 MHz
+	 * recommended maximum for ATSENSE chip is 10MHz -> MCU should be set to 5 250 000 MHz
 	 * setting to 8Mhz will round off frequency to 5.25 Mhz
 	 */
-	spi -> frequency(5250000);
+	//spi -> frequency(5250000);
+	spi -> frequency(10500000);
 
 	/*
 	 * NOTE
 	 * for ISR called on 16kHz, one period is 62.5us
-	 * one write @5.25 MHz takes 9bytes * 8bits á 190ns = 14us
+	 * read of one   phase  @5.25 MHz takes 1 +  8bytes * 8bits á 190ns = 14us + overhead
+	 * read of three phases @5.25 MHz takes 1 + 24bytes * 8bits á 190ns = 38us + overhead
 	 * so quarter of CPU time takes just communication with ATSENSE chip
 	 * with overhead it can be almost one-third of CPU time
 	 */
 
 	/*
-	 * generate converter sampling rate
+	 * Generate MCLK approx 4.096MHz from RCC_MCO2
 	 */
 	// Init clock from IODA
 	RCC_PeriphCLKInitTypeDef PeriphClkInitStruct;
@@ -68,135 +67,334 @@ Atsense::Atsense(void){
 
 	// I2S = (114MHz/7)/4 = 4.071429MHz
 	HAL_RCC_MCOConfig(RCC_MCO2, RCC_MCO2SOURCE_PLLI2SCLK, RCC_MCODIV_4);
+
+	_transaction_busy = 0;
+
 }
 
 
-
 void Atsense::init(void){
-	thread->set_priority(osPriorityNormal);
-	thread->start(this, &Atsense::thread_function);
 
-	irq->fall(this, &Atsense::irq_function);
-	/*irq->mode(PullUp);
-	irq->enable_irq();*/
-
-	samples_cnt = 0;
+	_thread->start(callback(this, &Atsense::thread_function));
 
 	// Step 4 - Release the internal reset
-	write_cmd(ATSESE_SOFT_NRESET, 0x01);
+	write_cmd(ATSENSE_SOFT_NRESET, ATSENSE_SOFT_NRESET_RELEASE);
 	__ERROR("Step 4 finished\n");
 	Thread::wait(50);
 
 	// Step 5 - If used, start the VDDA regulator
-	write_cmd(ATSESE_ANA_CTRL, 0x04);
+	write_cmd(ATSENSE_ANA_CTRL, ATSENSE_ANA_CTRL_ONLDO_ON);
 	__ERROR("Step 5 finished\n");
 	Thread::wait(50);
 
 	// Step 6 - Start the analog BIAS generator
-	write_cmd(ATSESE_ANA_CTRL, 0x05);
+	write_cmd(ATSENSE_ANA_CTRL, ATSENSE_ANA_CTRL_ONLDO_ON | ATSENSE_ANA_CTRL_ONBIAS_ON);
 	__ERROR("Step 6 finished\n");
 	Thread::wait(50);
 
 
 	// Step 7 - If used, start the voltage reference
-	write_cmd(ATSESE_ANA_CTRL, 0x07);
+	write_cmd(ATSENSE_ANA_CTRL, ATSENSE_ANA_CTRL_ONLDO_ON | ATSENSE_ANA_CTRL_ONREF_ON | ATSENSE_ANA_CTRL_ONBIAS_ON);
 	__ERROR("Step 7 finished\n");
 	Thread::wait(200);	// minimum 100ms
 
 	// step 7.5
-	// MSB_MODE = 0 (32 bit mode)
-	// OSR64 -> interrupt with frequency 16kHz
-	write_cmd(ATSESE_ATCFG, 0x03);
+	write_cmd(ATSENSE_ATCFG, ATSENSE_ATCFG_MSB_32 | ATSENSE_ATCFG_OSR_64);
 	__ERROR("Step 7.5 finished\n");
 	Thread::wait(50);
 
 	// Step 8 - Enable the interrupts
-	write_cmd(ATSESE_ITCR, 0x04);
+	write_cmd(ATSENSE_ITCR, ATSENSE_ITCR_ADC_RDY_EN_ON);
 	__ERROR("Step 8 finished\n");
-	Thread::wait(50);
+	//Thread::wait(50);
 
 	// Step 9 - Enable the output interrupt line
-	write_cmd(ATSESE_ITOUTCR, 0x04);
+	write_cmd(ATSENSE_ITOUTCR, ATSENSE_ITOUTCR_ADC_RDY_OUT_ON);
 	__ERROR("Step 9 finished\n");
-	Thread::wait(50);
+	//Thread::wait(50);
 
 	// Step 10
 
 	/*
 	// not used in this design
 	// channel I0 ON with gain x8
-	write_cmd(ATSESE_SDI0, 0x31); //
+	write_cmd(ATSENSE_SDI0, 0x31);
 	Thread::wait(10);
 	*/
+
 	//channel I1 ON with gain x8
-	write_cmd(ATSESE_SDI1, 0x31);
+	write_cmd(ATSENSE_SDI1, ATSENSE_SDI1_ADC_GAINX8 | ATSENSE_SDI1_ONADC_ON);
 	Thread::wait(10);
 
 	//channel V1 ON
-	write_cmd(ATSESE_SDV1, 0x01);
+	write_cmd(ATSENSE_SDV1, ATSENSE_SDV1_ONADC_ON);
 	Thread::wait(10);
 
+#if !SINGLE_PHASE
 	// channel I2 ON with gain x8
-	write_cmd(ATSESE_SDI2, 0x31);
+	write_cmd(ATSENSE_SDI2, ATSENSE_SDI2_ADC_GAINX8 | ATSENSE_SDI2_ONADC_ON);
 	Thread::wait(10);
 
 	// channel V2 ON
-	write_cmd(ATSESE_SDV2, 0x01);
+	write_cmd(ATSENSE_SDV2, ATSENSE_SDV2_ONADC_ON);
 	Thread::wait(10);
 
 	// channel I3 ON with gain x8
-	write_cmd(ATSESE_SDI3, 0x31);
+	write_cmd(ATSENSE_SDI3, ATSENSE_SDI3_ADC_GAINX8 | ATSENSE_SDI3_ONADC_ON);
 	Thread::wait(10);
 
 	// channel V3 ON
-	write_cmd(ATSESE_SDV3, 0x01);
+	write_cmd(ATSENSE_SDV3, ATSENSE_SDV3_ONADC_ON);
 	Thread::wait(10);
+#endif
 
 	__ERROR("Step 10 finished\n");
 
-	status();
+	// read status
+	char reg;
+
+	read_data(ATSENSE_ITSR, &reg, 1);
+	__ERROR("ITSR = 0x%08X\n", reg);
+
+	read_data(ATSENSE_ATSR, &reg, 1);
+	__ERROR("ATSR = 0x%08X\n", reg);
+
+	irq->fall(callback(this, &Atsense::read_chip));
+	irq->mode(PullUp);
+
+	// if ITOUT is low after initialisation
+	// some data are not read yet
+	if(irq->read() == 0){
+		__ERROR("ITOUT DOWN, some data are not read yet\n");
+		read_chip();
+	} else {
+		__ERROR("ITOUT HIGH, nothing to do\n");
+	}
+
 }
 
 
 void Atsense::irq_function(void){
-	thread->signal_set(0x01);
+	_thread->signal_set(0x01);
 }
 
 void Atsense::thread_function(void){
-	uint8_t 	buff[ATSESE_READ_LEN + 1];	// +1 because first byte is command
 
+	uint32_t counter = 0;
+	Timer t;
+
+
+	t.start();
+
+	sample_t rms;
+
+	static consumption_t sec_power;
+
+	for(uint8_t i = 0; i<3; i++){
+		tot_power.phase[i] = 0;
+	}
+
+	float tmp1 = 0;
+	float tmp2 = 0;
 
 	while(1){
-		thread->signal_wait(0x01, osWaitForever);
 
-		//status();
-		read_chip(buff);
+		// some error occured -> stop all
+		// todo: try to solve error
+		if(chyba!=0){
+			__ERROR("***********************************\n");
+			__ERROR("Chyba = %d\n", chyba);
+			__ERROR("***********************************\n");
 
-		//Thread::wait(10);
+			while(1);
+
+		}
+
+#define NECHCI 1
+#if NECHCI
+        osEvent evt = _mail_box.get();
+        if (evt.status == osEventMail) {
+        	raw_sample_t *results = (raw_sample_t*)evt.value.p;
+
+        	for(uint32_t i = 0; i<ATSENSE_PHASES; i++){
+
+        		// recalc from ACD output to voltage or current
+        		tmp1 = (float)abs(results->phase[i].current)/(float)CURRENT_DIVISOR;
+        		tmp2 = (float)abs(results->phase[i].voltage)/(float)VOLTAGE_DIVISOR;
+
+        		// square root value
+        		//
+        		// pow(tmp1, 2) takes 9 microseconds for 3 iterations
+        		// tmp1*tmp1 takes 1 microsecond for 3 iterations
+        		// -> use this simple calculation instead
+        		rms.phase[i].current += tmp1*tmp1;
+        		rms.phase[i].voltage += tmp2*tmp2;
+
+        		// TODO: add some hysteresis
+        		sec_power.phase[i] += tmp1 * tmp2;
+
+        	}
+
+        	_mail_box.free(results);
+
+        	counter++;
+
+        }
+#endif
+
+#define SHOW_STATS
+#ifdef SHOW_STATS
+        if(t.read_ms()>1000){
+
+    		t.reset();
+
+        	__DEBUG("counter=%d\n", counter);
+
+        	for(uint32_t i = 0; i<ATSENSE_PHASES; i++){
+
+        		// divide by number of samples and sqrt
+        		rms.phase[i].voltage = sqrt(rms.phase[i].voltage/counter);
+        		rms.phase[i].current = sqrt(rms.phase[i].current/counter);
+
+        		// recals power per second
+        		sec_power.phase[i] /= (float)counter;
+
+        		tot_power.phase[i] += sec_power.phase[i]/3600.0;
+
+        		__DEBUG("pha[%d]: u=%.4f, i=%.5f\n", i, rms.phase[i].voltage, rms.phase[i].current);
+        		__DEBUG("pwr[%d]: %f\n", i, sec_power.phase[i]);
+        		__DEBUG("tot[%d]: %f\n", i, tot_power.phase[i]);
+
+        	}
+
+        	// clear all values
+    		memset(&rms,		0x00, ATSENSE_READ_LEN);
+    		memset(&sec_power,	0x00, ATSENSE_PHASES*4);
+        	counter = 0;
+        }
+#endif
+
 	}
+
 }
 
+void Atsense::read_chip(){
 
-void Atsense::read_chip(uint8_t * buff_rx){
+	int rc = 0;
 
-	int buff32[6];
-	int swapped = 0;
+#define ASYNC_READ 0
+
+#if ASYNC_READ
+
+	//spi->abort_all_transfers();
+
+	if(_transaction_busy){
+		chyba = 5555;
+		return;
+	}
 
 	*cs = 0;
 	// write request
-	spi->write(ATSESE_READ + ATSESE_ADCI1_TAG);
-	// read data
-	spi->write(NULL, 0, (char*)buff32, 6*4);
+	spi->write(ATSENSE_READ + ATSENSE_ADCI1_TAG);
+
+	/*
+	 * #define SPI_EVENT_ERROR       (1 << 1)
+	 * #define SPI_EVENT_COMPLETE    (1 << 2)
+	 * #define SPI_EVENT_RX_OVERFLOW (1 << 3)
+	 * #define SPI_EVENT_ALL         (SPI_EVENT_ERROR | SPI_EVENT_COMPLETE | SPI_EVENT_RX_OVERFLOW)
+	 */
+
+
+	rc = spi->transfer((char*)NULL, 0, (char*)_buff32, (int)ATSENSE_READ_LEN, _spi_done_callback, SPI_EVENT_ALL);
+	if(rc) {
+		//error("transfer failed\n");
+		chyba = 1234;
+		*cs = 1;
+	}
+
+	_transaction_busy = 1;
+
+#else
+
+	read_data(ATSENSE_ADCI1_TAG, _buff32, ATSENSE_READ_LEN);
+
+	fix_endianity(_buff32);
+	remove_offsets(_buff32);
+	rc = add_sample(_buff32);
+	if(rc){
+		chyba = 8888;
+	}
+
+#endif
+}
+
+void Atsense::write_cmd(uint8_t reg, uint8_t val){
+
+	*cs = 0;
+	spi->write(ATSENSE_WRITE + reg);
+	spi->write(val);
 	*cs = 1;
 
+}
 
-	for (uint8_t i = 0; i < 6; i++) {
+void Atsense::read_data(uint8_t addr, void* data, uint8_t size){
+
+	*cs = 0;
+	// write request
+	spi->write(ATSENSE_READ + addr);
+
+	// read data
+	spi->write(NULL, 0, (char*)data, size);
+
+	*cs = 1;
+
+}
+
+void Atsense::attach_results(void (*function)(float * power, uint8_t len)) {
+	callback_results = callback(function);
+}
+
+void Atsense::transfer_done(int event) {
+
+	//UNUSED(event);
+
+	int rc = 0;
+
+	// put CS back HIGH
+	*cs = 1;
+
+	if(event!=SPI_EVENT_COMPLETE){
+		//error("shit happened\n");
+		_transaction_busy = 0;
+		chyba = event;
+		return;
+	}
+
+	fix_endianity(_buff32);
+
+	remove_offsets(_buff32);
+
+	rc = add_sample(_buff32);
+	if(rc){
+		chyba = 8888;
+	}
+
+	_transaction_busy = 0;
+
+}
+
+void Atsense::fix_endianity(int* data){
+
+	int swapped;
+
+	// read I1, V1 .. I3, V3
+	for (uint32_t i = 0; i < ATSENSE_BUFF_SIZE; i++) {
 
 		// swap endianity
-		swapped = ((buff32[i]>>24)&0x000000ff) | // move byte 3 to byte 0
-		          ((buff32[i]<< 8)&0x00ff0000) | // move byte 1 to byte 2
-		          ((buff32[i]>> 8)&0x0000ff00) | // move byte 2 to byte 1
-		          ((buff32[i]<<24)&0xff000000);  // byte 0 to byte 3
+		swapped = ((data[i]>>24)&0x000000ff) | // move byte 3 to byte 0
+				  ((data[i]<< 8)&0x00ff0000) | // move byte 1 to byte 2
+				  ((data[i]>> 8)&0x0000ff00) | // move byte 2 to byte 1
+				  ((data[i]<<24)&0xff000000);  // byte 0 to byte 3
 
 		/*
 		 * highest bit is TAG register
@@ -210,136 +408,30 @@ void Atsense::read_chip(uint8_t * buff_rx){
 			swapped &= 0x00FFFFFF;
 		}
 
-		// remove offset
-		buff32[i] = swapped - _offsets[i];
-
-		__ERROR("result[%d] = %d\n", i, buff32[i]);
-
-	}
-
-	/*
-		__ERROR("val[%d] = 0x%08X\n", i, val);
-		//__ERROR("val[%d] = 0x%08X\n", i, buff32[i]);
-
-        buff_rx_raw[i] = val;
-
-        // Calculate current and voltage
-		recalc(buff_rx_raw, buff_rx_float);
-
-		// Calculate power
-		calculate_power(buff_rx_float, power_public);
-
-		//__ERROR("%02X%02X%02X-0x%08X: %6d    ", buff_rx[4 * i + 1 + 1] , buff_rx[4 * i + 2 + 1], buff_rx[4 * i + 3 + 1], val, val);
-		//__ERROR("0x%06X: %6d   ", val, val);
-		//	__ERROR("%6d   ", val);
-		//Thread::wait(10);
-
-	}
-	*/
-
-	//__ERROR("\n");
-	//*cs = 1;
-}
-
-
-void Atsense::status(void){
-	static uint8_t ITOUTCR, ITCR, ITSR ;
-
-	//cs->write(0);
-	//spi->write(ATSESE_READ + ATSESE_ITOUTCR);
-	//ITOUTCR = spi->write(0);
-	//cs->write(1);
-	//Thread::wait(1);
-
-	//cs->write(0);
-	//spi->write(ATSESE_READ + ATSESE_ITCR);
-	//ITCR = spi->write(0);
-	//cs->write(1);
-	//Thread::wait(1);
-
-	cs->write(0);
-	spi->write(ATSESE_READ + ATSESE_ITSR);
-	ITSR = spi->write(0);
-	cs->write(1);
-
-	//__ERROR("ITOUTCR: 0x%02X, ITCR: 0x%02X, Status ITSR: 0x%02X\n", ITOUTCR, ITCR, ITSR);
-
-	//__ERROR("E\n");
-}
-
-
-/**
- * Amplitude 230V = 5653872 (decinal) value from the ADC
- */
-void Atsense::recalc(int32_t * buffer_in, float * buffer_out){
-
-	for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
-		// Current
-		//buffer_out[i] = (((double)20)/((double)(256*256*128))) * ((double)buffer_in[i]);
-		buffer_out[i] = ((double)buffer_in[i]/((double)(256*256*128))) * ((double)16);
-
-		// Voltage
-		buffer_out[i + 1] = (((double)buffer_in[i + 1])/((double)5653872)*((double) 325));
-
-
-		//__ERROR("%6.4f   %6.2f\n", buffer_out[i], buffer_out[i + 1]);
-	}
-
-
-	/*for (uint8_t i = 0; i < 3; i++) {
-		current_out[i] = (double)16 - (((double)16)/((double)(256*256*256))) * ((double)current_in[i]);
-		voltage_out[i] = (double)325 - (((double)325)/((double)(256*256*256))) * ((double)current_in[i]);
-		__ERROR("Current %6.4f, voltage %6.2f\n", current_out[i], voltage_out[i]);
-	}*/
-}
-
-
-
-void Atsense::calculate_power(float * buffer_it, float * power_out){
-	static uint32_t sample_cntr = 0;
-
-	// Accumulate values
-	for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
-		power_cntr[i] += abs((buffer_it[i] * buffer_it[i + 1]));	// current * voltage
-	}
-	sample_cntr++;
-
-	// Publish values
-	if(sample_cntr >= ATSENSE_PUBLISH_PERIOD){
-		sample_cntr = 0;
-
-		//__ERROR("Power: ");
-		for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
-			power_out[i] = power_cntr[i]/ATSENSE_PUBLISH_PERIOD;
-			power_cntr[i] = 0;
-
-			// Hack na potlaceni offsetu
-			if(power_out[i] < 5.0){
-				power_out[i] = 0;
-			}
-			//__ERROR("%4.1fW,  ", power_out[i]);
-		}
-		//__ERROR("\n\n");
-
-		if(callback_results){
-			callback_results.call(power_out, ATSESE_PHASES);
-		}
+		data[i] = swapped;
 	}
 }
 
-void Atsense::write_cmd(uint8_t reg, uint8_t val){
-
-	cs->write(0);
-	spi->write(ATSESE_WRITE + reg);
-	spi->write(val);
-	cs->write(1);
+void Atsense::remove_offsets(int* data){
+	// remove offset
+	for (uint32_t i = 0; i < ATSENSE_BUFF_SIZE; i++) {
+		data[i] -= _offsets[i];
+	}
 
 }
 
-void Atsense::attach_results(void (*function)(float * power, uint8_t len)) {
-	callback_results = callback(function);
+int Atsense::add_sample(int* data){
+
+	raw_sample_t *ptr;
+	ptr = _mail_box.alloc(0);
+	if(ptr==NULL){
+		return -1;
+	}
+
+	memcpy(ptr, data, ATSENSE_READ_LEN);
+
+	_mail_box.put(ptr);
+
+	return 0;
 }
-
-
-
 
