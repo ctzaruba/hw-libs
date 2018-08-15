@@ -17,38 +17,65 @@ Timeout 		MotorsManager::_gravity_compensation_timeout;
 bool 			MotorsManager::_error_state = false;
 Callback<void(bool)> MotorsManager::_err_cb;
 
+
+/**
+ * Run up. Top motor is running and bottom motor is in off state.
+ *
+ * @param speed speed to run tom motor with  (0 - 100)
+ */
 void MotorsManager::run_up(float speed){
-	if(_owner != this){
+	if(_owner != this){	//check permission to control the motors
 		printf("instance is not your %p %p\n", this, _owner);
 		return;
 	}
-	if(_running != MM_MotorsStopped){
+	if(_running != MM_MotorsStopped){	//motors already running
 		printf("motors already running\n");
 	}
+	//set variables and run motors
 	_running_direction = true;
 	_running = MM_MottorsRunning;
 	_motor_bot->power_off();
 	_motor_top->run_anticlockwise(speed);
 }
 
+/**
+ * Run down. Bottom motor is running and top motor is in off state.
+ *
+ * @param speed speed to bottom tom motor with (0 - 100)
+ * @param periodical_break if true, top motor is periodically powered on and off to cancel gravity
+ */
 void MotorsManager::run_down(float speed, bool periodical_break){
-	if(_owner != this){
+	if(_owner != this){ //check permission to control the motors
 		printf("instance is not your %p %p\n", this, _owner);
 		return;
 	}
-	if(_running != MM_MotorsStopped){
+	if(_running != MM_MotorsStopped){ 	//motors already running
 		printf("motors already running\n");
 	}
+
+	//set variables and run motors
 	_running_direction = false;
 	_running = MM_MottorsRunning;
 	_motor_top->power_off();
 	_motor_bot->run_clockwise(speed);
+
+	//possibly enable periodical break
 	if(periodical_break){
 		_gravity_compensation_timeout.attach(callback(this,&MotorsManager::_gravity_cancel), 2.5);
+	}else{
+		_gravity_compensation_timeout.detach();
 	}
 
 }
 
+/**
+ * Stop motors with overlap and possible stopping done callback.
+ * Powered off motor is switched to on state with zero speed and after
+ * overlap the second motor is stopped.
+ *
+ * @param overlap delay to stop second motor
+ * @param done_cb function to be called when both motors stopped
+ */
 void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 	if(_owner != this){
 		printf("instance is not your %p %p\n", this, _owner);
@@ -59,27 +86,38 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 		printf("motors are not running or being stopped\n");
 		return; 	//motors are not running
 	}
-	if(done_cb){
-		printf("attaching done cb\n");
+	if(done_cb){	//attach done callback when set
 		_stop_done_cb = done_cb;
 	}else{
-		printf("not attaching done cb\n");
+		_stop_done_cb = NULL;
 	}
 
+	//switch mode to stopping mode
 	_running = MM_MotorsStopping;
 	_gravity_compensation_timeout.detach();
 
-	if(_running_direction){
-		_motor_bot->power_on();
-		_stop_timeout.attach(callback(this,&MotorsManager::_motor_top_stop_wrap), overlap );
-	}else{
-		_motor_top->power_on();
-		_stop_timeout.attach(callback(this,&MotorsManager::_motor_bot_stop_wrap), overlap );
+	//switch off motors
+	if(_running_direction){	//running up
+		_motor_bot->power_on();	//break bottom motor
+		if(overlap != 0.0)	//break top motor with delay
+			_stop_timeout.attach(callback(this,&MotorsManager::_motor_top_stop_wrap), overlap );
+		else
+			_motor_top->stop();
+	}else{	//running down
+		_motor_top->power_on();	//break top motor
+		if(overlap != 0.0)	//break bottom motor with delay
+			_stop_timeout.attach(callback(this,&MotorsManager::_motor_bot_stop_wrap), overlap );
+		else
+			_motor_bot->stop();
 	}
 }
 
+/**
+ * Immediately stop both motors. You can be done by any instance.
+ */
 void MotorsManager::emergency_stop(){
 	_running = MM_MotorsStopped;
+	_gravity_compensation_timeout.detach();
 	_motor_bot->stop();
 	_motor_top->stop();
 	_motor_bot->power_on();
@@ -87,6 +125,11 @@ void MotorsManager::emergency_stop(){
 	return;
 }
 
+/*
+ * Check if motors are running.
+ *
+ * @return true if motors are running, false if stopped or being stopped
+ */
 bool MotorsManager::is_running(){
 	if(_owner != this){
 		printf("instance is not your %p %p\n", this, _owner);
@@ -94,6 +137,11 @@ bool MotorsManager::is_running(){
 	return _running;
 }
 
+/*
+ * Check if motors are running.
+ *
+ * @return true if motors are running up, false if stopped or being stopped
+ */
 bool MotorsManager::is_running_up(){
 	if(_owner != this){
 		printf("instance is not your %p %p\n", this, _owner);
@@ -106,6 +154,11 @@ bool MotorsManager::is_running_up(){
 	return false;
 }
 
+/*
+ * Check if motors are running.
+ *
+ * @return true if motors are running down, false if stopped or being stopped
+ */
 bool MotorsManager::is_running_down(){
 	if(_owner != this){
 		printf("instance is not your %p %p\n", this, _owner);
@@ -118,8 +171,13 @@ bool MotorsManager::is_running_down(){
 	return false;
 }
 
+/**
+ * Lock control instance to control the motors.
+ *
+ * @return 0 on success, -1 when motors are already controlled by other instance
+ */
 int32_t MotorsManager::lock(uint32_t millisec){
-	if(_owner == NULL){
+	if(_owner == NULL || _owner == this){
 		printf("locking instance %p\n",this);
 		_owner = this;
 		return 0;
@@ -130,30 +188,59 @@ int32_t MotorsManager::lock(uint32_t millisec){
 	//_lock.wait(millisec);
 }
 
+/**
+ * Check if instance controls the motors.
+ *
+ * @return true when instance controls the motors, false otherwise
+ */
 bool MotorsManager::is_controlled(){
 	if(_owner == this)
 		return true;
 	return false;
 }
 
-void MotorsManager::unlock(){
-	stop();
-	_owner = NULL;
+/**
+ * Unlock instance for motor control. Motors are emergency stopped on unlock.
+ *
+ * @return 0 on success unlock,  -1 when motors are not controlled by this instance
+ */
+int MotorsManager::unlock(){
+	if(_owner == this){
+		emergency_stop();
+		_owner = NULL;
+		return 0;
+	}
+	return -1;
 	//_lock.release();
 }
 
+/**
+ * Wrapper for delayed stop.
+ */
 void MotorsManager::_motor_bot_stop_wrap(){
+	//switch to stopped mode
 	_running = MM_MotorsStopped;
+
+	//call stop done cb when set
 	if(_stop_done_cb){
 		_stop_done_cb.call();
+		//unset stop done cb
 		_stop_done_cb = NULL;
 	}
 	_motor_bot->stop();
 };
+
+/**
+ * Wrapper for delayed stop.
+ */
 void MotorsManager::_motor_top_stop_wrap(){
+	//switch to stopped mode
 	_running = MM_MotorsStopped;
+
+	//call stop done cb when set
 	if(_stop_done_cb){
 		_stop_done_cb.call();
+		//unset stop done cb
 		_stop_done_cb = NULL;
 	}
 	_motor_top->stop();

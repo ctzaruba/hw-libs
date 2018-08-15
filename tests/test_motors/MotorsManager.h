@@ -59,7 +59,7 @@ public:
 
 	int32_t lock(uint32_t millisec=osWaitForever);
 
-	void unlock();
+	int unlock();
 
 	bool is_controlled();
 
