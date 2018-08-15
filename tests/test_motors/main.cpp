@@ -19,10 +19,54 @@ RollerManager roller;
 
 uint32_t tmp32 = 0;
 
+
+
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
+
+
+
+
+/**
+ * Blocko output for roller auto range config.
+ */
+MESSAGE_INPUT(roller_range, INTEGER, INTEGER, {
+
+	to_computer("MQTT: Roller range: <%d, %d>\n", arg1, arg2);
+	uint8_t ret = roller.set_changer_range(arg1, arg2);
+
+	if(ret != 0){
+		to_computer("Roller range: failed %d\n", ret);
+	}
+});
+
+/*
+ * Blocko output - auto mode, poster changing period (miliseconds)
+ */
+ANALOG_INPUT(roller_period, {
+	to_computer("Roller period: %dms, ret=%d\n", (int)value, roller.set_changer_period((int)value));
+});
+
+
+/**
+ * Blocko output for individual motor driving.
+ */
+DIGITAL_INPUT(roller_start_calibration, {
+	to_computer("Call start calibration.\n");
+
+	uint8_t ret = roller.start_calibration();
+	if(ret != 0){
+		to_computer("Roller start calibration: failed %d\n", ret);
+	}
+});
+
+/*
+ * Blocko input - get poster count
+ */
+MESSAGE_OUTPUT(blocko_roller_poster_cnt, INTEGER);
+
 
 
 
@@ -84,6 +128,9 @@ void loop(){
 	//evt.call_in(45000,poster_changer);
 	//to_computer("run vals %f %f\n",pm._time_to_run(2,1),pm._fx(1));
 	//evt.dispatch_forever();
+
+	to_computer("ip=%s\n", Byzance::get_ip_address());
+	Thread::wait(10000);
 }
 
 void to_computer(const char* format, ...){

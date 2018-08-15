@@ -28,23 +28,16 @@
 #define RM_XX 		Y22
 
 
+#define ROLLERDRIVE_CHANGER_PERIOD_MIN		((uint32_t) 5000)	// ms
+#define ROLLERDRIVE_CHANGER_PERIOD_MAX		((uint32_t) 120000)	// ms
+#define ROLLERDRIVE_CHANGER_PERIOD_DEFAULT	((uint32_t) 10000)	// ms
 
 
 class RollerManager{
 
 
-
 public:
-	MotorsManager 	mm1;
-	PosterManager 	pm;
-	RMController 	*rm;
-	EM1300 			*br;
-	Timer 			br_timer;
-	PwmOut 			*piezo;
-	EventQueue 		evt;
-	bool 			poster_changing;
-	uint8_t 		poster_no;
-	Thread 			_roller_thread;
+
 
 
 #ifdef UNUSED_VARIABLES
@@ -64,24 +57,23 @@ public:
 
 
 
-
-
-
 	RollerManager(void){
 		poster_changing = true;
-		poster_no = 2;
 
 		piezo = new PwmOut(Y26);
 		piezo->write(0.5);
 		piezo->period_us(336);
 
+		// Barcode reader
 		br = new EM1300(Y10,Y09,115200);
 		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
 
+		// Remote controller
 		rm = new RMController(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
-
 		rm->attach_pushed(evt.event(this, &RollerManager::button_pushed));
 		rm->attach_released(evt.event(this, &RollerManager::button_released));
+
+		// Poster manager
 		pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
 		if(rm->get_state(RMControllerONOFF)){
 			pm.lock_mm();
@@ -97,9 +89,111 @@ public:
 		//piezo.write(0);
 		//mm1.lock();
 
-		_roller_thread.set_priority(osPriorityBelowNormal);
+		_roller_thread.set_priority(osPriorityNormal);
 		_roller_thread.start(callback(this, &RollerManager::thread_function));
 	};
+
+	int get_poster_count(void){
+		return pm.get_poster_count();
+	}
+
+	// Set new period
+	int	set_changer_period(uint32_t period_ms){
+		printf("call set_changer_period(%d)\n", period_ms);
+		if(period_ms < ROLLERDRIVE_CHANGER_PERIOD_MIN){
+			printf("correcting period (underflow)\n");
+			_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MIN;
+			return 1;
+		} else 	if(period_ms > ROLLERDRIVE_CHANGER_PERIOD_MAX){
+			printf("correcting period (overflow)\n");
+			_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MAX;
+			return 2;
+		}
+		_changer_period_ms = period_ms;
+
+		return 0;
+	}
+
+	int	set_changer_range(uint8_t start, uint8_t end){
+		printf("call set_changer_range(%d, %d), cnt=%d\n", start, end, pm.get_poster_count());
+
+		if((start > end) || (start == 0) || (end > pm.get_poster_count())){
+			return 1;
+		}
+
+		_changer_poster_start = start;
+		_changer_poster_end = end;
+		return 0;
+	}
+
+
+	int start_calibration(void){
+		return pm.calibrate();
+	}
+
+
+protected:
+	MotorsManager 	mm1;
+	PosterManager 	pm;
+	RMController 	*rm;
+	EM1300 			*br;
+	Timer 			br_timer;
+	PwmOut 			*piezo;
+	EventQueue 		evt;
+	bool 			poster_changing;
+	Thread 			_roller_thread;
+
+	uint32_t		_changer_period_ms;
+	int				_changer_poster_start, _changer_poster_end, _changer_now;
+
+
+
+	void poster_changer(){
+		static bool direction = 1;
+		if(!poster_changing){
+			return;
+		}
+
+		_changer_now = pm.get_poster_actual();
+		printf("changer dir = %d, get_poster_actual=%d\n", direction, _changer_now);
+
+		if(_changer_now < 0){
+			printf("changer chyba: %d\n\n", _changer_now);
+			return;
+		}
+
+
+		// Reached top poster position?
+		if(_changer_now >= _changer_poster_end){
+			direction = 0;	// Reverse direction
+		}
+		// Reached bottom poster position?
+		if(_changer_now <= _changer_poster_start){
+			direction = 1;	// Reverse direction
+		}
+
+		// If only range is only one poster and roller has already reached this poster, don't change poster position
+		if(!((_changer_poster_end == _changer_poster_start) &&  (_changer_poster_start == _changer_now))){
+			// Poster up or down
+			if(direction){
+				int rc = pm.poster_up();
+				if(rc == 0){
+					_changer_now++;
+				}else{
+					printf("Changer UP error rc=%d\n", rc);
+				}
+			}else{
+				int rc = pm.poster_down();
+				if(rc == 0){
+					_changer_now--;
+				}else{
+					printf("Changer DOWN error rc=%d\n", rc);
+				}
+			}
+		}
+		evt.call_in(_changer_period_ms, this, &RollerManager::poster_changer);
+	}
+
 
 	void calibrate_wrap(){
 		pm.calibrate();
@@ -115,33 +209,19 @@ public:
 	}
 
 
-	void poster_changer(){
-		//static uint8_t poster_no = 2;
-		static bool direction = 1;
-		if(!poster_changing){
-			return;
-		}
-		if(direction){
-			int rc = pm.poster_up();
-			if(rc == -2){
-				pm.poster_down();
-				direction = 0;
-			}
-		}else{
-			int rc = pm.poster_down();
-			if(rc == -2){
-				pm.poster_up();
-				direction = 1;
-			}
-		}
-		evt.call_in(10000, this, &RollerManager::poster_changer);
-	}
 
-	void start_poster_change(){
-		printf("cali done!!!\n\n");
+	void start_poster_change(int8_t poster_count){
+		printf("Calibration done!!! (poster count=%d)\n\n", poster_count);
 		poster_changing = true;
-		poster_no = 2;
+
+		// Define default values for poster changing
+		_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_DEFAULT;
+		_changer_now = pm.get_poster_actual();
+		_changer_poster_start = 1;
+		_changer_poster_end = pm.get_poster_count();
 		evt.call_in(10000, this, &RollerManager::poster_changer);
+
+		printf("Poster changer start with T=%dms, range <%d, %d>, actual poster %d\n", _changer_period_ms, _changer_poster_start, _changer_poster_end, _changer_now);
 	}
 
 
@@ -284,9 +364,9 @@ public:
 
 	void mot_err_occ(bool occ){
 		if(occ){
-			printf("motor error occured\n");
+			printf("motor error occured\n\n");
 		}else{
-			printf("motor error released\n");
+			printf("motor error released\n\n");
 		}
 	}
 
