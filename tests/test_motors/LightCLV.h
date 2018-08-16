@@ -81,7 +81,7 @@ public:
 		} else if(current_avg < 34000){
 			__DEBUG("Current too low: %5d\n", current_avg);
 			return LIGHT_CLV_STATUS_LOW_CURRENT;
-		} else if(current_avg < 38000){
+		} else if(current_avg < 39000){
 			__DEBUG("Current in usual range: %5d\n", current_avg);
 			return LIGHT_CLV_STATUS_OK;
 		} else {

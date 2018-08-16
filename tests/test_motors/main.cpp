@@ -65,6 +65,24 @@ DIGITAL_INPUT(roller_start_calibration, {
 	}
 });
 
+
+
+/*
+ * Blocko input - get poster count
+ */
+ANALOG_OUTPUT(roller_poster_cnt);
+
+/*
+ * Blocko input - get poster count
+ */
+ANALOG_OUTPUT(roller_poster_now);
+
+/*
+ * Blocko input - is roller calibrated?
+ */
+DIGITAL_OUTPUT(roller_is_calibrated);
+
+
 /**
  * Blocko output for individual motor driving.
  */
@@ -79,19 +97,10 @@ DIGITAL_INPUT(backlight_active, {
 });
 
 /*
- * Blocko input - is roller calibrated?
- */
-DIGITAL_OUTPUT(roller_is_calibrated);
-
-/*
  * Blocko input - get light status
  */
 ANALOG_OUTPUT(backlight_status);
 
-/*
- * Blocko input - get poster count
- */
-ANALOG_OUTPUT(roller_poster_cnt);
 
 
 
@@ -154,6 +163,9 @@ void loop(){
 
 		// Send poster count to blocko
 		roller_poster_cnt(roller.get_poster_count());
+
+		// Send actual poster number
+		roller_poster_now(roller.get_poster_now());
 	} else {
 		roller_is_calibrated(false);
 	}
