@@ -1,13 +1,16 @@
 #include "byzance.h"
 
 #include "RollerManager.h"
+#include "LightCLV.h"
 
 DigitalIn but(USR);
 
-DigitalOut relay(X01, 0);
+//DigitalOut relay(Y24, 0);
+//AnalogIn	current_meas(Y25);
 
-RollerManager roller;
-
+RollerManager 	roller;
+LightCLV		light(Y24, Y25);
+Thread 			light_thread;
 
 #define BYZANCE_OVER_USB 0
 
@@ -30,7 +33,7 @@ void to_computer(const char* format, ...);
 
 
 /**
- * Blocko output for roller auto range config.
+ * Blocko output for roller changer range.
  */
 MESSAGE_INPUT(roller_range, INTEGER, INTEGER, {
 
@@ -43,7 +46,7 @@ MESSAGE_INPUT(roller_range, INTEGER, INTEGER, {
 });
 
 /*
- * Blocko output - auto mode, poster changing period (miliseconds)
+ * Blocko output - pster changing period (miliseconds)
  */
 ANALOG_INPUT(roller_period, {
 	to_computer("Roller period: %dms, ret=%d\n", (int)value, roller.set_changer_period((int)value));
@@ -62,10 +65,33 @@ DIGITAL_INPUT(roller_start_calibration, {
 	}
 });
 
+/**
+ * Blocko output for individual motor driving.
+ */
+DIGITAL_INPUT(backlight_active, {
+	to_computer("Call backlight_active.\n");
+
+	if(value){
+		light.lighting_active(true);
+	}else{
+		light.lighting_active(false);
+	}
+});
+
+/*
+ * Blocko input - is roller calibrated?
+ */
+DIGITAL_OUTPUT(roller_is_calibrated);
+
+/*
+ * Blocko input - get light status
+ */
+ANALOG_OUTPUT(backlight_status);
+
 /*
  * Blocko input - get poster count
  */
-MESSAGE_OUTPUT(blocko_roller_poster_cnt, INTEGER);
+ANALOG_OUTPUT(roller_poster_cnt);
 
 
 
@@ -86,51 +112,55 @@ void pre_init(){
 }
 
 
+void light_function(void){
+	static uint8_t i = 0;
+
+	while(1){
+		light.state_machine();
+
+		// Send status to blocko
+		/*if(i == 100){
+			i = 0;
+			backlight_status(light.status());
+		} else {
+			i++;
+		}*/
+		Thread::wait(50);
+	}
+}
+
 void init(){
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	/*piezo.write(0.5);
-	piezo.period_us(336);
-	relay = 0;
-	br = new EM1300(Y10,Y09,115200);
-	br->attach_new_barcode_cb(evt.event(new_bc_wrap));
-	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-	to_computer("Waiting for init...\n");
-	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
-	rm.attach_pushed(evt.event(button_pushed));
-	rm.attach_released(evt.event(button_released));
-	pm.attach_calibration_timeout_cb(evt.event(calibration_failed));
-	if(rm.get_state(RMControllerONOFF)){
-		pm.lock_mm();
-		pm.attach_calibration_done_cb(evt.event(start_poster_change));
-		evt.call_in(2000, calibrate_wrap);
-		poster_changing = true;
-	}else{
-		mm1.lock();
-	}
-	//mm1.lock();
-	piezo.write(0);
-	MotorsManager::attach_error_cb(evt.event(mot_err_occ));
-	//piezo.write(0);
-	//mm1.lock();
-
-	*/
+	light_thread.start(&light_function);
+	light.lighting_active(true);
 }
 
 
 
 
 void loop(){
-	//br_timer.start();
+	//to_computer("ip=%s\n", Byzance::get_ip_address());
 
-	//evt.call_in(45000,poster_changer);
-	//to_computer("run vals %f %f\n",pm._time_to_run(2,1),pm._fx(1));
-	//evt.dispatch_forever();
+	// Send backligth status to blocko
+	backlight_status(light.status());
 
-	to_computer("ip=%s\n", Byzance::get_ip_address());
-	Thread::wait(10000);
+	// Is calibration done?
+	if(roller.is_calibrated()){
+		// Calibration done
+		roller_is_calibrated(true);
+
+		// Send poster count to blocko
+		roller_poster_cnt(roller.get_poster_count());
+	} else {
+		roller_is_calibrated(false);
+	}
+
+
+	Thread::wait(3000);
+
 }
 
 void to_computer(const char* format, ...){

@@ -97,6 +97,14 @@ public:
 		return pm.get_poster_count();
 	}
 
+	int get_poster_now(void){
+		return pm.get_poster_actual();
+		// return _changer_now;
+	}
+	bool is_calibrated(void){
+		return pm.is_calibrated();
+	}
+
 	// Set new period
 	int	set_changer_period(uint32_t period_ms){
 		printf("call set_changer_period(%d)\n", period_ms);

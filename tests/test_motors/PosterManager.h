@@ -15,7 +15,7 @@
 #define POSTER_CALI_TIMEOUT 3.0
 enum{
 	POSTERS_NOT_REQ = 0,
-	POSTERS_REQ,			//i dont know anything
+	POSTERS_REQ,				//i dont know anything
 	POSTERS_PHASE_1,			//finding top stop
 	POSTERS_PHASE_2,			//finding bot stop
 	POSTERS_PHASE_3,			//rolling to last poster
@@ -306,6 +306,14 @@ public:
 		_mm.run_up(50.0);	//try to find bot stop
 		_calibration_phase = POSTERS_PHASE_1;
 		return 0;
+	}
+	bool is_calibrated(void){
+		if(_calibration_phase == POSTERS_CALIBRATION_DONE){
+			return true;
+		} else {
+			return false;
+		}
+
 	}
 
 	//diagonal function for direction up
