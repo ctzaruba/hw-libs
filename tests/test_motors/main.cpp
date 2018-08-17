@@ -150,10 +150,13 @@ void periodic_worker(void){
 #endif
 
 #if USE_REED
-		if(reed_last != reed.read()){
+		/*if(reed_last != reed.read()){
 			reed_last = !reed_last;
 			reed_open = reed_last;
 			reed_changed = true;
+		}*/
+		if(reed.read()){
+			reed_open = true;
 		}
 #endif
 
@@ -234,37 +237,26 @@ void loop(){
 #if USE_RFID
 	// Look for new cards
 	if (RfChip.PICC_IsNewCardPresent()){
-		to_computer("card is present\n");
-
 		// Select one of the cards
 		if (RfChip.PICC_ReadCardSerial()){
 			rfid_buffer[0] = '\0';
 
 			// Print Card UID
-			to_computer("Card UID: ");
 			for (uint8_t i = 0; i < RfChip.uid.size; i++){
 				  sprintf(tmp_buff, "%02X", RfChip.uid.uidByte[i]);
 				  strcat(rfid_buffer, tmp_buff);
 			}
 
 			rfid_string((char*)rfid_buffer);
-			to_computer("card uid = %s\n", rfid_buffer);
+			to_computer("Card UID: %s\n", rfid_buffer);
 			rfid_string(rfid_buffer);
 		}
-
-		// Print Card type
-		uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-		to_computer("PICC Type: %s \n", RfChip.PICC_GetTypeName(piccType));
-	} else {
-		to_computer("card isn't present\n");
 	}
 #endif
 
 #if USE_REED
-	if(reed_changed){
-		blocko_reed_open(reed_open);
-		reed_changed = false;
-	}
+	blocko_reed_open(reed_open);
+	reed_open = false;
 #endif
 
 	Thread::wait(3000);
