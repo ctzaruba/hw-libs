@@ -64,9 +64,8 @@ public:
 		piezo->write(0.5);
 		piezo->period_us(336);
 
-		// Barcode reader
-		br = new EM1300(Y10,Y09,115200);
-		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
+
+		//br->attach_new_barcode_cb(NULL);
 
 		// Remote controller
 		rm = new RMController(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
@@ -112,10 +111,12 @@ public:
 			printf("correcting period (underflow)\n");
 			_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MIN;
 			return 1;
-		} else 	if(period_ms > ROLLERDRIVE_CHANGER_PERIOD_MAX){
-			printf("correcting period (overflow)\n");
-			_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MAX;
-			return 2;
+		} else {
+			if(period_ms > ROLLERDRIVE_CHANGER_PERIOD_MAX){
+				printf("correcting period (overflow)\n");
+				_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MAX;
+				return 2;
+			}
 		}
 		_changer_period_ms = period_ms;
 
@@ -209,10 +210,18 @@ protected:
 
 
 	void thread_function(void){
+		// Barcode reader
+		br = new EM1300(Y10,Y09,115200);
+		evt.dispatch(0);
+		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
+		//br->attach_new_barcode_cb( &RollerManager::new_bc_wrap);
+
+		evt.dispatch(0);
+
 		while(1){
 			br_timer.start();
 			//to_computer("run vals %f %f\n",pm._time_to_run(2,1),pm._fx(1));
-			evt.dispatch_forever();
+			 evt.dispatch_forever();
 		}
 	}
 

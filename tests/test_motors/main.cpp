@@ -2,27 +2,40 @@
 
 #include "RollerManager.h"
 #include "LightCLV.h"
+#include "MFRC522.h"
 
-DigitalIn but(USR);
+#define USE_RFID				1
+#define USE_REED				1
+#define USE_ROLLER				1
+#define USE_BACKLIGHT			1
 
-//DigitalOut relay(Y24, 0);
-//AnalogIn	current_meas(Y25);
+#define I2C_FREQUENCY			100000
 
-RollerManager 	roller;
-LightCLV		light(Y24, Y25);
-Thread 			light_thread;
+#if USE_RFID
+	MFRC522		RfChip(Y20, Y21, I2C_FREQUENCY);
+	char		rfid_buffer[24];
+	char 		tmp_buff[4];
+#endif
+
+#if USE_REED
+	InterruptIn reed(Y23);
+	bool		reed_last;
+	bool		reed_changed;
+	bool		reed_open;
+#endif
+
+#if USE_ROLLER
+	RollerManager 	roller;
+	LightCLV		light(Y24, Y25);
+	Thread 			light_thread;
+#endif
 
 #define BYZANCE_OVER_USB 0
-
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
-
-uint32_t tmp32 = 0;
-
-
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -31,7 +44,7 @@ void to_computer(const char* format, ...);
 
 
 
-
+#if USE_ROLLER
 /**
  * Blocko output for roller changer range.
  */
@@ -66,7 +79,6 @@ DIGITAL_INPUT(roller_start_calibration, {
 });
 
 
-
 /*
  * Blocko input - get poster count
  */
@@ -81,8 +93,10 @@ ANALOG_OUTPUT(roller_poster_now);
  * Blocko input - is roller calibrated?
  */
 DIGITAL_OUTPUT(roller_is_calibrated);
+#endif
 
 
+#if USE_BACKLIGHT
 /**
  * Blocko output for individual motor driving.
  */
@@ -100,11 +114,19 @@ DIGITAL_INPUT(backlight_active, {
  * Blocko input - get light status
  */
 ANALOG_OUTPUT(backlight_status);
+#endif
 
 
+/*
+ * RFID reader output
+ */
+#if USE_RFID
+MESSAGE_OUTPUT(rfid_string, STRING);
+#endif
 
-
-
+#if USE_REED
+DIGITAL_OUTPUT(blocko_reed_open);
+#endif
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -121,30 +143,66 @@ void pre_init(){
 }
 
 
-void light_function(void){
-	static uint8_t i = 0;
-
+void periodic_worker(void){
 	while(1){
+#if USE_BACKLIGHT
 		light.state_machine();
+#endif
 
-		// Send status to blocko
-		/*if(i == 100){
-			i = 0;
-			backlight_status(light.status());
-		} else {
-			i++;
-		}*/
+#if USE_REED
+		if(reed_last != reed.read()){
+			reed_last = !reed_last;
+			reed_open = reed_last;
+			reed_changed = true;
+		}
+#endif
+
 		Thread::wait(50);
 	}
 }
+
+
 
 void init(){
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	light_thread.start(&light_function);
+
+
+// MFRC522
+#if USE_RFID
+	int rc = 0;
+
+	rc = RfChip.PCD_Init();
+	if(!rc){
+		to_computer("RFchip init done\n");
+		// Get the MFRC522 software version
+		uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+		to_computer("MFRC522 Software Version: 0x%02X", v);
+		if (v == 0x91){
+			to_computer(" = v1.0");
+		} else if (v == 0x92){
+			to_computer(" = v2.0");
+		} else {
+			to_computer(" (unknown)");
+		}
+		to_computer("\n");
+		// When 0x00 or 0xFF is returned, communication probably failed
+		if ((v == 0x00) || (v == 0xFF)) {
+			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		}
+	} else {
+		to_computer("***************************\n");
+		to_computer("   CARD READER ERROR\n");
+		to_computer("***************************\n");
+	}
+#endif
+
+#if USE_BACKLIGHT
+	light_thread.start(&periodic_worker);
 	light.lighting_active(true);
+#endif
 }
 
 
@@ -152,10 +210,12 @@ void init(){
 
 void loop(){
 	//to_computer("ip=%s\n", Byzance::get_ip_address());
-
+#if USE_BACKLIGHT
 	// Send backligth status to blocko
 	backlight_status(light.status());
+#endif
 
+#if USE_ROLLER
 	// Is calibration done?
 	if(roller.is_calibrated()){
 		// Calibration done
@@ -169,10 +229,45 @@ void loop(){
 	} else {
 		roller_is_calibrated(false);
 	}
+#endif
 
+#if USE_RFID
+	// Look for new cards
+	if (RfChip.PICC_IsNewCardPresent()){
+		to_computer("card is present\n");
+
+		// Select one of the cards
+		if (RfChip.PICC_ReadCardSerial()){
+			rfid_buffer[0] = '\0';
+
+			// Print Card UID
+			to_computer("Card UID: ");
+			for (uint8_t i = 0; i < RfChip.uid.size; i++){
+				  sprintf(tmp_buff, "%02X", RfChip.uid.uidByte[i]);
+				  strcat(rfid_buffer, tmp_buff);
+			}
+
+			rfid_string((char*)rfid_buffer);
+			to_computer("card uid = %s\n", rfid_buffer);
+			rfid_string(rfid_buffer);
+		}
+
+		// Print Card type
+		uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
+		to_computer("PICC Type: %s \n", RfChip.PICC_GetTypeName(piccType));
+	} else {
+		to_computer("card isn't present\n");
+	}
+#endif
+
+#if USE_REED
+	if(reed_changed){
+		blocko_reed_open(reed_open);
+		reed_changed = false;
+	}
+#endif
 
 	Thread::wait(3000);
-
 }
 
 void to_computer(const char* format, ...){
