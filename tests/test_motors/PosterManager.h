@@ -402,7 +402,7 @@ protected:
 		if(_calibration_phase == POSTERS_PHASE_3){
 			//stop done and all posters found (now rolling to psoter 1)
 			_mm.run_up();
-			_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),0.2);
+			_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),0.4);
 			return;
 		}
 		if(_setting_in_progress){
