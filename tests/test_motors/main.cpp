@@ -1,55 +1,132 @@
 #include "byzance.h"
-#include "EM1300.h"
-#include "EC310.h"
-#include "RMController.h"¨
-#include "MotorsManager.h"
-#include "EM1300.h"
-#include "PosterManager.h"
-//EM1300 br(X11,X09,115200);
 
+#include "RollerManager.h"
+#include "LightCLV.h"
+#include "MFRC522.h"
 
+#define USE_RFID				1
+#define USE_REED				1
+#define USE_ROLLER				1
+#define USE_BACKLIGHT			1
 
-#define RM_ONOFF Y19
-#define RM_DOWN Y18
-#define RM_UP Y17
-#define RM_MAN Y16
-#define RM_CONN Y15
-#define RM_XX Y22
+#define I2C_FREQUENCY			100000
 
-MotorsManager mm1;
-MotorsManager mm2;
-PosterManager pm;
-DigitalIn but(USR);
+#if USE_RFID
+	MFRC522		RfChip(Y20, Y21, I2C_FREQUENCY);
+	char		rfid_buffer[24];
+	char 		tmp_buff[4];
+#endif
 
-PwmOut piezo(Y26);
+#if USE_REED
+	InterruptIn reed(Y23);
+	bool		reed_last;
+	bool		reed_changed;
+	bool		reed_open;
+#endif
 
-
-RMController rm(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
-
-EM1300 *br;
-
-Timer br_timer;
-
-DigitalOut relay(X01);
+#if USE_ROLLER
+	RollerManager 	roller;
+	LightCLV		light(Y24, Y25);
+	Thread 			light_thread;
+#endif
 
 #define BYZANCE_OVER_USB 0
-
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-uint32_t tmp32 = 0;
-
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
 
-EventQueue evt;
-Timer radius_compensation;
 
+
+#if USE_ROLLER
+/**
+ * Blocko output for roller changer range.
+ */
+MESSAGE_INPUT(roller_range, INTEGER, INTEGER, {
+
+	to_computer("MQTT: Roller range: <%d, %d>\n", arg1, arg2);
+	uint8_t ret = roller.set_changer_range(arg1, arg2);
+
+	if(ret != 0){
+		to_computer("Roller range: failed %d\n", ret);
+	}
+});
+
+/*
+ * Blocko output - pster changing period (miliseconds)
+ */
+ANALOG_INPUT(roller_period, {
+	to_computer("Roller period: %dms, ret=%d\n", (int)value, roller.set_changer_period((int)value));
+});
+
+
+/**
+ * Blocko output for individual motor driving.
+ */
+DIGITAL_INPUT(roller_start_calibration, {
+	to_computer("Call start calibration.\n");
+
+	uint8_t ret = roller.start_calibration();
+	if(ret != 0){
+		to_computer("Roller start calibration: failed %d\n", ret);
+	}
+});
+
+
+/*
+ * Blocko input - get poster count
+ */
+ANALOG_OUTPUT(roller_poster_cnt);
+
+/*
+ * Blocko input - get poster count
+ */
+ANALOG_OUTPUT(roller_poster_now);
+
+/*
+ * Blocko input - is roller calibrated?
+ */
+DIGITAL_OUTPUT(roller_is_calibrated);
+#endif
+
+
+#if USE_BACKLIGHT
+/**
+ * Blocko output for individual motor driving.
+ */
+DIGITAL_INPUT(backlight_active, {
+	to_computer("Call backlight_active.\n");
+
+	if(value){
+		light.lighting_active(true);
+	}else{
+		light.lighting_active(false);
+	}
+});
+
+/*
+ * Blocko input - get light status
+ */
+ANALOG_OUTPUT(backlight_status);
+#endif
+
+
+/*
+ * RFID reader output
+ */
+#if USE_RFID
+MESSAGE_OUTPUT(rfid_string, STRING);
+#endif
+
+#if USE_REED
+DIGITAL_OUTPUT(blocko_reed_open);
+#endif
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -65,243 +142,124 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
-void calibrate_wrap(){
-	pm.calibrate();
-}
 
-bool running_direction;
-bool running;
-bool poster_changing = true;
-static uint8_t poster_no = 2;
+void periodic_worker(void){
+	while(1){
+#if USE_BACKLIGHT
+		light.state_machine();
+#endif
 
-/*
-void poster_changer(){
-	//static uint8_t poster_no = 2;
-	static bool direction = 1;
-	if(!poster_changing){
-		return;
-	}
-	if(direction){
-		int rc = pm.poster_up();
-		if(rc == -2){
-			pm.poster_down();
-			direction = 0;
+#if USE_REED
+		/*if(reed_last != reed.read()){
+			reed_last = !reed_last;
+			reed_open = reed_last;
+			reed_changed = true;
+		}*/
+		if(reed.read()){
+			reed_open = true;
 		}
-	}else{
-		int rc = pm.poster_down();
-		if(rc == -2){
-			pm.poster_up();
-			direction = 1;
-		}
-	}
-	evt.call_in(10000,poster_changer);
-}
+#endif
 
-void start_poster_change(){
-	printf("cali done!!!\n");
-	poster_changing = true;
-	poster_no = 2;
-	evt.call_in(10000,poster_changer);
-}
-*/
-void button_pushed(uint8_t but){
-	to_computer("released button %d\n",but);
-	switch(but){
-	case RMControllerONOFF:
-		printf("using mm for mm1\n");
-		pm.unlock_mm();
-		mm1.lock();
-		poster_changing = false;
-	break;
-
-	case RMControllerDOWN:
-		to_computer("running motors down\n");
-		if(!rm.get_state(RMControllerONOFF)){
-			mm1.run_down(50.0);
-		}else{
-			pm.poster_down();
-		}
-	break;
-
-	case RMControllerUP:
-		if(!rm.get_state(RMControllerONOFF)){
-			mm1.run_up(50.0);
-		}else{
-			pm.poster_up();
-		}
-		to_computer("running up\n");
-	break;
-
-	case RMControllerMAN:
-	break;
-
-	case RMControllerXX:
-	break;
-	default:
-		to_computer("unknown button\n");
-	}
-
-}
-
-void button_released(uint8_t but){
-	to_computer("released button %d\n",but);
-	switch(but){
-	case RMControllerONOFF:
-		printf("using mm for pm\n");
-		mm1.unlock();
-		pm.lock_mm();
-		poster_changing = true;
-		evt.call(calibrate_wrap);
-	break;
-
-	case RMControllerDOWN:
-	case RMControllerUP:
-		if(!rm.get_state(RMControllerONOFF)){
-			to_computer("stopping motors\n");
-			mm1.stop();//evt.call(stop_motors_event);
-		}
-
-	break;
-
-	case RMControllerMAN:
-		mm1.emergency_stop();
-	break;
-
-	case RMControllerXX:
-
-	break;
-
-	default:
-		to_computer("unknown button\n");
-	}
-
-}
-
-float top_speed;
-
-const 	float dia_average = 65.0;			//60 mm
-const 	float dia_comp_coeff = 0.0011;	//1.9 mm/s = 0.0019 mm/ms
-		float w2 = 40.0;					//bottom motor speed
-const	float w1 = 40.0;
-		float d2 = 65.0;
-		float d1 = 65.0;
-const 	float b = 0.0000274;
-
-static int poster_cnt = 0;
-
-void piezo_stop(){
-	piezo.write(0.0);
-}
-
-void new_bc(){
-	br_timer.stop();
-	int time_from_last = br_timer.read_ms();
-	to_computer("new barcode in %d ms\n",time_from_last);
-	br_timer.reset();
-	br_timer.start();
-	barcode_t* rec = br->get_next();
-	static barcode_t last;
-	if(*rec == last){
-
-	}else{
-		piezo.write(0.5);
-		evt.call_in(100,piezo_stop);
-	}
-	memcpy(&last,rec,sizeof(last));
-	to_computer("bc ptr %p len %d: ",rec,rec->len);
-	for(uint8_t i = 0; i < rec->len; i++){
-		to_computer("%c",rec->code[i]);
-	}
-	to_computer("\n");
-	if(rec != NULL && EM1300::ean8_checksum(rec)){
-		pm.barcode_received_cb(rec);
-
-
-		/*
-		if(strcmp(rec->code,bot_stop_bc) == 0){
-			if(mm1.is_running_up()){
-				d2 = 59.0;
-				mm1.stop();
-			}
-			to_computer("bot stop\n");
-		}else if(strcmp(rec->code,top_stop_bc) == 0){
-			if(mm1.is_running_down()){
-				d1 = 59.0;
-				mm1.stop();
-			}
-			to_computer("top stop\n");
-		} else{
-			if(calibration_phase == POSTERS_PHASE_1){
-				if(time_from_last > 2000 && time_from_last < 5000){
-					poster_cnt++;
-					to_computer("found new poster %d\n",poster_cnt);
-				}
-			}*/
-		br->delete_code(rec);
-	}else{
-		printf("invalid code\n");
+		Thread::wait(50);
 	}
 }
 
 
-
-void new_bc_wrap(){
-	//piezo.write(0.5);
-	pm.start_bc_timer();
-	//evt.call_in(100,piezo_stop);
-	evt.call(new_bc);
-}
-
-void mot_err_occ(bool occ){
-	if(occ){
-		printf("motor error occured\n");
-	}else{
-		printf("motor error released\n");
-	}
-}
-
-void calibration_failed(){
-	printf("calibration failed, retry\n");
-	evt.call_in(2000,calibrate_wrap);
-}
 
 void init(){
-	piezo.write(0.5);
-	piezo.period_us(336);
-	relay = 0;
-	br = new EM1300(Y10,Y09,115200);
-	br->attach_new_barcode_cb(evt.event(new_bc_wrap));
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
-	rm.attach_pushed(evt.event(button_pushed));
-	rm.attach_released(evt.event(button_released));
-	pm.attach_calibration_timeout_cb(evt.event(calibration_failed));
-	if(rm.get_state(RMControllerONOFF)){
-		pm.lock_mm();
-		//pm.attach_calibration_done_cb(evt.event(start_poster_change));
-		evt.call_in(2000,calibrate_wrap);
-		poster_changing = true;
-	}else{
-		mm1.lock();
-	}
-	//mm1.lock();
-	piezo.write(0);
-	MotorsManager::attach_error_cb(evt.event(mot_err_occ));
-	//piezo.write(0);
-	//mm1.lock();
 
+
+
+// MFRC522
+#if USE_RFID
+	int rc = 0;
+
+	rc = RfChip.PCD_Init();
+	if(!rc){
+		to_computer("RFchip init done\n");
+		// Get the MFRC522 software version
+		uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+		to_computer("MFRC522 Software Version: 0x%02X", v);
+		if (v == 0x91){
+			to_computer(" = v1.0");
+		} else if (v == 0x92){
+			to_computer(" = v2.0");
+		} else {
+			to_computer(" (unknown)");
+		}
+		to_computer("\n");
+		// When 0x00 or 0xFF is returned, communication probably failed
+		if ((v == 0x00) || (v == 0xFF)) {
+			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		}
+	} else {
+		to_computer("***************************\n");
+		to_computer("   CARD READER ERROR\n");
+		to_computer("***************************\n");
+	}
+#endif
+
+#if USE_BACKLIGHT
+	light_thread.start(&periodic_worker);
+	light.lighting_active(true);
+#endif
 }
 
 
 
 
 void loop(){
-	br_timer.start();
+	//to_computer("ip=%s\n", Byzance::get_ip_address());
+#if USE_BACKLIGHT
+	// Send backligth status to blocko
+	backlight_status(light.status());
+#endif
 
-	//evt.call_in(45000,poster_changer);
-	to_computer("run vals %f %f\n",pm._time_to_run(2,1),pm._fx(1));
-	evt.dispatch_forever();
+#if USE_ROLLER
+	// Is calibration done?
+	if(roller.is_calibrated()){
+		// Calibration done
+		roller_is_calibrated(true);
+
+		// Send poster count to blocko
+		roller_poster_cnt(roller.get_poster_count());
+
+		// Send actual poster number
+		roller_poster_now(roller.get_poster_now());
+	} else {
+		roller_is_calibrated(false);
+	}
+#endif
+
+#if USE_RFID
+	// Look for new cards
+	if (RfChip.PICC_IsNewCardPresent()){
+		// Select one of the cards
+		if (RfChip.PICC_ReadCardSerial()){
+			rfid_buffer[0] = '\0';
+
+			// Print Card UID
+			for (uint8_t i = 0; i < RfChip.uid.size; i++){
+				  sprintf(tmp_buff, "%02X", RfChip.uid.uidByte[i]);
+				  strcat(rfid_buffer, tmp_buff);
+			}
+
+			rfid_string((char*)rfid_buffer);
+			to_computer("Card UID: %s\n", rfid_buffer);
+			rfid_string(rfid_buffer);
+		}
+	}
+#endif
+
+#if USE_REED
+	blocko_reed_open(reed_open);
+	reed_open = false;
+#endif
+
+	Thread::wait(3000);
 }
 
 void to_computer(const char* format, ...){

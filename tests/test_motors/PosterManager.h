@@ -15,7 +15,7 @@
 #define POSTER_CALI_TIMEOUT 3.0
 enum{
 	POSTERS_NOT_REQ = 0,
-	POSTERS_REQ,			//i dont know anything
+	POSTERS_REQ,				//i dont know anything
 	POSTERS_PHASE_1,			//finding top stop
 	POSTERS_PHASE_2,			//finding bot stop
 	POSTERS_PHASE_3,			//rolling to last poster
@@ -56,7 +56,7 @@ public:
 	 *
 	 * @param func function to be called
 	 */
-	void attach_calibration_done_cb(Callback<void(void)> func){
+	void attach_calibration_done_cb(Callback<void(int8_t)> func){
 		_cali_done_cb = callback(func);
 	}
 
@@ -256,6 +256,23 @@ public:
 		return set_poster(_actual_poster-1);
 	}
 
+	int get_poster_count(){
+		return _poster_cnt;
+	}
+	int get_poster_actual(){
+		printf("get_poster_actual called\n");
+		if(_calibration_phase != POSTERS_CALIBRATION_DONE){
+			printf("calibration not done\n");
+			return -1;
+		}
+
+		if (_setting_in_progress){
+			return -2;
+		}
+		return _actual_poster;
+	}
+
+
 	/**
 	 * Lock motors manager to be used by poster manager.
 	 *
@@ -284,11 +301,19 @@ public:
 		if(!_mm.is_controlled()){	//motors are owned by somebody else
 			return -1;
 		}
-		printf("calibrating\n");
+		printf("Calibrating.\n\n");
 		_poster_cnt = 0;
 		_mm.run_up(50.0);	//try to find bot stop
 		_calibration_phase = POSTERS_PHASE_1;
 		return 0;
+	}
+	bool is_calibrated(void){
+		if(_calibration_phase == POSTERS_CALIBRATION_DONE){
+			return true;
+		} else {
+			return false;
+		}
+
 	}
 
 	//diagonal function for direction up
@@ -377,7 +402,7 @@ protected:
 		if(_calibration_phase == POSTERS_PHASE_3){
 			//stop done and all posters found (now rolling to psoter 1)
 			_mm.run_up();
-			_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),0.2);
+			_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),0.4);
 			return;
 		}
 		if(_setting_in_progress){
@@ -393,7 +418,7 @@ protected:
 	void _stopped_after_cali(){
 		_calibration_phase = POSTERS_CALIBRATION_DONE;
 		if(_cali_done_cb){
-			_cali_done_cb.call();
+			_cali_done_cb.call(_poster_cnt);
 		}
 	}
 
@@ -412,18 +437,12 @@ protected:
 		}
 	}
 
-	Callback<void(void)> _cali_done_cb;
+	Callback<void(int8_t)> _cali_done_cb;
 	Callback<void(void)> _cali_timeout_cb;
 
 	barcode_t _poster_bc[10];
 
-
-
 	Timeout _calibration_timeout;
-
-
-
-
 };
 
 
