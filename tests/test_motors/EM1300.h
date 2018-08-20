@@ -112,12 +112,13 @@ protected:
 	void _timeout_cb(){
 		//_serial->detach();
 		_receiving = false;
+		if(_row != NULL){
+			_buffer.put(_row);
 
-		_buffer.put(_row);
-
-		//call callback to upper layer
-		if(_new_bc_cb){
-			_new_bc_cb.call();
+			//call callback to upper layer
+			if(_new_bc_cb){
+				_new_bc_cb.call();
+			}
 		}
 
 		//_serial->attach(callback(this,&EM1300::_char_recieved));
