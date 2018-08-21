@@ -338,7 +338,7 @@ class Atsense{
 	public:
 		Atsense(void);
 
-		void init(void);
+		void init(float* offsets, uint8_t phases);
 
 		void attach_results(void (*function)(float * power, uint8_t len));
 
@@ -373,7 +373,9 @@ class Atsense{
 
 		event_callback_t _spi_done_callback;
 
-		static consumption_t tot_power;
+		static consumption_t _tot_power;
+
+		Callback<void(float * power, uint8_t len)>	_callback_results;
 
 };
 

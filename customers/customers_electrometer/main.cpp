@@ -16,7 +16,9 @@ uint32_t		pom = 0;
 osThreadId 		mainThreadID;
 DigitalOut		relay_1(Y03), relay_2(Y04), relay_3(Y05);
 
+float integrated_values[3];
 
+void save_data();
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
 void to_computer(const char* format, ...);
@@ -25,7 +27,6 @@ void to_computer(const char* format, ...);
 ANALOG_OUTPUT(blocko_phase_1);		// Actual power on phase 1 [W] (accumulated in 1 second)
 ANALOG_OUTPUT(blocko_phase_2);		// Actual power on phase 2 [W] (accumulated in 1 second)
 ANALOG_OUTPUT(blocko_phase_3);		// Actual power on phase 3 [W] (accumulated in 1 second)
-
 
 /**
  * Switch 230VAC rele On/OFF.
@@ -50,6 +51,7 @@ DIGITAL_INPUT(blocko_relay_2, {
 		relay_2.write(1);
 	}
 });
+
 DIGITAL_INPUT(blocko_relay_3, {
 	if(value == 0){
 		to_computer("Relay 3 = %d\n", (int) 0);
@@ -59,9 +61,6 @@ DIGITAL_INPUT(blocko_relay_3, {
 		relay_3.write(1);
 	}
 });
-
-
-
 
 
 // speciální funkce, do které program skočí dřív než do initu
@@ -78,11 +77,16 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
+Timer t;
+
+//EventQueue _queue;
 
 /**
  * Pick up result from electricity meter class.
  */
 void get_results(float * power, uint8_t len){
+
+	/*
 	switch (len){
 		case 1:
 			blocko_phase_1(power[0]);
@@ -102,6 +106,7 @@ void get_results(float * power, uint8_t len){
 		default:
 			to_computer("Invalid phases count.\n");
 	}
+	*/
 }
 
 void init(){
@@ -111,13 +116,51 @@ void init(){
 
 	mainThreadID = osThreadGetId();
 
+	/*
+	 * Load initial values from the previous run
+	 */
+
+	to_computer("sizeof = %d\n", 3*sizeof(float));
+
+	Flash::read(0, integrated_values, 3*sizeof(float));
+
+	// for the first time, the whole flash is set to 0xFF
+	// we need to chane it to 0x00
+	bool changed = false;
+	for(uint8_t i = 0; i<3; i++){
+		// https://stackoverflow.com/questions/570669/checking-if-a-double-or-float-is-nan-in-c
+		// check if float is NaN (0xFFFFFFFF)
+		if(integrated_values[i] != integrated_values[i]){
+			integrated_values[i] = 0.0;
+			changed = true;
+		}
+	}
+
+	if(changed){
+		Flash::write(0, integrated_values, 3*sizeof(float));
+	}
+
 	sens = new Atsense();
-	sens->init();
+	sens->init(integrated_values, 3);
 	sens->attach_results(&get_results);
+
+	// save data every minute
+	//_queue.call_every(10000, save_data);
+
+	t.start();
 
 }
 
 void loop(){
+
+	//_queue.dispatch();
+	/*
+	if(t.read_ms()>10000){
+		t.reset();
+		save_data();
+	}
+	*/
+
 	to_computer("ip=%s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);
 	to_computer("uptime=%d\n", tmp32);
@@ -128,6 +171,14 @@ void loop(){
 		relay_1.write(0); relay_2.write(0); relay_3.write(0);
 	}*/
 	Thread::wait(1000);
+}
+
+void save_data(){
+	to_computer("Saving data...\n");
+
+	float fake[3];
+
+	Flash::write(0, fake, 3*sizeof(float));
 }
 
 void to_computer(const char* format, ...){
