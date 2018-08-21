@@ -18,19 +18,26 @@ public:
 		_max_voltage = abs(supply_vlotage);
 		_val = 0;
 		_val_n1 = 0;
+		_s_counter = 1;
+		_s_start_val = 0.0;
+	    _s_tgt_val = 0.0;
 	}
 
 	void write(float voltage){
 		_tick.detach();
+		float desired_val;
 		if(voltage > _max_voltage){
-			_val = 1.0;//PwmOut::write(1.0);
-			return;
+			desired_val = 1.0;//PwmOut::write(1.0);
+			//return;
 		}else if(voltage <= 0.0){
-			_val = 0.0;//PwmOut::write(0);
-			return;
+			desired_val = 0.0;//PwmOut::write(0);
+			//return;
 		}else{
-			_val = voltage/_max_voltage;//PwmOut::write(voltage/_max_voltage);
+			desired_val = voltage/_max_voltage;//PwmOut::write(voltage/_max_voltage);
 		}
+	    _s_counter = 1;
+	    _s_start_val = _val_n1;
+	    _s_tgt_val = desired_val;
 		_tick.attach( callback(this, &PwmDAC::_ticker_call), PWMDAC_PERIOD );
 
 	}
@@ -43,11 +50,18 @@ public:
 protected:
 
 	void _ticker_call(){
+		_val_n1 = _s_start_val + (_s_tgt_val - _s_start_val)/(1.0 + pow(4500.0,(4.0 + 13.0 - _s_counter)/26.0) );
+		_s_counter++;
+		if(_s_counter > 36){
+			_s_counter = 1;
+			_tick.detach();
+		}
+		/*
 		_val_n1 = PWMDAC_RATIO*_val + (1-PWMDAC_RATIO)*_val_n1;
 		if( abs(_val_n1 - _val) < 0.05*_val ){ 	//if difference is lower than 5%
 			_val_n1 = _val;						//write value exactly and detach
 			_tick.detach();
-		}
+		}*/
 		PwmOut::write(_val_n1);
 	}
 
@@ -55,6 +69,10 @@ protected:
 	float _val;
 	float _val_n1;
 	float _max_voltage;
+
+	int _s_counter = 1;
+	float _s_tgt_val = 0.0;
+	float _s_start_val = 0.0;
 };
 
 
