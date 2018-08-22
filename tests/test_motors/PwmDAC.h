@@ -9,7 +9,9 @@
 #define PWMDAC_H_
 
 #define PWMDAC_RATIO 	0.05
-#define PWMDAC_PERIOD 	0.005
+#define PWMDAC_PERIOD 	0.015
+
+
 
 class PwmDAC: public PwmOut{
 public:
@@ -54,6 +56,7 @@ protected:
 		_s_counter++;
 		if(_s_counter > 36){
 			_s_counter = 1;
+			_val_n1 = _s_tgt_val;
 			_tick.detach();
 		}
 		/*

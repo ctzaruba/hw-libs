@@ -88,7 +88,7 @@ public:
 				printf("running phase 3\n");
 
 				//stop with large overlap to cancel gravity and attach on stop done
-				_mm.stop(2.5, callback(this,&PosterManager::_stop_done) );
+				_mm.stop(0.05, callback(this,&PosterManager::_stop_done) );
 
 				//print barcodes
 				for(uint8_t i = 1; i <= _poster_cnt; i++){
@@ -374,17 +374,19 @@ protected:
 			_setting_in_progress = false;
 
 			//calibration will be done after both motors stop
-			_mm.stop(0.2,callback(this,&PosterManager::_stopped_after_cali));
+			_mm.stop(0.075,callback(this,&PosterManager::_stopped_after_cali));
 			return;
 		}
 		_last_bc_timer.stop();
 		printf("stopping after %d ms on %d\n",_last_bc_timer.read_ms(),_actual_poster);
 		if(_mm.is_running_down()){		//calibration done
 			//motors running down stop with larger overlap
-			_mm.stop(0.2,callback(this,&PosterManager::_stop_done));
+			_mm.stop(0.075,callback(this,&PosterManager::_stop_done));
+			//_stop_done();
 		}else{
 			//motors running down stop with normal overlap
-			_mm.stop(0.1,callback(this,&PosterManager::_stop_done));
+			_mm.stop(0.075,callback(this,&PosterManager::_stop_done));
+			//_stop_done();
 		}
 	};
 

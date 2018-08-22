@@ -98,17 +98,19 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 
 	//switch off motors
 	if(_running_direction){	//running up
-		_motor_bot->power_on();	//break bottom motor
-		if(overlap != 0.0)	//break top motor with delay
-			_stop_timeout.attach(callback(this,&MotorsManager::_motor_top_stop_wrap), overlap );
-		else
+		_motor_top->stop();	//break bottom motor
+		if(overlap > 0.001)	//break top motor with delay
+			_stop_timeout.attach(callback(this,&MotorsManager::_motor_bot_power_on_wrap), overlap );
+		else{
 			_motor_top->stop();
+		}
 	}else{	//running down
-		_motor_top->power_on();	//break top motor
-		if(overlap != 0.0)	//break bottom motor with delay
-			_stop_timeout.attach(callback(this,&MotorsManager::_motor_bot_stop_wrap), overlap );
-		else
+		_motor_bot->stop();	//break top motor
+		if(overlap > 0.001)	//break bottom motor with delay
+			_stop_timeout.attach(callback(this,&MotorsManager::_motor_top_power_on_wrap), overlap );
+		else{
 			_motor_bot->stop();
+		}
 	}
 }
 
@@ -228,6 +230,38 @@ void MotorsManager::_motor_bot_stop_wrap(){
 		_stop_done_cb = NULL;
 	}
 	_motor_bot->stop();
+};
+
+/**
+ * Wrapper for delayed power on.
+ */
+void MotorsManager::_motor_bot_power_on_wrap(){
+	//switch to stopped mode
+	_running = MM_MotorsStopped;
+
+	//call stop done cb when set
+	if(_stop_done_cb){
+		_stop_done_cb.call();
+		//unset stop done cb
+		_stop_done_cb = NULL;
+	}
+	_motor_bot->power_on();
+};
+
+/**
+ * Wrapper for delayed power on.
+ */
+void MotorsManager::_motor_top_power_on_wrap(){
+	//switch to stopped mode
+	_running = MM_MotorsStopped;
+
+	//call stop done cb when set
+	if(_stop_done_cb){
+		_stop_done_cb.call();
+		//unset stop done cb
+		_stop_done_cb = NULL;
+	}
+	_motor_top->power_on();
 };
 
 /**

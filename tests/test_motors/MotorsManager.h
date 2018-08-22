@@ -80,6 +80,8 @@ protected:
 	void _gravity_cancel();
 	void _motor_bot_stop_wrap();
 	void _motor_top_stop_wrap();
+	void _motor_bot_power_on_wrap();
+	void _motor_top_power_on_wrap();
 	static void _motor_error_cb(bool occ_nrel);
 
 	static Callback<void(bool)> _err_cb;
