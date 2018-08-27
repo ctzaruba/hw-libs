@@ -86,6 +86,28 @@ public:
 				_calibration_phase = POSTERS_PHASE_3;	//switch to phase 3
 				_calibration_timeout.detach();
 				printf("running phase 3\n");
+				float speed2[POSTER_MAX_CNT];
+				speed2[_poster_cnt-1] = _speed[1];
+				speed2[_poster_cnt-1] = _speed[1];
+
+			    for(uint8_t i = _poster_cnt - 1; i>0; i--){
+					printf("\tspeed[%d] = %f speed2 = %f ",i,_speed[i],speed2[i]);
+					if(i < _poster_cnt - 1){
+						float diff = _speed[i+1] - _speed[i];
+						speed2[i] = speed2[i+1] + diff;
+						printf("\t\t rozdil je %f speed2 = %f\n",diff,speed2[i]);
+					}else{
+						printf("\n");
+					}
+				}
+				//float _dtu[POSTER_MAX_CNT];
+				//float _dtd[POSTER_MAX_CNT];
+				for(uint8_t i = 1; i<_poster_cnt; i++){
+				    _dtu[i-1] = 0.58/_speed[i] + 0.05;
+				    _dtd[i] = 0.78/speed2[i] + 0.13;
+				    printf("\t\ti = %d, dt1 = %f dt2 = %f\n",i,_dtu[i-1],_dtd[i]);
+				}
+				_dtd[0] = _dtd[1];
 
 				//stop with large overlap to cancel gravity and attach on stop done
 				_mm.stop(0.05, callback(this,&PosterManager::_stop_done) );
@@ -137,10 +159,15 @@ public:
 						printf("too short, probably the same poster\n");
 					}else if(lp > 4000){
 						printf("too long, prob skipped poster\n");
-					}else{	//barcode received in expected tim
+					}else if(_poster_cnt < POSTER_MAX_CNT){	//barcode received in expected time
+
 						_poster_bc[_poster_cnt] = *rec; //add poster barcode to buffer
-						_poster_cnt++;
+
 						printf("found poster no  %d after %d\n",_poster_cnt,lp);
+						_speed[_poster_cnt]= 1700.0/lp;	// m/s
+						_poster_cnt++;
+					}else{
+						printf("poster_cnt exceeded (too many posters)\n");
 					}
 				}
 			}
@@ -153,7 +180,7 @@ public:
 				//calibration is done and barcode received
 				if(_mm.is_running_up()){	//motors are running up
 					//todo: odhadnout pole a poresit indexy (aktualni poster 2...4??
-					const float dt[] = {1.1,1.05, 1.0, 0.95, 0.9, 0.85};
+					//const float _dtu[] = {1.070882, 0.934589, 0.884352, 0.801589, 0.772765, 0.000000};
 					if(_actual_poster > 1){
 						//desired poster should be 2 or greater (barcode on first poster can be read only during calibration)
 						//get desired barcode
@@ -167,10 +194,10 @@ public:
 						printf("found %s ",temp);
 
 						if(*p == *rec){	//found desired barcode
-							printf("attaching %f for poster %d up\n",dt[_actual_poster-2],_actual_poster);
+							printf("attaching %f for poster %d up\n",_dtu[_actual_poster-2],_actual_poster);
 
 							//change stop timeout
-							_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), dt[_actual_poster-2]);
+							_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtu[_actual_poster-2]);
 						}else{
 							printf("\n");
 						}
@@ -179,7 +206,7 @@ public:
 					}
 
 				}else if(_mm.is_running_down()){	//motors are running down
-					const float dt[] = {1.15,1.25,1.30, 1.35, 1.45, 1.55, 1.0};
+					//const float _dtd[] = {1.114147,1.114147,1.259408,1.332579,1.490758,1.561323,0.000000};
 					barcode_t *p = _get_poster_bc(_actual_poster );
 					char temp[64];
 					EM1300::print_bc(temp,p);
@@ -187,9 +214,9 @@ public:
 					EM1300::print_bc(temp,rec);
 					printf("found %s ",temp);
 					if(*p == *rec){
-						printf("attaching %f for poster %d down\n",dt[_actual_poster-1],_actual_poster);
+						printf("attaching %f for poster %d down\n",_dtd[_actual_poster-1],_actual_poster);
 						//change stop timeout
-						_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), dt[_actual_poster-1]);
+						_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtd[_actual_poster-1]);
 					}else{
 						printf("\n");
 					}
@@ -404,7 +431,7 @@ protected:
 		if(_calibration_phase == POSTERS_PHASE_3){
 			//stop done and all posters found (now rolling to psoter 1)
 			_mm.run_up();
-			_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),0.4);
+			_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),1.0);
 			return;
 		}
 		if(_setting_in_progress){
@@ -445,6 +472,9 @@ protected:
 	barcode_t _poster_bc[10];
 
 	Timeout _calibration_timeout;
+	float _speed[POSTER_MAX_CNT];
+	float _dtd[POSTER_MAX_CNT];
+	float _dtu[POSTER_MAX_CNT];
 };
 
 
