@@ -74,9 +74,10 @@ public:
 
 		// Poster manager
 		pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
+		pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
 		if(rm->get_state(RMControllerONOFF)){
 			pm.lock_mm();
-			pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
+
 			evt.call_in(2000, this, &RollerManager::calibrate_wrap);
 			poster_changing = true;
 		}else{
