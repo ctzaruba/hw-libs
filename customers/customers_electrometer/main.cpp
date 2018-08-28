@@ -154,12 +154,11 @@ void init(){
 void loop(){
 
 	//_queue.dispatch();
-	/*
+
 	if(t.read_ms()>10000){
 		t.reset();
 		save_data();
 	}
-	*/
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);

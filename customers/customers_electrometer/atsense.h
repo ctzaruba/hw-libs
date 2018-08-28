@@ -3,8 +3,20 @@
 
 #include "mbed.h"
 
+/*
+ * COMMON SETTINGS
+ */
+#define MEASURE_SAMPLES 0
+
+#define NEGATE_CURRENT 1
+
+#define PHASE_SHIFT_PERIOD_OFFSET	0
+
 #define ATSENSE_WRITE				((uint8_t) 0b00000000)
 #define ATSENSE_READ				((uint8_t) 0b10000000)
+
+// MSB mode == 16bit
+#define ATSENSE_MSB_MODE			0
 
 #define SINGLE_PHASE				0
 #if SINGLE_PHASE
@@ -17,6 +29,10 @@
 	#define ATSENSE_BUFF_SIZE		(ATSENSE_PHASES * 2)
 #endif
 
+/*
+ * ATSENSE REGISTERS
+ */
+#if !ATSENSE_MSB_MODE
 #define ATSENSE_ADCI0_TAG			((uint8_t) 0x00)
 #define ATSENSE_ADCI0_23_16			((uint8_t) 0x01)
 #define ATSENSE_ADCI0_15_8			((uint8_t) 0x02)
@@ -51,6 +67,25 @@
 #define ATSENSE_ADCV3_23_16			((uint8_t) 0x19)
 #define ATSENSE_ADCV3_15_8			((uint8_t) 0x1A)
 #define ATSENSE_ADCV3_7_0			((uint8_t) 0x1B)
+
+#else
+
+#define ATSENSE_ADCI0_23_16			((uint8_t) 0x00)
+#define ATSENSE_ADCI0_15_8			((uint8_t) 0x01)
+#define ATSENSE_ADCI1_23_16			((uint8_t) 0x02)
+#define ATSENSE_ADCI1_15_8			((uint8_t) 0x03)
+#define ATSENSE_ADCV1_23_16			((uint8_t) 0x04)
+#define ATSENSE_ADCV1_15_8			((uint8_t) 0x05)
+#define ATSENSE_ADCI2_23_16			((uint8_t) 0x06)
+#define ATSENSE_ADCI2_15_8			((uint8_t) 0x07)
+#define ATSENSE_ADCV2_23_16			((uint8_t) 0x08)
+#define ATSENSE_ADCV2_15_8			((uint8_t) 0x09)
+#define ATSENSE_ADCI3_23_16			((uint8_t) 0x0A)
+#define ATSENSE_ADCI3_15_8			((uint8_t) 0x0B)
+#define ATSENSE_ADCV3_23_16			((uint8_t) 0x0C)
+#define ATSENSE_ADCV3_15_8			((uint8_t) 0x0D)
+
+#endif
 
 /***************************************************
  * ADCI0 Controls Register
@@ -331,8 +366,23 @@ typedef struct {
 	float phase[ATSENSE_PHASES];
 } consumption_t;
 
+typedef struct {
+	float			sec_power[3];			// power integrated over 1 second
+	sample_t		rms;					// realtime consumption
+	raw_sample_t	zero_cross_cnt;			// how many times value has crossed zero
+	int				zero_cross_periods[3];	// how many periods takes phase shift between voltage and current
+} results_t;
+
+typedef enum : unsigned char {
+	SIGNAL_TYPE_NOISE,
+	SIGNAL_TYPE_AC,
+	SIGNAL_TYPE_DC
+} signal_type_t;
+
 #define VOLTAGE_DIVISOR		17720
 #define CURRENT_DIVISOR		620000
+
+#define SAMPLE_FREQUENCY	15904
 
 class Atsense{
 	public:
@@ -360,6 +410,8 @@ class Atsense{
 
 		int add_sample(int* data);
 
+		int process_sample(int* data);
+
 		// offsets measured with short circuit on voltage and current pins with averaging over 512 values @ temp e.g 35°C
 		const int _offsets[6] = {-11830, -40257, -12945, -36002, -15783, -41049};
 
@@ -367,7 +419,7 @@ class Atsense{
 
 		int *_buff32;
 
-		Mail<raw_sample_t, 1024> _mail_box;
+		Mail<results_t, 8> _mail_box;
 
 		int chyba = 0;
 
@@ -376,6 +428,23 @@ class Atsense{
 		static consumption_t _tot_power;
 
 		Callback<void(float * power, uint8_t len)>	_callback_results;
+
+		uint32_t counter = 0;
+
+		static sample_t		rms;
+
+		static consumption_t	sec_power;
+
+		static raw_sample_t		filtered;
+		static raw_sample_t		previous;
+
+#if MEASURE_SAMPLES
+		static int _samples[2][2048];
+
+		volatile bool		measuring_started;
+		volatile bool		measuring_finished;
+		volatile uint32_t	measuring_index;
+#endif
 
 };
 
