@@ -6,7 +6,6 @@
 /*
  * COMMON SETTINGS
  */
-#define MEASURE_SAMPLES 0
 
 #define NEGATE_CURRENT 1
 
@@ -367,8 +366,8 @@ typedef struct {
 } consumption_t;
 
 typedef struct {
-	float			sec_power[3];			// power integrated over 1 second
 	sample_t		rms;					// realtime consumption
+	float			sec_power[3];			// power integrated over 1 second
 	raw_sample_t	zero_cross_cnt;			// how many times value has crossed zero
 	int				zero_cross_periods[3];	// how many periods takes phase shift between voltage and current
 } results_t;
@@ -410,7 +409,7 @@ class Atsense{
 
 		int add_sample(int* data);
 
-		int process_sample(int* data);
+		int process_sample(raw_sample_t *results);
 
 		// offsets measured with short circuit on voltage and current pins with averaging over 512 values @ temp e.g 35°C
 		const int _offsets[6] = {-11830, -40257, -12945, -36002, -15783, -41049};
@@ -431,20 +430,8 @@ class Atsense{
 
 		uint32_t counter = 0;
 
-		static sample_t		rms;
-
-		static consumption_t	sec_power;
-
 		static raw_sample_t		filtered;
 		static raw_sample_t		previous;
-
-#if MEASURE_SAMPLES
-		static int _samples[2][2048];
-
-		volatile bool		measuring_started;
-		volatile bool		measuring_finished;
-		volatile uint32_t	measuring_index;
-#endif
 
 };
 

@@ -19,16 +19,8 @@ const double pi = 3.14159265358979323846;
 
 DigitalOut * 	test1;
 
-sample_t		Atsense::rms;
-
-consumption_t	Atsense::sec_power;
-
 raw_sample_t Atsense::filtered;
 raw_sample_t Atsense::previous;
-
-#if MEASURE_SAMPLES
-int Atsense::_samples[2][2048];
-#endif
 
 Atsense::Atsense(void){
 
@@ -92,12 +84,6 @@ Atsense::Atsense(void){
 	// 4.071429MHz/(64*4) = 15 904 Hz
 
 	_transaction_busy = 0;
-
-#if MEASURE_SAMPLES
-	measuring_started = 0;
-	measuring_finished = 0;
-	measuring_index = 0;
-#endif
 
 }
 
@@ -349,101 +335,6 @@ void Atsense::thread_function(void){
 	Thread::wait(10);
 #endif
 
-#if MEASURE_SAMPLES
-	if(t.read_ms()>10000){
-
-		measuring_started = 1;
-		t.reset();
-	}
-
-	if(measuring_finished){
-		for(uint32_t k = 0; k<2048; k++){
-			__DEBUG("u=%d, i=%d\n", _samples[0][k], _samples[1][k]);
-		}
-	}
-#endif
-
-#define SHOW_STATS 0
-#if SHOW_STATS
-        if(t.read_ms()>1000){
-
-    		t.reset();
-
-        	__DEBUG("counter=%d\n", counter);
-
-        	for(uint32_t i = 0; i<ATSENSE_PHASES; i++){
-
-        		// divide by number of samples and sqrt
-        		rms.phase[i].voltage = sqrt(rms.phase[i].voltage/counter);
-        		rms.phase[i].current = sqrt(rms.phase[i].current/counter);
-
-        		// recals power per second
-        		sec_power.phase[i] /= (float)counter;
-
-        		_tot_power.phase[i] += sec_power.phase[i]/3600.0;
-
-        		/*
-         		__DEBUG("pha[%d]: u=%.4f, i=%.5f\n", i, rms.phase[i].voltage, rms.phase[i].current);
-        		__DEBUG("pwr[%d]: %f\n", i, sec_power.phase[i]);
-        		__DEBUG("tot[%d]: %f\n", i, _tot_power.phase[i]);
-        		*/
-
-        	}
-
-        	if(_callback_results){
-        		_callback_results.call(_tot_power.phase, ATSENSE_PHASES);
-        	}
-
-        	// clear all values
-    		memset(&rms,		0x00, ATSENSE_READ_LEN);
-    		memset(&sec_power,	0x00, ATSENSE_PHASES*4);
-    		//memset(&zero_cross_cnt,	0x00, ATSENSE_PHASES*4);
-        	counter = 0;
-        }
-
-        /*
-    	for(uint8_t j = 0; j<ATSENSE_PHASES; j++){
-
-    		// both values has reached 50 zero crossings (approx each second)
-			if((zero_cross_cnt.phase[j].voltage>=50)&&(zero_cross_cnt.phase[j].current>=50)){
-
-				if(_measuring){
-					goto startpoint;
-				}
-
-				//__DEBUG("cnt[%d]: j=%d, v=%d\n", j, zero_cross_cnt.phase[j].current, zero_cross_cnt.phase[j].voltage);
-
-				// values are not the same
-				if(abs(zero_cross_cnt.phase[j].voltage-zero_cross_cnt.phase[j].current)>0){
-					//__DEBUG("pha[%d]: not AC\n", j);
-				} else {
-
-					shift_val[j]/=zero_cross_cnt.phase[j].current;
-
-					_degrees = (float)shift_val[j]/20000.0;
-					_degrees *= 360.0;
-
-					_radians = (_degrees * pi ) / 180.0;
-
-					_cosphi = cos(_radians);
-
-					__DEBUG("pha[%d]: deg=%.1f, rad=%.1f, cosphi=%.3f\n", j, _degrees, _radians, _cosphi);
-
-					__DEBUG("pha[%d]: AC, tim=%d\n", j, shift_val[j]);
-
-				}
-
-				shift_val[j] = 0;
-
-				zero_cross_cnt.phase[j].current = 0;
-				zero_cross_cnt.phase[j].voltage = 0;
-			}
-    	}
-    	*/
-
-
-#endif
-
 	}
 
 }
@@ -497,7 +388,7 @@ void Atsense::read_chip(){
 	}
 	*/
 
-	process_sample(_buff32);
+	process_sample((raw_sample_t*)_buff32);
 
 #endif
 }
@@ -609,23 +500,24 @@ int Atsense::add_sample(int* data){
 	return 0;
 }
 
-int Atsense::process_sample(int* data){
+int Atsense::process_sample(raw_sample_t *sample){
 
 	static int 				shift_tim[3];
+
+	static sample_t			rms;
+	static float			sec_power[3];
 	static raw_sample_t		zero_cross_cnt;
 	static int 				zero_cross_periods[3];
+
+	//static results_t result;
 
 	float tmp1_f = 0;
 	float tmp2_f = 0;
 
-	raw_sample_t *results;
-
-	results = (raw_sample_t *)data;
-
 	for(uint32_t i = 0; i<ATSENSE_PHASES; i++){
 
 #if NEGATE_CURRENT
-		results->phase[i].current*=-1;
+		sample->phase[i].current*=-1;
 #endif
 
 #define FILTERING_STRENGTH 5
@@ -634,12 +526,12 @@ int Atsense::process_sample(int* data){
 #if FILTERING
 		// (1/n)*new value + ((n-1)/n)*previous value
 		// n == 2^FILTERING_STRENGTH
-		filtered.phase[i].current = (results->phase[i].current + ((filtered.phase[i].current<<FILTERING_STRENGTH) - filtered.phase[i].current))>>FILTERING_STRENGTH;
-		filtered.phase[i].voltage = (results->phase[i].voltage + ((filtered.phase[i].voltage<<FILTERING_STRENGTH) - filtered.phase[i].voltage))>>FILTERING_STRENGTH;
+		filtered.phase[i].current = (sample->phase[i].current + ((filtered.phase[i].current<<FILTERING_STRENGTH) - filtered.phase[i].current))>>FILTERING_STRENGTH;
+		filtered.phase[i].voltage = (sample->phase[i].voltage + ((filtered.phase[i].voltage<<FILTERING_STRENGTH) - filtered.phase[i].voltage))>>FILTERING_STRENGTH;
 #else
 
-		filtered.phase[i].current = results->phase[i].current;
-		filtered.phase[i].voltage = results->phase[i].voltage;
+		filtered.phase[i].current = sample->phase[i].current;
+		filtered.phase[i].voltage = sample->phase[i].voltage;
 #endif
 
 		// new value of current is rising and just crossed zero
@@ -658,8 +550,8 @@ int Atsense::process_sample(int* data){
 		previous.phase[i].voltage = filtered.phase[i].voltage;
 
 		// recalc from ACD output to voltage or current
-		tmp1_f = (float)abs(results->phase[i].current)/(float)CURRENT_DIVISOR;
-		tmp2_f = (float)abs(results->phase[i].voltage)/(float)VOLTAGE_DIVISOR;
+		tmp1_f = (float)abs(sample->phase[i].current)/(float)CURRENT_DIVISOR;
+		tmp2_f = (float)abs(sample->phase[i].voltage)/(float)VOLTAGE_DIVISOR;
 
 		// square root value
 		//
@@ -670,25 +562,11 @@ int Atsense::process_sample(int* data){
 		rms.phase[i].voltage += tmp2_f*tmp2_f;
 
 		// TODO: add some hysteresis (ignore very low values)
-		sec_power.phase[i] += tmp1_f * tmp2_f;
+		sec_power[i] += tmp1_f * tmp2_f;
 
 		shift_tim[i]++;
 
 	}
-
-#if MEASURE_SAMPLES
-	if(measuring_started){
-		_samples[0][measuring_index] = results->phase[2].current;
-		_samples[1][measuring_index] = results->phase[2].voltage;
-
-		measuring_index++;
-
-		if(measuring_index==2048){
-			measuring_finished	= 1;
-			measuring_started	= 0;
-		}
-	}
-#endif
 
 	counter++;
 
@@ -712,6 +590,8 @@ int Atsense::process_sample(int* data){
     	memcpy(&ptr->zero_cross_cnt, 		&zero_cross_cnt,		sizeof(zero_cross_cnt));
     	memcpy(&ptr->zero_cross_periods, 	&zero_cross_periods,	sizeof(zero_cross_periods));
 
+    	//memcpy(&ptr, &result, sizeof(result));
+
     	_mail_box.put(ptr);
 
     	// clear all values
@@ -719,6 +599,8 @@ int Atsense::process_sample(int* data){
 		memset(&sec_power,			0x00, sizeof(sec_power));
 		memset(&zero_cross_cnt,		0x00, sizeof(zero_cross_cnt));
 		memset(&zero_cross_periods,	0x00, sizeof(zero_cross_periods));
+
+    	//memset(&result, 0x00, sizeof(result));
 
 		counter = 0;
 
