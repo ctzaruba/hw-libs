@@ -19,8 +19,10 @@ const double pi = 3.14159265358979323846;
 
 DigitalOut * 	test1;
 
+/*
 raw_sample_t Atsense::filtered;
 raw_sample_t Atsense::previous;
+*/
 
 Atsense::Atsense(void){
 
@@ -502,14 +504,14 @@ int Atsense::add_sample(int* data){
 
 int Atsense::process_sample(raw_sample_t *sample){
 
+	static raw_sample_t		filtered;
+	static raw_sample_t		previous;
+
 	static int 				shift_tim[3];
 
-	static sample_t			rms;
-	static float			sec_power[3];
-	static raw_sample_t		zero_cross_cnt;
-	static int 				zero_cross_periods[3];
+	static uint32_t counter = 0;
 
-	//static results_t result;
+	static results_t result;
 
 	float tmp1_f = 0;
 	float tmp2_f = 0;
@@ -536,14 +538,14 @@ int Atsense::process_sample(raw_sample_t *sample){
 
 		// new value of current is rising and just crossed zero
 		if(((filtered.phase[i].current)>=0)&&((previous.phase[i].current)<0)){
-			zero_cross_cnt.phase[i].current++;
+			result.zero_cross_cnt.phase[i].current++;
 			shift_tim[i] = 0;
 		}
 
 		// new value of voltage is rising and just crossed zero
 		if(((filtered.phase[i].voltage)>=0)&&((previous.phase[i].voltage)<0)){
-			zero_cross_cnt.phase[i].voltage++;
-			zero_cross_periods[i] += shift_tim[i];
+			result.zero_cross_cnt.phase[i].voltage++;
+			result.zero_cross_periods[i] += shift_tim[i];
 		}
 
 		previous.phase[i].current = filtered.phase[i].current;
@@ -558,11 +560,11 @@ int Atsense::process_sample(raw_sample_t *sample){
 		// pow(tmp1, 2) takes 9 microseconds for 3 iterations
 		// tmp1*tmp1 takes 1 microsecond for 3 iterations
 		// -> use this simple calculation instead
-		rms.phase[i].current += tmp1_f*tmp1_f;
-		rms.phase[i].voltage += tmp2_f*tmp2_f;
+		result.rms.phase[i].current += tmp1_f*tmp1_f;
+		result.rms.phase[i].voltage += tmp2_f*tmp2_f;
 
 		// TODO: add some hysteresis (ignore very low values)
-		sec_power[i] += tmp1_f * tmp2_f;
+		result.sec_power[i] += tmp1_f * tmp2_f;
 
 		shift_tim[i]++;
 
@@ -575,32 +577,21 @@ int Atsense::process_sample(raw_sample_t *sample){
 
 		*test1 = 1;
 
-    	/*
-    	 * add current rms to buffer
-    	 */
-
+		// allocate buffer for the new results
     	results_t *ptr = NULL;
     	ptr = _mail_box.alloc(0);
     	if(ptr==NULL){
     		return -1;
     	}
 
-    	memcpy(&ptr->sec_power,				&sec_power,				sizeof(sec_power));
-    	memcpy(&ptr->rms, 					&rms, 					sizeof(rms));
-    	memcpy(&ptr->zero_cross_cnt, 		&zero_cross_cnt,		sizeof(zero_cross_cnt));
-    	memcpy(&ptr->zero_cross_periods, 	&zero_cross_periods,	sizeof(zero_cross_periods));
+    	// copy results to the newly allocated space
+    	memcpy(ptr, &result, sizeof(result));
 
-    	//memcpy(&ptr, &result, sizeof(result));
-
+    	// put to the buffer
     	_mail_box.put(ptr);
 
-    	// clear all values
-		memset(&rms,				0x00, sizeof(rms));
-		memset(&sec_power,			0x00, sizeof(sec_power));
-		memset(&zero_cross_cnt,		0x00, sizeof(zero_cross_cnt));
-		memset(&zero_cross_periods,	0x00, sizeof(zero_cross_periods));
-
-    	//memset(&result, 0x00, sizeof(result));
+    	// clear temporary results
+    	memset(&result, 0x00, sizeof(result));
 
 		counter = 0;
 

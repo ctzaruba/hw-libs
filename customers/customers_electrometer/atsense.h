@@ -428,11 +428,6 @@ class Atsense{
 
 		Callback<void(float * power, uint8_t len)>	_callback_results;
 
-		uint32_t counter = 0;
-
-		static raw_sample_t		filtered;
-		static raw_sample_t		previous;
-
 };
 
 #endif  /* ATSENSE_H_ */
