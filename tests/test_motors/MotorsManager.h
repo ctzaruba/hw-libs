@@ -57,6 +57,10 @@ public:
 
 	bool is_running_down();
 
+	void power_off();
+
+	void power_on();
+
 	int32_t lock(uint32_t millisec=osWaitForever);
 
 	int unlock();

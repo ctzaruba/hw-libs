@@ -74,9 +74,9 @@ public:
 
 		// Poster manager
 		pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
-		if(rm->get_state(RMControllerONOFF)){
+		pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
+		if(rm->get_state(RMControllerMAN)){
 			pm.lock_mm();
-			pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
 			evt.call_in(2000, this, &RollerManager::calibrate_wrap);
 			poster_changing = true;
 		}else{
@@ -246,24 +246,26 @@ protected:
 		printf("released button %d\n",but);
 		switch(but){
 		case RMControllerONOFF:
-			printf("using mm for mm1\n");
-			pm.unlock_mm();
-			mm1.lock();
-			poster_changing = false;
+			printf("powering off motors\n");
+			mm1.power_on();
 		break;
 
 		case RMControllerDOWN:
 			printf("running motors down\n");
-			if(!rm->get_state(RMControllerONOFF)){
-				mm1.run_down(50.0);
+			if(!rm->get_state(RMControllerMAN)){
+				if(!rm->get_state(RMControllerONOFF)){
+					mm1.run_down(50.0);
+				}
 			}else{
 				pm.poster_down();
 			}
 		break;
 
 		case RMControllerUP:
-			if(!rm->get_state(RMControllerONOFF)){
-				mm1.run_up(50.0);
+			if(!rm->get_state(RMControllerMAN)){
+				if(!rm->get_state(RMControllerONOFF)){
+					mm1.run_up(50.0);
+				}
 			}else{
 				pm.poster_up();
 			}
@@ -271,10 +273,17 @@ protected:
 		break;
 
 		case RMControllerMAN:
+			printf("using motors for manual control\n");
+			pm.unlock_mm();
+			mm1.lock();
+			poster_changing = false;
 		break;
 
 		case RMControllerXX:
+			printf("emergency stopping\n");
+			mm1.emergency_stop();
 		break;
+
 		default:
 			printf("unknown button\n");
 		}
@@ -285,28 +294,29 @@ protected:
 		printf("released button %d\n",but);
 		switch(but){
 		case RMControllerONOFF:
-			printf("using mm for pm\n");
+			printf("powering on motors\n");
+			mm1.power_off();
+
+		break;
+
+		case RMControllerDOWN:
+		case RMControllerUP:
+			if(!rm->get_state(RMControllerMAN)){
+				printf("stopping motors\n");
+				mm1.stop();//evt.call(stop_motors_event);
+			}
+		break;
+
+		case RMControllerMAN:
+			printf("using motors for posters\n");
 			mm1.unlock();
 			pm.lock_mm();
 			poster_changing = true;
 			evt.call(this, &RollerManager::calibrate_wrap);
 		break;
 
-		case RMControllerDOWN:
-		case RMControllerUP:
-			if(!rm->get_state(RMControllerONOFF)){
-				printf("stopping motors\n");
-				mm1.stop();//evt.call(stop_motors_event);
-			}
-
-		break;
-
-		case RMControllerMAN:
-			mm1.emergency_stop();
-		break;
-
 		case RMControllerXX:
-
+			printf("already emergency stopped\n");
 		break;
 
 		default:

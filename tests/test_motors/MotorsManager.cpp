@@ -174,6 +174,30 @@ bool MotorsManager::is_running_down(){
 }
 
 /**
+ * Power on motors
+ */
+void MotorsManager::power_on(){
+	if(_owner != this){
+		printf("instance is not your %p %p\n", this, _owner);
+		return;
+	}
+	_motor_bot->power_on();
+	_motor_top->power_on();
+}
+
+/**
+ * Power off motors
+ */
+void MotorsManager::power_off(){
+	if(_owner != this){
+		printf("instance is not your %p %p\n", this, _owner);
+		return;
+	}
+	_motor_bot->power_off();
+	_motor_top->power_off();
+}
+
+/**
  * Lock control instance to control the motors.
  *
  * @return 0 on success, -1 when motors are already controlled by other instance

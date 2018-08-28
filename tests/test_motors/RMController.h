@@ -86,7 +86,7 @@ protected:
 	Callback<void(bool)> _connected_cb;
 
 	void _common_rel(uint8_t button){
-		if(_is_connected){
+		if(_is_connected || button == RMControllerMAN){
 			if(_released_cb){
 				_released_cb.call(button);
 			}
@@ -94,7 +94,7 @@ protected:
 	}
 
 	void _common_pushed(uint8_t button){
-		if(_is_connected){
+		if(_is_connected || button == RMControllerMAN){
 			if(_pushed_cb){
 				_pushed_cb.call(button);
 			}
