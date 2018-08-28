@@ -1,5 +1,7 @@
 #include "WS2812.h"
 
+REGISTER_DEBUG(WS2812);
+
 WS2812::WS2812(PinName d, int size)
 //WS2812::WS2812(PinName d, int size) : _spi(d, X12, X10) // output the clock for scope test
 {
@@ -11,7 +13,7 @@ WS2812::WS2812(PinName d, int size)
     _use_II = 0; // 0=off,1=use global,2=per pixel
     _II = 0xFF; // set global intensity to full
 
-    _spi_done_callback.attach(this, &WS2812::_done);
+    _spi_done_callback = callback(this, &WS2812::_done);
 
     _busy = 0;
 
@@ -78,7 +80,7 @@ void WS2812::setII(unsigned char II){
 
 
 void WS2812::_fill_buffer(int color, char* buffer){
-	printf("color is %x\n");
+	__TRACE("color is %x\n", color);
     // Outut format : GGRRBB
     // Inout format : IIRRGGBB
     unsigned char agrb[4] = {0x0, 0x0, 0x0, 0x0};
@@ -113,7 +115,7 @@ void WS2812::_fill_buffer(int color, char* buffer){
     uint32_t i = 0;
 
     for (int clr = 2; clr >= 0; clr--) {
-    	printf("setting %d color %x\n",clr,agrb[clr]);
+    	__TRACE("setting %d color %x\n",clr,agrb[clr]);
     	/*uint8_t val=agrb[clr];
 
     	for(int j = 0; j<4; j++){

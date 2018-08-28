@@ -313,6 +313,12 @@ constexpr DebugLevel_t ATSENSE_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 constexpr bool iButton_DEBUGGING = true;
 constexpr DebugLevel_t iButton_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+/*
+ * WS2812 - LED strip
+ */
+constexpr bool WS2812_DEBUGGING = true;
+constexpr DebugLevel_t WS2812_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
 
 /*
  * CLV light current detection

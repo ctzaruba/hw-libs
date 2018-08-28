@@ -21,6 +21,9 @@
 
 #include "mbed.h"
 
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+
 // modulation for 1/0
 #define WS11	0b11101110
 #define WS10	0b11101000
