@@ -5,6 +5,28 @@
  *      Author: martin
  */
 #include "MotorsManager.h"
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+#include "InterruptLogger.h"
+
+constexpr bool CLV_MotorsManager_DEBUGGING = true;
+constexpr DebugLevel_t CLV_MotorsManager_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
+REGISTER_DEBUG(CLV_MotorsManager);
+
+
+#define MOTORSMANAGER_DEBUGGING 1
+
+#ifdef __INT_LOG
+#undef __INT_LOG
+#endif
+
+#if MOTORSMANAGER_DEBUGGING
+#define __INT_LOG(f_, ...) InterruptLogger::log("MotorsManager",(f_), ##__VA_ARGS__)
+#else
+#define __INT_LOG(f_, ...)
+#endif
+
 
 Timeout 		MotorsManager::_stop_timeout;
 bool 			MotorsManager::_running_direction = false;
@@ -25,11 +47,11 @@ Callback<void(bool)> MotorsManager::_err_cb;
  */
 void MotorsManager::run_up(float speed){
 	if(_owner != this){	//check permission to control the motors
-		printf("instance is not your %p %p\n", this, _owner);
+		__INT_LOG("instance is not your %p %p\n", this, _owner);
 		return;
 	}
 	if(_running != MM_MotorsStopped){	//motors already running
-		printf("motors already running\n");
+		__INT_LOG("motors already running\n");
 	}
 	//set variables and run motors
 	_running_direction = true;
@@ -46,11 +68,11 @@ void MotorsManager::run_up(float speed){
  */
 void MotorsManager::run_down(float speed, bool periodical_break){
 	if(_owner != this){ //check permission to control the motors
-		printf("instance is not your %p %p\n", this, _owner);
+		__INT_LOG("instance is not your %p %p\n", this, _owner);
 		return;
 	}
 	if(_running != MM_MotorsStopped){ 	//motors already running
-		printf("motors already running\n");
+		__INT_LOG("motors already running\n");
 	}
 
 	//set variables and run motors
@@ -78,15 +100,16 @@ void MotorsManager::run_down(float speed, bool periodical_break){
  */
 void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 	if(_owner != this){
-		printf("instance is not your %p %p\n", this, _owner);
+		__INT_LOG("instance is not your %p %p\n", this, _owner);
 		return;
 	}
-	printf("stopping with overlap %f done cb %p\n",overlap,done_cb);
+	__INT_LOG("stopping with overlap %f done cb %p\n",overlap,done_cb);
 	if(_running != MM_MottorsRunning){
-		printf("motors are not running or being stopped\n");
+		__INT_LOG("motors are not running or being stopped\n");
 		return; 	//motors are not running
 	}
 	if(done_cb){	//attach done callback when set
+		__INT_LOG("attaching stop done callback\n");
 		_stop_done_cb = done_cb;
 	}else{
 		_stop_done_cb = NULL;
@@ -98,18 +121,24 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 
 	//switch off motors
 	if(_running_direction){	//running up
-		_motor_top->stop();	//break bottom motor
-		if(overlap > 0.001)	//break top motor with delay
+		_motor_top->stop();	//stop top motor
+		__TRACE("stopping top motor\n");
+		if(overlap > 0.001){	//break bottom motor with delay
+			__INT_LOG("powering on bottom motor with delay %f\n",overlap);
 			_stop_timeout.attach(callback(this,&MotorsManager::_motor_bot_power_on_wrap), overlap );
-		else{
-			_motor_top->stop();
+		}else{
+			__INT_LOG("powering on bottom motor now\n",overlap);
+			_motor_bot->power_on();
 		}
 	}else{	//running down
 		_motor_bot->stop();	//break top motor
-		if(overlap > 0.001)	//break bottom motor with delay
+		__INT_LOG("stopping bottom motor\n");
+		if(overlap > 0.001){	//break bottom motor with delay
+			__TRACE("powering on top motor with delay %f\n",overlap);
 			_stop_timeout.attach(callback(this,&MotorsManager::_motor_top_power_on_wrap), overlap );
-		else{
-			_motor_bot->stop();
+		}else{
+			__TRACE("powering on top motor now\n",overlap);
+			_motor_top->power_on();
 		}
 	}
 }
@@ -118,6 +147,7 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
  * Immediately stop both motors. You can be done by any instance.
  */
 void MotorsManager::emergency_stop(){
+	__TRACE("emergency stopping motors");
 	_running = MM_MotorsStopped;
 	_gravity_compensation_timeout.detach();
 	_motor_bot->stop();
@@ -134,7 +164,7 @@ void MotorsManager::emergency_stop(){
  */
 bool MotorsManager::is_running(){
 	if(_owner != this){
-		printf("instance is not your %p %p\n", this, _owner);
+		__INT_LOG("instance is not your %p %p\n", this, _owner);
 	}
 	return _running;
 }
@@ -146,9 +176,9 @@ bool MotorsManager::is_running(){
  */
 bool MotorsManager::is_running_up(){
 	if(_owner != this){
-		printf("instance is not your %p %p\n", this, _owner);
+		__INT_LOG("instance is not your %p %p\n", this, _owner);
 	}
-	if(_running){
+	if(_running == MM_MottorsRunning){
 		if(_running_direction){
 			return true;
 		}
@@ -163,9 +193,9 @@ bool MotorsManager::is_running_up(){
  */
 bool MotorsManager::is_running_down(){
 	if(_owner != this){
-		printf("instance is not your %p %p\n", this, _owner);
+		__ERROR("instance is not your %p %p\n", this, _owner);
 	}
-	if(_running){
+	if(_running == MM_MottorsRunning){
 		if(!_running_direction){
 			return true;
 		}
@@ -177,8 +207,9 @@ bool MotorsManager::is_running_down(){
  * Power on motors
  */
 void MotorsManager::power_on(){
+	__INT_LOG("power_on called\n");
 	if(_owner != this){
-		printf("instance is not your %p %p\n", this, _owner);
+		__ERROR("instance is not your %p %p\n", this, _owner);
 		return;
 	}
 	_motor_bot->power_on();
@@ -189,8 +220,9 @@ void MotorsManager::power_on(){
  * Power off motors
  */
 void MotorsManager::power_off(){
+	__INT_LOG("power_off called\n");
 	if(_owner != this){
-		printf("instance is not your %p %p\n", this, _owner);
+		__ERROR("instance is not your %p %p\n", this, _owner);
 		return;
 	}
 	_motor_bot->power_off();
@@ -203,12 +235,13 @@ void MotorsManager::power_off(){
  * @return 0 on success, -1 when motors are already controlled by other instance
  */
 int32_t MotorsManager::lock(uint32_t millisec){
+	__INT_LOG(" lock called\n");
 	if(_owner == NULL || _owner == this){
-		printf("locking instance %p\n",this);
+		__WARNING("locking instance %p\n",this);
 		_owner = this;
 		return 0;
 	}else{
-		printf("already owned\n");
+		__ERROR("already owned\n");
 		return -1;
 	}
 	//_lock.wait(millisec);
@@ -231,6 +264,7 @@ bool MotorsManager::is_controlled(){
  * @return 0 on success unlock,  -1 when motors are not controlled by this instance
  */
 int MotorsManager::unlock(){
+	__INT_LOG("unlock called\n");
 	if(_owner == this){
 		emergency_stop();
 		_owner = NULL;
@@ -241,14 +275,16 @@ int MotorsManager::unlock(){
 }
 
 /**
- * Wrapper for delayed stop.
+ * Wrapper for delayed stop. ISR context-
  */
 void MotorsManager::_motor_bot_stop_wrap(){
+	__INT_LOG("_motor_bot_stop_wrap called\n");
 	//switch to stopped mode
 	_running = MM_MotorsStopped;
 
 	//call stop done cb when set
 	if(_stop_done_cb){
+		__INT_LOG("calling stop done callback\n");
 		_stop_done_cb.call();
 		//unset stop done cb
 		_stop_done_cb = NULL;
@@ -257,14 +293,16 @@ void MotorsManager::_motor_bot_stop_wrap(){
 };
 
 /**
- * Wrapper for delayed power on.
+ * Wrapper for delayed power on. ISR context-
  */
 void MotorsManager::_motor_bot_power_on_wrap(){
+	__INT_LOG("_motor_bot_power_on_wrap called\n");
 	//switch to stopped mode
 	_running = MM_MotorsStopped;
 
 	//call stop done cb when set
 	if(_stop_done_cb){
+		__INT_LOG("calling stop done callback\n");
 		_stop_done_cb.call();
 		//unset stop done cb
 		_stop_done_cb = NULL;
@@ -273,14 +311,16 @@ void MotorsManager::_motor_bot_power_on_wrap(){
 };
 
 /**
- * Wrapper for delayed power on.
+ * Wrapper for delayed power on. ISR context-
  */
 void MotorsManager::_motor_top_power_on_wrap(){
+	__INT_LOG("_motor_top_power_on_wrap called\n");
 	//switch to stopped mode
 	_running = MM_MotorsStopped;
 
 	//call stop done cb when set
 	if(_stop_done_cb){
+		__INT_LOG("calling stop done callback\n");
 		_stop_done_cb.call();
 		//unset stop done cb
 		_stop_done_cb = NULL;
@@ -289,14 +329,16 @@ void MotorsManager::_motor_top_power_on_wrap(){
 };
 
 /**
- * Wrapper for delayed stop.
+ * Wrapper for delayed stop. ISR context-
  */
 void MotorsManager::_motor_top_stop_wrap(){
+	__INT_LOG("_motor_top_stop_wrap called\n");
 	//switch to stopped mode
 	_running = MM_MotorsStopped;
 
 	//call stop done cb when set
 	if(_stop_done_cb){
+		__INT_LOG("calling stop done callback\n");
 		_stop_done_cb.call();
 		//unset stop done cb
 		_stop_done_cb = NULL;
@@ -322,8 +364,10 @@ void MotorsManager::_gravity_cancel(){
 
 void MotorsManager::_motor_error_cb(bool occ_nrel){
 	if(occ_nrel){
+		__INT_LOG("motor error occured\n");
 		_error_state = true;
 	}else{
+		__INT_LOG("motor error released\n");
 		_error_state = false;
 	}
 

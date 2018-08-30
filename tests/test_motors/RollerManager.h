@@ -18,7 +18,7 @@
 #include "EM1300.h"
 #include "PosterManager.h"
 #include "MotorsManager.h"
-
+#include "InterruptLogger.h"
 
 #define RM_ONOFF 	Y19
 #define RM_DOWN 	Y18
@@ -81,6 +81,9 @@ public:
 			poster_changing = true;
 		}else{
 			mm1.lock();
+			if(rm->get_state(RMControllerONOFF)){
+				mm1.power_off();
+			}
 		}
 		//mm1.lock();
 		piezo->write(0);
@@ -156,6 +159,9 @@ protected:
 	int				_changer_poster_start, _changer_poster_end, _changer_now;
 
 
+	void print_logger_error(){
+		printf("logger errors: %d\n",InterruptLogger::get_alloc_error());
+	}
 
 	void poster_changer(){
 		static bool direction = 1;
@@ -214,13 +220,12 @@ protected:
 		br = new EM1300(Y10,Y09,115200);
 		evt.dispatch(0);
 		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
-		//br->attach_new_barcode_cb( &RollerManager::new_bc_wrap);
 
 		evt.dispatch(0);
-
+		InterruptLogger::init(&evt);
+		evt.call_every(5000,callback(this,&RollerManager::print_logger_error));
 		while(1){
 			br_timer.start();
-			//to_computer("run vals %f %f\n",pm._time_to_run(2,1),pm._fx(1));
 			 evt.dispatch_forever();
 		}
 	}
@@ -350,42 +355,20 @@ protected:
 			printf("%c",rec->code[i]);
 		}
 		printf("\n");
-		if(rec != NULL && EM1300::ean8_checksum(rec)){
-			pm.barcode_received_cb(rec);
-
-
-			/*
-			if(strcmp(rec->code,bot_stop_bc) == 0){
-				if(mm1.is_running_up()){
-					d2 = 59.0;
-					mm1.stop();
-				}
-				printf("bot stop\n");
-			}else if(strcmp(rec->code,top_stop_bc) == 0){
-				if(mm1.is_running_down()){
-					d1 = 59.0;
-					mm1.stop();
-				}
-				printf("top stop\n");
-			} else{
-				if(calibration_phase == POSTERS_PHASE_1){
-					if(time_from_last > 2000 && time_from_last < 5000){
-						poster_cnt++;
-						printf("found new poster %d\n",poster_cnt);
-					}
-				}*/
+		if(rec != NULL){
+			if(EM1300::ean8_checksum(rec)){
+				pm.barcode_received_cb(rec);
+			}else{
+				printf("invalid code\n");
+			}
 			br->delete_code(rec);
-		}else{
-			printf("invalid code\n");
 		}
 	}
 
 
 
 	void new_bc_wrap(){
-		//piezo->write(0.5);
 		pm.start_bc_timer();
-		//evt.call_in(100,piezo_stop);
 		evt.call(this, &RollerManager::new_bc);
 	}
 

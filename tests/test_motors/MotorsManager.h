@@ -80,7 +80,6 @@ protected:
 	static MotorsManager *_owner;
 	static bool _initiased;
 	Callback<void(void)> _stop_done_cb;
-	//void(* _stop_done_cb)(void) ;
 	void _gravity_cancel();
 	void _motor_bot_stop_wrap();
 	void _motor_top_stop_wrap();

@@ -8,6 +8,7 @@
 #ifndef EC310_H_
 #define EC310_H_
 #include "PwmDAC.h"
+#include "InterruptLogger.h"
 #define EC310_DIRECTION_CLOCKWISE 1
 #define EC310_DIRECTION_ANTICLOCKWISE 0
 
@@ -19,6 +20,19 @@ enum{
 	EC310_ERROR_IN_OFF_MODE,
 
 };
+
+#define EC310_DEBUGGING 1
+
+#ifdef __INT_LOG
+#undef __INT_LOG
+#endif
+
+#if EC310_DEBUGGING
+#define __INT_LOG(f_, ...) InterruptLogger::log("EC310",(f_), ##__VA_ARGS__)
+#else
+#define __INT_LOG(f_, ...)
+#endif
+
 class EC310{
 public:
 
@@ -51,7 +65,7 @@ public:
 	 */
 	void power_off(){
 		if(_on){
-			printf("powering off\n");
+			__INT_LOG("%p: powering off\n",this);
 			_is_running = false;
 			_speed_control = 0.0;
 			_on = false;
@@ -63,7 +77,7 @@ public:
 	 */
 	void power_on(){
 		if(!_on){
-			printf("powering on\n");
+			__INT_LOG("%p: powering on\n",this);
 			_is_running = false;
 			_speed_control = 2.0;
 			_on = true;
@@ -99,23 +113,23 @@ public:
 	 */
 	int run(float speed, bool direction){
 		if(_has_error){
-			printf("trying to run the motor during error state\n");
+			__INT_LOG("%p: trying to run the motor during error state\n",this);
 			return EC310_ERROR_IN_ERROR_STATE;
 		}
 		_on = 1;	//power on motor
 		_dir = direction;	//set direction
 		
 		if(speed <= 0){	//check speed
-			printf("underflow - stopping\n");
+			__INT_LOG("%p: speed underflow - stopping\n",this);
 			_is_running = false;
 			_speed_control = 0.0;
 			return EC310_ERROR_OK;
 		}else if(speed >= 100.0){	//check speed
-			printf("overflow - setting max speed\n");
+			__INT_LOG("%p: speed overflow - setting max speed\n",this);
 			_is_running = true;
 			_speed_control = 10.0;
 		}else{	//speed is OK
-			printf("setting voltage %f\n",(EC310_DAC_SUPPLY - 2.3)*speed/100.0 + 2.3);
+			__INT_LOG("%p: setting voltage %f\n",this,(EC310_DAC_SUPPLY - 2.3)*speed/100.0 + 2.3);
 			_is_running = true;
 			_speed_control = (EC310_DAC_SUPPLY - 2.3)*speed/100.0 + 2.3;
 		}
@@ -126,7 +140,7 @@ public:
 	 * Stop motor.
 	 */
 	void stop(){	//stop motor
-		printf("stopping motor\n");
+		__INT_LOG("%p: stopping\n",this);
 		_speed_control = 2.0;
 		_is_running = false;
 	}
