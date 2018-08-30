@@ -11,18 +11,11 @@ InterruptIn*	btn;
 
 Thread *		_thread;
 
-consumption_t	Atsense::_tot_power;
-
-
+float	Atsense::_tot_power[3];
 
 const double pi = 3.14159265358979323846;
 
 DigitalOut * 	test1;
-
-/*
-raw_sample_t Atsense::filtered;
-raw_sample_t Atsense::previous;
-*/
 
 Atsense::Atsense(void){
 
@@ -94,7 +87,7 @@ void Atsense::init(float* offsets, uint8_t phases){
 
 	// set initial values
 	for(uint8_t i = 0; i<phases; i++) {
-		_tot_power.phase[i] += offsets[i];
+		_tot_power[i] += offsets[i];
 		__ERROR("offset[i] = %f\n", i, offsets[i]);
 	}
 
@@ -199,9 +192,24 @@ void Atsense::init(float* offsets, uint8_t phases){
 
 }
 
+void Atsense::get_results(results_t *results){
 
-void Atsense::irq_function(void){
-	_thread->signal_set(0x01);
+	if(_lock.lock()!=osOK){\
+		__ERROR("mutex lock error\n");\
+		return;
+	}
+
+	/*
+	for(uint32_t i = 0; i<3; i++){
+		results->current_power[i] = (float)i*10.0;
+	}
+	*/
+
+	// copy internal results outside
+	memcpy(results, &public_results, sizeof(results_t));
+
+	_lock.unlock();
+
 }
 
 void Atsense::thread_function(void){
@@ -209,12 +217,6 @@ void Atsense::thread_function(void){
 
 
 	t.start();
-
-	/*
-	for(uint8_t i = 0; i< ATSENSE_PHASES; i++){
-		shift_tim[i] = 0;
-	}
-	*/
 
 	while(1){
 
@@ -225,14 +227,7 @@ void Atsense::thread_function(void){
 			__ERROR("Chyba = %d\n", chyba);
 			__ERROR("***********************************\n");
 
-			if(chyba==5555){
-				spi->abort_all_transfers();
-				_transaction_busy = false;
-
-				read_chip();
-			}
-
-			//while(1);
+			while(1);
 
 		}
 
@@ -241,23 +236,35 @@ void Atsense::thread_function(void){
         osEvent evt = _mail_box.get();
         if (evt.status == osEventMail) {
 
-        	results_t *results = (results_t*)evt.value.p;
+        	// copy data from internal variable to ext. variable
+    		if(_lock.lock()!=osOK){\
+    			__ERROR("mutex lock error\n");\
+    			continue;
+    		}
 
-        	float shift_sec[3]; // phase shift in seconds
-        	float shift_deg[3]; // phase shift in degrees
-        	float shift_rad[3]; // phase shift in radians
-        	float shift_cosphi[3];
+        	partial_results_t *tmp = (partial_results_t*)evt.value.p;
 
+        	phase_shift_t shift[3];
+
+        	signal_type_t signal_type[3];
+
+        	float frequency[3];
+
+        	*test1 = 1;
+
+        	/*
+        	 * Once per second normalize and recalculate values
+        	 */
         	for(uint8_t i = 0; i<ATSENSE_PHASES; i++){
 
 				// divide by number of samples and sqrt
-				results->rms.phase[i].voltage = sqrt(results->rms.phase[i].voltage/SAMPLE_FREQUENCY);
-				results->rms.phase[i].current = sqrt(results->rms.phase[i].current/SAMPLE_FREQUENCY);
+				tmp->rms[i].voltage = sqrt(tmp->rms[i].voltage/SAMPLE_FREQUENCY);
+				tmp->rms[i].current = sqrt(tmp->rms[i].current/SAMPLE_FREQUENCY);
 
 				// recalc power per second
-				results->sec_power[i] /= (float)SAMPLE_FREQUENCY;
+				tmp->sec_power[i] /= (float)SAMPLE_FREQUENCY;
 
-				_tot_power.phase[i] += results->sec_power[i]/3600.0;
+				_tot_power[i] += tmp->sec_power[i]/3600.0;
 
 				/*
 				 * Remove phase-shift offset
@@ -266,73 +273,101 @@ void Atsense::thread_function(void){
 				 */
 				//shift_val[i] -= PHASE_SHIFT_PERIOD_OFFSET;
 
+    			if((tmp->rms[i].current<CURRENT_THRESHOLD) && (tmp->rms[i].voltage<VOLTAGE_THRESHOLD)){
 
-        		// no zero crossings in signal -> DC current
-        		if((results->zero_cross_cnt.phase[i].voltage==0)&&(results->zero_cross_cnt.phase[i].current==0)){
+    				signal_type[i] = SIGNAL_TYPE_NONE;
 
-        			__DEBUG("pha[%d]: TYPE: DC CURRENT\n",	i);
-        			__DEBUG("pha[%d]: u=%.4f\n",		i,	results->zero_cross_cnt.phase[i].voltage);
-        			__DEBUG("pha[%d]: i=%.5f\n",		i,	results->zero_cross_cnt.phase[i].current);
-        			__DEBUG("pha[%d]: sec = %.7f\n", 	i,	results->sec_power[i]);
+    			// no zero crossings in signal -> DC current
+    			} else if((tmp->zero_cross_cnt[i].voltage==0)&&(tmp->zero_cross_cnt[i].current==0)){
 
-        		// current zero crossings are equal to voltage zero crossings
-        		} else if(results->zero_cross_cnt.phase[i].voltage==results->zero_cross_cnt.phase[i].current){
+        			signal_type[i] = SIGNAL_TYPE_DC;
 
-        			__DEBUG("pha[%d]: TYPE: AC CURRENT\n",	i);
-            		__DEBUG("pha[%d]: u=%.4f\n",		i,	results->rms.phase[i].voltage);
-            		__DEBUG("pha[%d]: i=%.5f\n",		i,	results->rms.phase[i].current);
-            		__DEBUG("pha[%d]: sec = %.7f\n", 	i,	results->sec_power[i]);
+        		// current zero crossings are equal to voltage zero crossings (which is equal to frequency)
+        		} else if(tmp->zero_cross_cnt[i].voltage==tmp->zero_cross_cnt[i].current){
 
-            		__DEBUG("pha[%d]: frequency=%d Hz\n",	i, results->zero_cross_cnt.phase[i].current);
-
-            		__DEBUG("pha[%d]: shift = %u\n", 		i, results->zero_cross_periods[i]);
-
-            		shift_sec[i] = (float)results->zero_cross_periods[i];
-
-            		// t = 1/f
-            		shift_sec[i] /= 15904.0;
-
-            		// 50 Hz
-            		shift_sec[i] /= 50.0;
-
-            		// 1 period = 0.02 seconds
-            		shift_deg[i] = shift_sec[i]/0.02;
-
-            		// 1 period = 360 degrees
-    				shift_deg[i] *= 360.0;
-
-    				// convert from degrees to radians
-    				shift_rad[i] = (shift_deg[i] * pi ) / 180.0;
-
-    				// calculate cosinus phi
-    				shift_cosphi[i] = cos(shift_rad[i]);
-
-    				__DEBUG("pha[%d]: shift_sec = %f\n", i, shift_sec[i]);
-    				__DEBUG("pha[%d]: deg=%.1f, rad=%.3f, cosphi=%.3f\n", i, shift_deg[i], shift_rad[i], shift_cosphi[i]);
+            		signal_type[i] = SIGNAL_TYPE_AC;
 
     			// signal is probably some noise
         		} else {
 
-        			__DEBUG("pha[%d]: TYPE: NOISE\n",	i);
+            		signal_type[i] = SIGNAL_TYPE_NOISE;
+
         		}
 
+    			if(signal_type[i] == SIGNAL_TYPE_AC){
 
-        		__DEBUG("pha[%d]: total cumulative = %.7f\n", 	i,	_tot_power.phase[i]);
+					/*
+					 * update frequency
+					 */
+            		frequency[i] = tmp->zero_cross_cnt[i].current;
+
+            		/*
+            		 * update phase-shift
+            		 */
+					shift[i].sec = (float)tmp->zero_cross_periods[i];
+
+					// t = 1/f
+					shift[i].sec /= 15904.0;
+
+					// 50 Hz
+					shift[i].sec /= 50.0;
+
+					// 1 period = 0.02 seconds
+					shift[i].deg = shift[i].sec/0.02;
+
+					// 1 period = 360 degrees
+					shift[i].deg *= 360.0;
+
+					// convert from degrees to radians
+					shift[i].rad= (shift[i].deg * pi ) / 180.0;
+
+					// calculate cosinus phi
+					shift[i].cosphi = cos(shift[i].rad);
+
+    			} else {
+
+    				/*
+    				 * non-AC current -> set freq and phase-shift to 0
+    				 */
+    				shift[i].sec = 0;
+					shift[i].deg = 0;
+					shift[i].rad= 0;
+					shift[i].cosphi = 0;
+
+					frequency[i] = 0;
+
+    			}
+
+        		__DEBUG("pha[%d]: actual pwr = %.7f (W)\n", 			i,	tmp->sec_power[i]);
+        		__DEBUG("pha[%d]: total integrated pwr = %.7f (Wh)\n", 	i,	_tot_power[i]);
+    			__DEBUG("pha[%d]: rms i=%.5f (A), u=%.4f (V)\n",		i,	tmp->rms[i].current, tmp->rms[i].voltage);
+    			__DEBUG("pha[%d]: frequency = %f Hz\n", 				i, frequency[i]);
+    			__DEBUG("pha[%d]: phase shift deg = %.1f, rad = %.3f, cosphi = %.3f\n", i, shift[i].deg, shift[i].rad, shift[i].cosphi);
+    			__DEBUG("pha[%d]: signal type = %d\n", 					i, signal_type[i]);
+
+        		*test1 = 0;
+
 
         	}
 
-        	/*
-        	int j = 0;
-        	for(uint8_t i = 0; i<10000; i++){
-        		j++;
+    		memcpy(&public_results.rms, tmp->rms, sizeof(tmp->rms));
+    		memcpy(&public_results.current_power, tmp->sec_power, sizeof(tmp->sec_power));
+    		memcpy(&public_results.total_power, _tot_power, sizeof(_tot_power));
+    		memcpy(&public_results.shift, shift, sizeof(shift));
+    		memcpy(&public_results.type, signal_type, sizeof(signal_type));
+    		memcpy(&public_results.frequency, frequency, sizeof(frequency));
+
+    		_lock.unlock();
+
+        	if(_callback_results){
+        		_callback_results.call();
         	}
-        	*/
 
-        	_mail_box.free(results);
-
-        	//counter++;
+        	_mail_box.free(tmp);
 
         }
+
+
 #else
 	Thread::wait(10);
 #endif
@@ -383,14 +418,7 @@ void Atsense::read_chip(){
 
 	fix_endianity(_buff32);
 	remove_offsets(_buff32);
-	/*
-	rc = add_sample(_buff32);
-	if(rc){
-		chyba = 8888;
-	}
-	*/
-
-	process_sample((raw_sample_t*)_buff32);
+	process_sample((raw_phase_t*)_buff32);
 
 #endif
 }
@@ -417,15 +445,11 @@ void Atsense::read_data(uint8_t addr, void* data, uint8_t size){
 
 }
 
-void Atsense::attach_results(void (*function)(float * power, uint8_t len)) {
+void Atsense::results_measured(void (*function)(void)) {
 	_callback_results = callback(function);
 }
 
 void Atsense::transfer_done(int event) {
-
-	//UNUSED(event);
-
-	int rc = 0;
 
 	// put CS back HIGH
 	*cs = 1;
@@ -441,10 +465,7 @@ void Atsense::transfer_done(int event) {
 
 	remove_offsets(_buff32);
 
-	rc = add_sample(_buff32);
-	if(rc){
-		chyba = 8888;
-	}
+	process_sample((raw_phase_t*)_buff32);
 
 	_transaction_busy = 0;
 
@@ -487,9 +508,12 @@ void Atsense::remove_offsets(int* data){
 
 }
 
+/*
 int Atsense::add_sample(int* data){
 
-	results_t *ptr = NULL;
+
+
+	partial_results_t *ptr = NULL;
 	ptr = _mail_box.alloc(0);
 	if(ptr==NULL){
 		return -1;
@@ -501,17 +525,18 @@ int Atsense::add_sample(int* data){
 
 	return 0;
 }
+*/
 
-int Atsense::process_sample(raw_sample_t *sample){
+int Atsense::process_sample(raw_phase_t *sample){
 
-	static raw_sample_t		filtered;
-	static raw_sample_t		previous;
+	static raw_phase_t		filtered[3];
+	static raw_phase_t		previous[3];
 
 	static int 				shift_tim[3];
 
 	static uint32_t counter = 0;
 
-	static results_t result;
+	static partial_results_t result;
 
 	float tmp1_f = 0;
 	float tmp2_f = 0;
@@ -519,7 +544,7 @@ int Atsense::process_sample(raw_sample_t *sample){
 	for(uint32_t i = 0; i<ATSENSE_PHASES; i++){
 
 #if NEGATE_CURRENT
-		sample->phase[i].current*=-1;
+		sample[i].current*=-1;
 #endif
 
 #define FILTERING_STRENGTH 5
@@ -528,40 +553,40 @@ int Atsense::process_sample(raw_sample_t *sample){
 #if FILTERING
 		// (1/n)*new value + ((n-1)/n)*previous value
 		// n == 2^FILTERING_STRENGTH
-		filtered.phase[i].current = (sample->phase[i].current + ((filtered.phase[i].current<<FILTERING_STRENGTH) - filtered.phase[i].current))>>FILTERING_STRENGTH;
-		filtered.phase[i].voltage = (sample->phase[i].voltage + ((filtered.phase[i].voltage<<FILTERING_STRENGTH) - filtered.phase[i].voltage))>>FILTERING_STRENGTH;
+		filtered[i].current = (sample[i].current + ((filtered[i].current<<FILTERING_STRENGTH) - filtered[i].current))>>FILTERING_STRENGTH;
+		filtered[i].voltage = (sample[i].voltage + ((filtered[i].voltage<<FILTERING_STRENGTH) - filtered[i].voltage))>>FILTERING_STRENGTH;
 #else
 
-		filtered.phase[i].current = sample->phase[i].current;
-		filtered.phase[i].voltage = sample->phase[i].voltage;
+		filtered[i].current = sample[i].current;
+		filtered[i].voltage = sample[i].voltage;
 #endif
 
 		// new value of current is rising and just crossed zero
-		if(((filtered.phase[i].current)>=0)&&((previous.phase[i].current)<0)){
-			result.zero_cross_cnt.phase[i].current++;
+		if(((filtered[i].current)>=0)&&((previous[i].current)<0)){
+			result.zero_cross_cnt[i].current++;
 			shift_tim[i] = 0;
 		}
 
 		// new value of voltage is rising and just crossed zero
-		if(((filtered.phase[i].voltage)>=0)&&((previous.phase[i].voltage)<0)){
-			result.zero_cross_cnt.phase[i].voltage++;
+		if(((filtered[i].voltage)>=0)&&((previous[i].voltage)<0)){
+			result.zero_cross_cnt[i].voltage++;
 			result.zero_cross_periods[i] += shift_tim[i];
 		}
 
-		previous.phase[i].current = filtered.phase[i].current;
-		previous.phase[i].voltage = filtered.phase[i].voltage;
+		previous[i].current = filtered[i].current;
+		previous[i].voltage = filtered[i].voltage;
 
 		// recalc from ACD output to voltage or current
-		tmp1_f = (float)abs(sample->phase[i].current)/(float)CURRENT_DIVISOR;
-		tmp2_f = (float)abs(sample->phase[i].voltage)/(float)VOLTAGE_DIVISOR;
+		tmp1_f = (float)abs(sample[i].current)/(float)CURRENT_DIVISOR;
+		tmp2_f = (float)abs(sample[i].voltage)/(float)VOLTAGE_DIVISOR;
 
 		// square root value
 		//
 		// pow(tmp1, 2) takes 9 microseconds for 3 iterations
 		// tmp1*tmp1 takes 1 microsecond for 3 iterations
 		// -> use this simple calculation instead
-		result.rms.phase[i].current += tmp1_f*tmp1_f;
-		result.rms.phase[i].voltage += tmp2_f*tmp2_f;
+		result.rms[i].current += tmp1_f*tmp1_f;
+		result.rms[i].voltage += tmp2_f*tmp2_f;
 
 		// TODO: add some hysteresis (ignore very low values)
 		result.sec_power[i] += tmp1_f * tmp2_f;
@@ -573,12 +598,11 @@ int Atsense::process_sample(raw_sample_t *sample){
 	counter++;
 
 	// once per second calculate tmp result
+	// this block takes approx 10us
 	if(counter==SAMPLE_FREQUENCY){
 
-		*test1 = 1;
-
 		// allocate buffer for the new results
-    	results_t *ptr = NULL;
+    	partial_results_t *ptr = NULL;
     	ptr = _mail_box.alloc(0);
     	if(ptr==NULL){
     		return -1;
@@ -594,8 +618,6 @@ int Atsense::process_sample(raw_sample_t *sample){
     	memset(&result, 0x00, sizeof(result));
 
 		counter = 0;
-
-		*test1 = 0;
 	}
 
 	return 0;

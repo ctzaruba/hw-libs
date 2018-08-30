@@ -8,8 +8,10 @@
  */
 
 #define NEGATE_CURRENT 1
-
 #define PHASE_SHIFT_PERIOD_OFFSET	0
+
+#define VOLTAGE_THRESHOLD			1.0
+#define	CURRENT_THRESHOLD			0.008
 
 #define ATSENSE_WRITE				((uint8_t) 0b00000000)
 #define ATSENSE_READ				((uint8_t) 0b10000000)
@@ -334,49 +336,49 @@
  ***********************************************/
 #define ATSENSE_TEMP_TH_7_0			((uint8_t) 0x48) // TEMP_TH[7:0]: 8 LSB of TEMP_TH[11:0]
 
-/*
- * Int structs
- */
+typedef enum : unsigned char {
+	SIGNAL_TYPE_NONE,
+	SIGNAL_TYPE_NOISE,
+	SIGNAL_TYPE_AC,
+	SIGNAL_TYPE_DC
+} signal_type_t;
+
+// int type
 typedef struct {
 	int current;
 	int voltage;
 } raw_phase_t;
 
-typedef struct {
-	raw_phase_t phase[ATSENSE_PHASES];
-} raw_sample_t;
-
-/*
- * Float structs
- */
+// float type
 typedef struct {
 	float current;
 	float voltage;
 } phase_t;
 
 typedef struct {
-	phase_t phase[ATSENSE_PHASES];
-} sample_t;
+	float sec;		// phase shift in seconds
+	float deg;		// phase shift in degrees
+	float rad;		// phase shift in radians
+	float cosphi;	// cosinus phi of the angle
+} phase_shift_t;
 
-/*
- * Final consumption
- */
+// used for internal purposes (filled in interrupt)
 typedef struct {
-	float phase[ATSENSE_PHASES];
-} consumption_t;
-
-typedef struct {
-	sample_t		rms;					// realtime consumption
+	phase_t			rms[3];					// RMS consumption (voltage and current separately)
 	float			sec_power[3];			// power integrated over 1 second
-	raw_sample_t	zero_cross_cnt;			// how many times value has crossed zero
+	raw_phase_t		zero_cross_cnt[3];		// how many times value has crossed zero
 	int				zero_cross_periods[3];	// how many periods takes phase shift between voltage and current
-} results_t;
+} partial_results_t;
 
-typedef enum : unsigned char {
-	SIGNAL_TYPE_NOISE,
-	SIGNAL_TYPE_AC,
-	SIGNAL_TYPE_DC
-} signal_type_t;
+// used for external purposes (for external purposes)
+typedef struct {
+	float			current_power[3];		// current power
+	float			total_power[3];			// total integrated power
+	phase_t			rms[3];					// RMS consumption (voltage and current separately)
+	float			frequency[3];			// frequency
+	phase_shift_t	shift[3];				// phase shift informations
+	signal_type_t	type[3];				// type of signal
+} results_t;
 
 #define VOLTAGE_DIVISOR		17720
 #define CURRENT_DIVISOR		620000
@@ -389,13 +391,14 @@ class Atsense{
 
 		void init(float* offsets, uint8_t phases);
 
-		void attach_results(void (*function)(float * power, uint8_t len));
+		void results_measured(void (*function)(void));
+
+		void get_results(results_t *results);
 
 	private:
 
 		void inline read_chip();
 
-		void irq_function(void);
 		void thread_function(void);
 
 		void write_cmd(uint8_t reg, uint8_t val);
@@ -407,9 +410,7 @@ class Atsense{
 
 		void remove_offsets(int* data);
 
-		int add_sample(int* data);
-
-		int process_sample(raw_sample_t *results);
+		int process_sample(raw_phase_t *results);
 
 		// offsets measured with short circuit on voltage and current pins with averaging over 512 values @ temp e.g 35°C
 		const int _offsets[6] = {-11830, -40257, -12945, -36002, -15783, -41049};
@@ -418,16 +419,19 @@ class Atsense{
 
 		int *_buff32;
 
-		Mail<results_t, 8> _mail_box;
+		Mail<partial_results_t, 8> _mail_box;
 
 		int chyba = 0;
 
 		event_callback_t _spi_done_callback;
 
-		static consumption_t _tot_power;
+		static float _tot_power[3];
 
-		Callback<void(float * power, uint8_t len)>	_callback_results;
+		Callback<void(void)>	_callback_results;
 
+		results_t public_results;
+
+		Mutex _lock;
 };
 
 #endif  /* ATSENSE_H_ */

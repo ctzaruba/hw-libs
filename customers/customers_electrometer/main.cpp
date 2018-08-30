@@ -16,9 +16,7 @@ uint32_t		pom = 0;
 osThreadId 		mainThreadID;
 DigitalOut		relay_1(Y03), relay_2(Y04), relay_3(Y05);
 
-float integrated_values[3];
-
-void save_data();
+void save_data(void* data, uint32_t size);
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
 void to_computer(const char* format, ...);
@@ -79,34 +77,17 @@ void pre_init(){
 
 Timer t;
 
-//EventQueue _queue;
+bool new_data = 0;
+
+results_t results;
 
 /**
  * Pick up result from electricity meter class.
  */
-void get_results(float * power, uint8_t len){
+void new_results(){
 
-	/*
-	switch (len){
-		case 1:
-			blocko_phase_1(power[0]);
-			to_computer("Power: %4.1f\n", power[0]);
-			break;
-		case 2:
-			blocko_phase_1(power[0]);
-			blocko_phase_2(power[1]);
-			to_computer("Power: %4.1f, %4.1f\n", power[0], power[1]);
-			break;
-		case 3:
-			blocko_phase_1(power[0]);
-			blocko_phase_2(power[1]);
-			blocko_phase_3(power[2]);
-			to_computer("Power: %4.1f, %4.1f, %4.1f\n", power[0], power[1], power[2]);
-			break;
-		default:
-			to_computer("Invalid phases count.\n");
-	}
-	*/
+	new_data = 1;
+
 }
 
 void init(){
@@ -119,10 +100,8 @@ void init(){
 	/*
 	 * Load initial values from the previous run
 	 */
-
-	to_computer("sizeof = %d\n", 3*sizeof(float));
-
-	Flash::read(0, integrated_values, 3*sizeof(float));
+	float integrated_values[3];
+	Flash::read(0, integrated_values, sizeof(integrated_values));
 
 	// for the first time, the whole flash is set to 0xFF
 	// we need to chane it to 0x00
@@ -137,15 +116,12 @@ void init(){
 	}
 
 	if(changed){
-		Flash::write(0, integrated_values, 3*sizeof(float));
+		Flash::write(0, integrated_values, sizeof(integrated_values));
 	}
 
 	sens = new Atsense();
 	sens->init(integrated_values, 3);
-	sens->attach_results(&get_results);
-
-	// save data every minute
-	//_queue.call_every(10000, save_data);
+	sens->results_measured(&new_results);
 
 	t.start();
 
@@ -153,31 +129,41 @@ void init(){
 
 void loop(){
 
-	//_queue.dispatch();
+	if(new_data){
+		sens->get_results(&results);
 
-	if(t.read_ms()>10000){
-		t.reset();
-		save_data();
+		for(uint8_t i = 0; i<3; i++){
+			to_computer("main: phase = %d\n", i);
+			to_computer("main: - actual pwr: %.7f (W)\n", results.current_power[i]);
+			to_computer("main: - total integrated pwr: %.7f (Wh)\n", results.total_power[i]);
+			to_computer("main: - rms current = %f (A), voltage = %f (V)\n", results.rms[i].current, results.rms[i].voltage);
+			to_computer("main: - frequency = %f Hz\n", results.frequency[i]);
+			to_computer("main: - phase shift deg = %.1f, rad = %.3f, cosphi = %.3f\n", results.shift[i].deg, results.shift[i].rad, results.shift[i].cosphi);
+			to_computer("main: - signal type = %d\n", results.type[i]);
+
+		}
+
+		to_computer("**************************\n");
+
+		if(t.read_ms()>10000){
+			t.reset();
+			save_data(results.total_power, sizeof(results.total_power));
+		}
+
+		new_data = 0;
 	}
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);
 	to_computer("uptime=%d\n", tmp32);
 
-	/*if(relay_1.read() == 0){
-		relay_1.write(1); relay_2.write(1); relay_3.write(1);
-	} else {
-		relay_1.write(0); relay_2.write(0); relay_3.write(0);
-	}*/
 	Thread::wait(1000);
 }
 
-void save_data(){
-	to_computer("Saving data...\n");
+void save_data(void* data, uint32_t size){
+	to_computer("*********** Saving data...\n");
 
-	float fake[3];
-
-	Flash::write(0, fake, 3*sizeof(float));
+	Flash::write(0, data, size);
 }
 
 void to_computer(const char* format, ...){

@@ -305,7 +305,7 @@ constexpr DebugLevel_t Dali_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * ATSENSE - analog front end used for measuring power in electricity meter
  */
 constexpr bool ATSENSE_DEBUGGING = true;
-constexpr DebugLevel_t ATSENSE_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t ATSENSE_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * iButton reader
