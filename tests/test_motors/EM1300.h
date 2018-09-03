@@ -4,10 +4,12 @@
  *  Created on: 21. 6. 2018
  *      Author: martin
  */
-#include "mbed.h"
+
 #ifndef EM1300_H_
 #define EM1300_H_
-
+#include "mbed.h"
+#include "InterruptLogger.h"
+#include "platform/mbed_critical.h"
 typedef struct barcode {
 	char code[64];
 	uint8_t len;
@@ -31,17 +33,86 @@ typedef struct barcode {
     }
 } barcode_t;
 
+enum{
+	EM1300_CONFIGURED = 0,
+	EM1300_CONFIGURATION_TIMEOUT,
+	EM1300_WAITING_FOR_REPLY,
+	EM1300_SENDING_CONFIG
+};
+
 
 
 class EM1300{
 public:
-	EM1300(PinName tx, PinName rx, int baudrate = 9600){
-		_timeout_val = 50.0/((float)baudrate);
-		printf("timeout val is %f",_timeout_val);
-		_serial = new Serial(tx,rx,baudrate);
+	EM1300(PinName tx, PinName rx){
+		_timeout_val = 50.0/((float)115200.0);
+		//printf("timeout val is %f\n",_timeout_val);
+		_serial = new Serial(tx,rx,9600);
+		_term_counter = 0;
+		const uint8_t configuration_sentence[] = "$$$$"	//programming on
+				"#99900030;"	//factory default
+				"#99902111;"	//baudrate 115200
+				"#99900114;"	//continous mode
+				"#99900167;#99900000;#99900000;#99900000;"		//Timeout between Decodes to 0-0-0
+				"#99900151;#99900000;#99900000;#99900000;"  	//Interval Length to 0-0-0
+				"%%%%\0";	//programming off
+
+		Timer rec_timer;
+
+		//write configuration sentence on 9600
+		_configuration_state = EM1300_WAITING_FOR_REPLY;
 		_serial->attach( callback(this,&EM1300::_char_recieved) );
+		for(uint16_t i = 0; i< sizeof(configuration_sentence)-1;i++){
+			while(!_serial->writable());
+			_serial->putc(configuration_sentence[i]);
+		}
+		rec_timer.reset();
+		rec_timer.start();
+
+		//wait for reply or timeout
+		while(_configuration_state != EM1300_CONFIGURED ){
+			if(rec_timer.read_ms() > 500){
+				//InterruptLogger::log("EM1300","configuration timeout\n");
+				_configuration_state = EM1300_CONFIGURATION_TIMEOUT;
+				break;
+			}
+		}
+
+		//try it on 115200 if necessary
+		_serial->baud(115200);
+		if(_configuration_state != EM1300_CONFIGURED){		//not configured on 9600, try it on baudrate
+			_configuration_state = EM1300_WAITING_FOR_REPLY;
+
+			//write configuration sentence on 115200
+			for(uint16_t i = 0; i< sizeof(configuration_sentence)-1;i++){
+				while(!_serial->writable());
+				_serial->putc(configuration_sentence[i]);
+			}
+
+			//wait for reply or timeout
+			rec_timer.reset();
+			rec_timer.start();
+			while(_configuration_state != EM1300_CONFIGURED ){
+				if(rec_timer.read_ms() > 200){
+					_configuration_state = EM1300_CONFIGURATION_TIMEOUT;
+					break;
+				}
+			}
+
+			//check state
+			if(_configuration_state == EM1300_CONFIGURED){
+				//printf("configured on 115200\n");
+			}else{
+				//printf("not configured\n");
+			}
+		}else{
+			//printf("configured on 9600\n");
+		}
+
 		_receiving = false;
 		_row = NULL;
+
+
 	}
 
 	void attach_new_barcode_cb(Callback<void(void)> func){
@@ -65,6 +136,10 @@ public:
 			sprintf(ps+i,"%c",p->code[i]);
 		}
 		sprintf(ps+p->len,"\0");
+	}
+
+	int get_state(){
+		return _configuration_state;
 	}
 
 	static bool is_ean8(barcode_t *bc){
@@ -108,10 +183,15 @@ protected:
 	bool _receiving;
 	float _timeout_val;
 	Callback<void(void)> _new_bc_cb;
+	int _term_counter;
+
+
+	volatile int _configuration_state;
+
 
 	void _timeout_cb(){
 		//_serial->detach();
-		_receiving = false;
+
 		if(_row != NULL){
 			_buffer.put(_row);
 
@@ -120,12 +200,28 @@ protected:
 				_new_bc_cb.call();
 			}
 		}
-
+		_receiving = false;
 		//_serial->attach(callback(this,&EM1300::_char_recieved));
 	}
 
 	void _char_recieved(){
 		char tmp = _serial->getc();
+		//process configuration reply
+		if(_configuration_state == EM1300_WAITING_FOR_REPLY){
+			if(tmp == '^'){
+				_term_counter++;
+			}
+			if(_term_counter == 4){
+				//InterruptLogger::log("EM1300","configured\n");
+				_configuration_state = EM1300_CONFIGURED;
+			}
+			return;
+		}
+
+		//check if configured
+		if(_configuration_state != EM1300_CONFIGURED){
+			return;
+		}
 
 		//if not receving
 		if(!_receiving){
@@ -142,8 +238,6 @@ protected:
 		//attach timeout
 		_timeout.attach(callback(this,&EM1300::_timeout_cb),_timeout_val);
 	}
-
-
 
 };
 
