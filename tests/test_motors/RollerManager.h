@@ -159,6 +159,19 @@ protected:
 	int				_changer_poster_start, _changer_poster_end, _changer_now;
 
 
+	void _epic_error_occured(int err){
+		pm.unlock_mm();
+		printf("epic error (%d) occured on poster manager, unlocking\n",err);
+		switch(err){
+		case POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT:
+			break;
+		case POSTER_EPIC_ERROR_NO_BARCODE:
+			break;
+		default:
+			printf("unknown error %d\n",err);
+		}
+	}
+
 	void print_logger_error(){
 		printf("logger errors: %d\n",InterruptLogger::get_alloc_error());
 	}
@@ -217,16 +230,20 @@ protected:
 
 	void thread_function(void){
 		// Barcode reader
-		br = new EM1300(Y10,Y09,115200);
+		InterruptLogger::init(&evt);
+		br = new EM1300(Y10,Y09);
+		if(br->get_state()){
+			printf("barcode reader init error %d\n",br->get_state());
+		}
 		evt.dispatch(0);
 		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
 
 		evt.dispatch(0);
-		InterruptLogger::init(&evt);
+		pm.attach_epic_error_cb(evt.event(callback(this,&RollerManager::_epic_error_occured)));
 		evt.call_every(5000,callback(this,&RollerManager::print_logger_error));
 		while(1){
 			br_timer.start();
-			 evt.dispatch_forever();
+			evt.dispatch_forever();
 		}
 	}
 
