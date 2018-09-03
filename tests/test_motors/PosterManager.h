@@ -14,7 +14,7 @@
 
 
 #define POSTER_MAX_CNT 10
-#define POSTER_CALI_TIMEOUT 3.0
+#define POSTER_CALI_TIMEOUT 3.3
 enum{
 	POSTERS_NOT_REQ = 0,
 	POSTERS_REQ,				//i dont know anything
@@ -22,6 +22,11 @@ enum{
 	POSTERS_PHASE_2,			//finding bot stop
 	POSTERS_PHASE_3,			//rolling to last poster
 	POSTERS_CALIBRATION_DONE	//calibration done
+};
+
+enum{
+	POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT = 1,	//barcode timeout in calibration phase 1
+	POSTER_EPIC_ERROR_NO_BARCODE				//expected barcode not received multiple times
 };
 
 
@@ -43,6 +48,7 @@ public:
 		_calibration_phase = POSTERS_NOT_REQ;
 		_poster_cnt = 0;
 		_setting_in_progress = false;
+		_rolls_without_bc = 0;
 		//_calibrated = false;
 	}
 
@@ -61,6 +67,13 @@ public:
 	 * @param func function to be called
 	 */
 	void attach_calibration_timeout_cb(Callback<void(void)> func);
+
+	/**
+	 * Attach callback that is called when epic error occured.
+	 *
+	 * @param func function to be called
+	 */
+	void attach_epic_error_cb(Callback<void(int)> func);
 
 	/**
 	 * This function should be called by upper layer when new barcode is received.
@@ -118,6 +131,8 @@ public:
 	 */
 	float _time_to_run(uint8_t ii, uint8_t jj);
 
+
+
 protected:
 	MotorsManager _mm;
 	uint8_t 	_poster_cnt;
@@ -153,6 +168,7 @@ protected:
 
 	Callback<void(int8_t)> _cali_done_cb;
 	Callback<void(void)> _cali_timeout_cb;
+	Callback<void(int)> _epic_error_cb;
 
 	barcode_t _poster_bc[10];
 
@@ -160,6 +176,8 @@ protected:
 	float _speed[POSTER_MAX_CNT];
 	float _dtd[POSTER_MAX_CNT];
 	float _dtu[POSTER_MAX_CNT];
+
+	uint32_t _rolls_without_bc;
 };
 
 

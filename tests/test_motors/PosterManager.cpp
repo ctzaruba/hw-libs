@@ -55,6 +55,11 @@ void PosterManager::attach_calibration_timeout_cb(Callback<void(void)> func){
 	_cali_timeout_cb = callback(func);
 }
 
+void PosterManager::attach_epic_error_cb(Callback<void(int)> func){
+	__TRACE("attaching _epic_error_cb\n");
+	_epic_error_cb = callback(func);
+}
+
 /**
  * This function should be called by upper layer when new barcode is received.
  *
@@ -66,7 +71,10 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 		return;
 	}*/
 
-
+	if(_calibration_phase == POSTERS_PHASE_1){
+		__TRACE("###\trecevied some barcode while finding bottom stop - detaching\n");
+		_calibration_timeout.detach();
+	}
 	if(strcmp(rec->code,top_stop_bc) == 0){	//barcode is top stop
 		if(_calibration_phase == POSTERS_PHASE_2){	//calibration phase is 2
 			_calibration_phase = POSTERS_PHASE_3;	//switch to phase 3
@@ -93,10 +101,10 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 			    _dtd[i] = 0.78/speed2[i] + 0.13;
 			    __TRACE("\t\ti = %d, dt1 = %f dt2 = %f\n",i,_dtu[i-1],_dtd[i]);
 			}
-			_dtd[0] = _dtd[1];
+			_dtd[0] = _dtd[1]*0.95;
 
 			//stop with large overlap to cancel gravity and attach on stop done
-			_mm.stop(0.05, callback(this,&PosterManager::_stop_done) );
+			_mm.stop(0.4, callback(this,&PosterManager::_stop_done) );
 
 			//print barcodes
 			for(uint8_t i = 1; i <= _poster_cnt; i++){
@@ -111,6 +119,7 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 		}
 	}else if(strcmp(rec->code,bot_stop_bc) == 0){ //barcode is bot stop
 		if(_calibration_phase == POSTERS_PHASE_1){	//calibration phase is 1
+			_calibration_timeout.detach();
 			_calibration_phase = POSTERS_PHASE_2;	//switch to phase 2
 
 			//stop and attach on stop done
@@ -182,10 +191,12 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 					if(*p == *rec){	//found desired barcode
 						__INFO("attaching %f for poster %d up\n",_dtu[_actual_poster-2],_actual_poster);
 
+						_rolls_without_bc = 0;
 						//change stop timeout
 						_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtu[_actual_poster-2]);
 					}else{
 						__ERROR("found unexpected barcode\n");
+						_cali_to();
 					}
 				}else{	//first poster desired, barcode not expected
 					__ERROR("asi prejeto\n");
@@ -201,10 +212,12 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 				__TRACE("found barcode '%s'\n",temp);
 				if(*p == *rec){
 					__INFO("attaching %f for poster %d down\n",_dtd[_actual_poster-1],_actual_poster);
+					_rolls_without_bc = 0;
 					//change stop timeout
 					_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtd[_actual_poster-1]);
 				}else{
 					__ERROR("found unexpected barcode\n");
+					_cali_to();
 				}
 			}else{
 				//found barcode when stopped
@@ -250,6 +263,7 @@ int PosterManager::set_poster(uint8_t post){
 	_actual_poster = post;	//set desired poster as actual poster
 	_run_time.reset();
 	_run_time.start();
+	_rolls_without_bc++;
 	if(difference > 0){		//we should run up
 		__INFO("running %d posters up\n",difference);
 		_mm.run_up(50.0);
@@ -325,6 +339,7 @@ int PosterManager::calibrate(){
 	__INFO("Calibrating\n");
 	_poster_cnt = 0;
 	_calibration_phase = POSTERS_PHASE_1;
+	_calibration_timeout.attach(callback(this,&PosterManager::_cali_to),7.0);
 	_mm.run_up(50.0);	//try to find bot stop
 	return 0;
 }
@@ -391,6 +406,15 @@ void PosterManager::_stop_wrapper(){
 	}
 	_last_bc_timer.stop();
 	__INT_LOG("stopping after %d ms on %d\n",_last_bc_timer.read_ms(),_actual_poster);
+	if(_rolls_without_bc > 10){
+		_mm.emergency_stop();
+		__INT_LOG("poster manager did not received barcode too many times; emergency stopping\n");
+		if(_epic_error_cb){
+			__INT_LOG("calling epic error callback\n");
+			_epic_error_cb.call(POSTER_EPIC_ERROR_NO_BARCODE);
+		}
+	}
+	__INT_LOG("without barcode = %d\n",_rolls_without_bc);
 	if(_mm.is_running_down()){		//calibration done
 		__INT_LOG("requesting to stop after setting poster after %d ms\n",_run_time.read_ms());
 		//motors running down stop with larger overlap
@@ -455,6 +479,13 @@ barcode_t* PosterManager::_get_poster_bc(uint8_t i){	//poster 1..._poster_cnt
  */
 void PosterManager::_cali_to(){
 	_mm.emergency_stop();
+	if(_calibration_phase == POSTERS_PHASE_1){ //timeout while finding bottom stop
+		__INT_LOG("timeout while finding bottom stop\n");
+		if(_epic_error_cb){
+			_epic_error_cb.call(POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT);
+		}
+		return;
+	}
 	_calibration_phase = POSTERS_NOT_REQ;
 	__TRACE("calibration timeout\n");
 	if(_cali_timeout_cb){
