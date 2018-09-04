@@ -48,6 +48,14 @@ public:
 	void send(uint8_t addr, uint8_t cmd);
 
 	/**
+	 * Receive reply after sending a command
+	 *
+	 * @param none
+	 * @return response or -1 if failed
+	 */
+	int recieve();
+
+	/**
 	 * Init and assign short addresses.
 	 */
 	void init();
@@ -66,8 +74,6 @@ private:
 	void _write_bit(bool bit);
 
 	void _recv_bit(bool bit);
-
-	int _recieve();
 
 	void _recv_rise();
 

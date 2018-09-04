@@ -78,7 +78,7 @@ void Dali::init() {
 			send(0b10101001, 0b00000000); //compare
 
 
-			if (_recieve() == -1)
+			if (recieve() == -1)
 			{
 				__TRACE("low\n");
 				low_longadd = longadd;
@@ -169,7 +169,7 @@ void Dali::_recv_bit(bool bit){
 
 }
 
-int Dali::_recieve(){
+int Dali::recieve(){
 	Timer tim;
 	tim.start();
 	while(_recieving){
