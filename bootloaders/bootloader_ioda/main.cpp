@@ -807,8 +807,6 @@ void catastrophic_failure(){
 void bootloader_print(const char* format, ...){
 
 	char buffer[256];
-	uint8_t crc8;
-	char tmp[8];
 
 	// sprintf to buffer
 	va_list args;
