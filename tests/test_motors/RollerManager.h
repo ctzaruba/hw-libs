@@ -58,36 +58,7 @@ public:
 
 
 	RollerManager(void){
-		poster_changing = true;
 
-		piezo = new PwmOut(Y26);
-		piezo->write(0.5);
-		piezo->period_us(336);
-
-
-		//br->attach_new_barcode_cb(NULL);
-
-		// Remote controller
-		rm = new RMController(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
-		rm->attach_pushed(evt.event(this, &RollerManager::button_pushed));
-		rm->attach_released(evt.event(this, &RollerManager::button_released));
-
-		// Poster manager
-		pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
-		pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
-		if(rm->get_state(RMControllerMAN)){
-			pm.lock_mm();
-			evt.call_in(2000, this, &RollerManager::calibrate_wrap);
-			poster_changing = true;
-		}else{
-			mm1.lock();
-			if(rm->get_state(RMControllerONOFF)){
-				mm1.power_off();
-			}
-		}
-		//mm1.lock();
-		piezo->write(0);
-		MotorsManager::attach_error_cb(evt.event(this, &RollerManager::mot_err_occ));
 		//piezo.write(0);
 		//mm1.lock();
 
@@ -229,18 +200,56 @@ protected:
 
 
 	void thread_function(void){
-		// Barcode reader
+
+		poster_changing = true;
+
+		//interrupt logger
 		InterruptLogger::init(&evt);
+
+		//init piezo
+		piezo = new PwmOut(Y26);
+		piezo->write(0.5);
+		piezo->period_us(336);
+
+
+
+
+		//init and handle barcode reader
 		br = new EM1300(Y10,Y09);
 		if(br->get_state()){
 			printf("barcode reader init error %d\n",br->get_state());
 		}
-		evt.dispatch(0);
 		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
 
-		evt.dispatch(0);
+
+		// Poster manager
+		pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
+		pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
 		pm.attach_epic_error_cb(evt.event(callback(this,&RollerManager::_epic_error_occured)));
+
+		//init and handle remote controller after power on
+		rm = new RMController(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
+		rm->attach_pushed(evt.event(this, &RollerManager::button_pushed));
+		rm->attach_released(evt.event(this, &RollerManager::button_released));
+		if((rm->get_state(RMControllerMAN) || !rm->is_connected()) && br->get_state() == EM1300_CONFIGURED){
+			pm.lock_mm();
+			evt.call_in(2000, this, &RollerManager::calibrate_wrap);
+			poster_changing = true;
+		}else{
+			mm1.lock();
+			if(rm->get_state(RMControllerONOFF)){
+				mm1.power_off();
+			}
+		}
+
+		piezo->write(0);
+
+		//attach error callback for motors
+		MotorsManager::attach_error_cb(evt.event(this, &RollerManager::mot_err_occ));
+
+		//print logger errors every 5 s
 		evt.call_every(5000,callback(this,&RollerManager::print_logger_error));
+
 		while(1){
 			br_timer.start();
 			evt.dispatch_forever();
@@ -332,9 +341,14 @@ protected:
 		case RMControllerMAN:
 			printf("using motors for posters\n");
 			mm1.unlock();
-			pm.lock_mm();
-			poster_changing = true;
-			evt.call(this, &RollerManager::calibrate_wrap);
+			if(br->get_state() == EM1300_CONFIGURED){
+				pm.lock_mm();
+				poster_changing = true;
+				evt.call(this, &RollerManager::calibrate_wrap);
+			}else{
+				printf("cant lock poster manager - barcode reader not properly initiated\n");
+			}
+
 		break;
 
 		case RMControllerXX:
