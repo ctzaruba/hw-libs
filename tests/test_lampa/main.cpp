@@ -28,6 +28,9 @@ I2C 			i2c(Y20, Y21);	// data, clk
 SHT21 			sht(&i2c);
 ms5637 			ms(&i2c);
 
+int dali_min = 0;
+int dali_max = 0;
+
 void set_val_analog(float val);
 void set_val_dali(float val);
 void to_computer(const char* format, ...);
@@ -83,6 +86,28 @@ void init(){
 
 	// rele zustane zapnuto
 	rele_out = 1;
+
+	/*
+	 * Each driver is different - request minimum and maximum diming level
+	 * http://www.rayzig.com/manual/rayzig.html?DALIcommands.html
+	 */
+
+	// wait needed after enabling relay
+	Thread::wait(1000);
+
+	// request min level
+	dali.send(BROADCAST_C, 0xA2);
+
+	dali_min = dali.recieve();
+
+	// wait after receive
+	Thread::wait(100);
+
+	// request max level
+	dali.send(BROADCAST_C, 0xA1);
+
+	dali_max = dali.recieve();
+
 }
 
 
@@ -90,8 +115,6 @@ void init(){
  * Main loop function.
  */
 void loop(){
-
-	to_computer("starting test\n");
 
 	// light up
 	for(float i = 0; i<1.0; i+=0.05){
@@ -101,6 +124,10 @@ void loop(){
 		light_info();
 		Thread::wait(500);
 	}
+
+	to_computer("ip = %s\n", Byzance::get_ip_address());
+
+	to_computer("dali_min = %d, dali_max = %d\n", dali_min, dali_max);
 
 	meteo_info();
 
@@ -113,8 +140,11 @@ void loop(){
 		to_computer("intensity = %f\n", i);
 	}
 
+	to_computer("ip = %s\n", Byzance::get_ip_address());
+
 	meteo_info();
 
+	to_computer("dali_min = %d, dali_max = %d\n", dali_min, dali_max);
 }
 
 void set_val_analog(float val){
@@ -131,8 +161,8 @@ void set_val_analog(float val){
 
 void set_val_dali(float val){
 
-	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
-	int my_val =  (int)(160 + val * (float)(245 - 160));	// Dimming 0-100% in range 160-245 (Meanwell LED driver).
+	// rescale dimming
+	int my_val =  (int)(dali_min + val * (float)(dali_max - dali_min));	// Dimming 0-100% in range
 
 	to_computer("Dimming level DALI = %d (%4.2f)\n", my_val, val);
 

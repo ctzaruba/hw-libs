@@ -37,6 +37,9 @@ char 				text_array[32];
 
 #if USE_DALI
 	Dali 			dali(Y08, Y07);
+
+	int dali_min = 0;
+	int dali_max = 0;
 #endif
 
 #if USE_METEO
@@ -88,10 +91,10 @@ ANALOG_INPUT(blocko_dimm_dali, {
 #if USE_RELAY
 DIGITAL_INPUT(blocko_rele, {
 	if(value == 0){
-		to_computer("Setting rellay state to = %d\n", (int) 0);
+		to_computer("Setting relay state to = %d\n", (int) 0);
 		rele_out = 0;
 	} else {
-		to_computer("Setting rellay state to = %d\n", (int) 1);
+		to_computer("Setting relay state to = %d\n", (int) 1);
 		rele_out = 1;
 	}
 });
@@ -155,6 +158,26 @@ void init(){
 	dali.send(BROADCAST_C, RESET);
 	Thread::wait(10);
 	dali.init();
+
+	/*
+	 * Each driver is different - request minimum and maximum diming level
+	 * http://www.rayzig.com/manual/rayzig.html?DALIcommands.html
+	 */
+
+	Thread::wait(1000);
+
+	// request min level
+	dali.send(BROADCAST_C, 0xA2);
+
+	dali_min = dali.recieve();
+
+	// wait after receive
+	Thread::wait(100);
+
+	// request max level
+	dali.send(BROADCAST_C, 0xA1);
+
+	dali_max = dali.recieve();
 #endif
 
 #if USE_METEO
@@ -282,8 +305,8 @@ void set_val_analog(float val){
 #if USE_DALI
 void set_val_dali(float val){
 
-	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
-	int my_val =  (int)(160 + val * (float)(245 - 160));	// Dimming 0-100% in range 160-245 (Meanwell LED driver).
+	// rescale diming
+	int my_val =  (int)(dali_min + val * (float)(dali_max - dali_min));
 
 	to_computer("Dimming level to DALI itf from Blocko = %d (%4.2f)\n", my_val, val);
 
