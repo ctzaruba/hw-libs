@@ -70,6 +70,9 @@ public:
 		return 0;
 	}
 
+	uint16_t get_average_current(void){
+		return current_avg;
+	}
 
 	uint8_t status(void){
 		__TRACE("Current status: %5d\n", current_avg);

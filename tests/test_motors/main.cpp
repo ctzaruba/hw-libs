@@ -11,6 +11,13 @@
 
 #define I2C_FREQUENCY			100000
 
+#define	FB_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER		(101)
+#define	FB_POSTERS_OUT_OF_RANGE							(201)
+#define	FB_CHANGER_PERIOD_RANGE_TOO_HIGH				(301)
+#define	FB_CHANGER_PERIOD_RANGE_TOO_LOW					(302)
+#define	FB_RFID_NOT_CONNECTED							(401)
+#define	FB_RFID_ERROR									(402)
+
 #if USE_RFID
 	MFRC522		RfChip(Y20, Y21, I2C_FREQUENCY);
 	char		rfid_buffer[24];
@@ -43,6 +50,7 @@
 void to_computer(const char* format, ...);
 
 
+ANALOG_OUTPUT(roller_feedback);
 
 #if USE_ROLLER
 /**
@@ -54,15 +62,23 @@ MESSAGE_INPUT(roller_range, INTEGER, INTEGER, {
 	uint8_t ret = roller.set_changer_range(arg1, arg2);
 
 	if(ret != 0){
+		roller_feedback(FB_POSTERS_OUT_OF_RANGE);
 		to_computer("Roller range: failed %d\n", ret);
 	}
 });
 
 /*
- * Blocko output - pster changing period (miliseconds)
+ * Blocko output - poster changing period (miliseconds)
  */
 ANALOG_INPUT(roller_period, {
-	to_computer("Roller period: %dms, ret=%d\n", (int)value, roller.set_changer_period((int)value));
+		uint8_t ret = roller.set_changer_period((int)value);
+
+	if(ret == 1){
+		roller_feedback(FB_CHANGER_PERIOD_RANGE_TOO_LOW);
+	} else if(ret == 2){
+		roller_feedback(FB_CHANGER_PERIOD_RANGE_TOO_HIGH);
+	}
+	to_computer("Roller period: %dms, ret=%d\n", (int)value, ret);
 });
 
 
@@ -74,6 +90,7 @@ DIGITAL_INPUT(roller_start_calibration, {
 
 	uint8_t ret = roller.start_calibration();
 	if(ret != 0){
+		roller_feedback(FB_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER);
 		to_computer("Roller start calibration: failed %d\n", ret);
 	}
 });
@@ -114,7 +131,10 @@ DIGITAL_INPUT(backlight_active, {
  * Blocko input - get light status
  */
 ANALOG_OUTPUT(backlight_status);
+ANALOG_OUTPUT(backlight_current);
 #endif
+
+
 
 
 /*
@@ -193,9 +213,11 @@ void init(){
 		to_computer("\n");
 		// When 0x00 or 0xFF is returned, communication probably failed
 		if ((v == 0x00) || (v == 0xFF)) {
+			roller_feedback(FB_RFID_NOT_CONNECTED);
 			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
 		}
 	} else {
+		roller_feedback(FB_RFID_ERROR);
 		to_computer("***************************\n");
 		to_computer("   CARD READER ERROR\n");
 		to_computer("***************************\n");
@@ -216,6 +238,7 @@ void loop(){
 #if USE_BACKLIGHT
 	// Send backligth status to blocko
 	backlight_status(light.status());
+	backlight_current(light.get_average_current());
 #endif
 
 #if USE_ROLLER
