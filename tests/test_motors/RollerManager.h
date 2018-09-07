@@ -32,6 +32,24 @@
 #define ROLLERDRIVE_CHANGER_PERIOD_MAX		((uint32_t) 120000)	// ms
 #define ROLLERDRIVE_CHANGER_PERIOD_DEFAULT	((uint32_t) 10000)	// ms
 
+enum{
+	ROLLER_NO_ERROR = 0,
+	ROLLER_ERROR_BARCODE_READER_INIT = 1,
+	ROLLER_ERROR_CALIBRATION_FAILED_RETRY,
+	ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY,
+	ROLLER_ERROR_NO_BARCODES,
+	ROLLER_ERROR_NO_BOTTOM_STOP
+
+};
+
+/* testovani chyb
+ *
+ * ROLLER_ERROR_BARCODE_READER_INIT - odpojit čtečku před startem pripojením napajení
+ * ROLLER_ERROR_CALIBRATION_FAILED_RETRY - zakrýt kod na jednom plakatu
+ * ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY - nechat opakovat predchozi chybu
+ * ROLLER_ERROR_NO_BARCODES - po uspesne klaibraci zakrýt čtečku
+ * ROLLER_ERROR_NO_BOTTOM_STOP - najet co nejvýše, zakrýt čtečku a spustit kalibraci
+ */
 
 class RollerManager{
 
@@ -61,7 +79,8 @@ public:
 
 		//piezo.write(0);
 		//mm1.lock();
-
+		_internal_error = ROLLER_NO_ERROR;
+		_cali_failed_cnt = 0;
 		_roller_thread.set_priority(osPriorityNormal);
 		_roller_thread.start(callback(this, &RollerManager::thread_function));
 	};
@@ -114,6 +133,21 @@ public:
 		return pm.calibrate();
 	}
 
+	void attach_error_cb(Callback<void(int)> func){
+		_error_cb = callback(func);
+	}
+
+	int get_barcode_state(){
+		if(br){
+			return br->get_state();
+		}
+		return -1;	//barcode reader does not exist
+	}
+
+	int get_internal_error(){
+		return _internal_error;
+	}
+
 
 protected:
 	MotorsManager 	mm1;
@@ -125,9 +159,12 @@ protected:
 	EventQueue 		evt;
 	bool 			poster_changing;
 	Thread 			_roller_thread;
+	Callback<void(int)> _error_cb;
+	uint8_t			_cali_failed_cnt;
 
 	uint32_t		_changer_period_ms;
 	int				_changer_poster_start, _changer_poster_end, _changer_now;
+	int _internal_error;
 
 
 	void _epic_error_occured(int err){
@@ -135,8 +172,10 @@ protected:
 		printf("epic error (%d) occured on poster manager, unlocking\n",err);
 		switch(err){
 		case POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT:
+			_handle_error_event(ROLLER_ERROR_NO_BOTTOM_STOP);
 			break;
 		case POSTER_EPIC_ERROR_NO_BARCODE:
+			_handle_error_event(ROLLER_ERROR_NO_BARCODES);
 			break;
 		default:
 			printf("unknown error %d\n",err);
@@ -208,7 +247,7 @@ protected:
 
 		//init piezo
 		piezo = new PwmOut(Y26);
-		piezo->write(0.5);
+		piezo->write(0.0);
 		piezo->period_us(336);
 
 
@@ -217,6 +256,7 @@ protected:
 		//init and handle barcode reader
 		br = new EM1300(Y10,Y09);
 		if(br->get_state()){
+			_handle_error_event(ROLLER_ERROR_BARCODE_READER_INIT);
 			printf("barcode reader init error %d\n",br->get_state());
 		}
 		br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
@@ -259,6 +299,8 @@ protected:
 
 
 	void start_poster_change(int8_t poster_count){
+		_internal_error = ROLLER_NO_ERROR;
+		_cali_failed_cnt = 0;
 		printf("Calibration done!!! (poster count=%d)\n\n", poster_count);
 		poster_changing = true;
 
@@ -412,8 +454,46 @@ protected:
 	}
 
 	void calibration_failed(){
-		printf("Calibration failed, retry\n\n");
-		evt.call_in(2000, this, &RollerManager::calibrate_wrap);
+		if(_cali_failed_cnt < 3){
+			_cali_failed_cnt++;
+			Console::warn("Calibration failed, retry\n");
+			printf("Calibration failed, retry\n");
+			evt.call_in(2000, this, &RollerManager::calibrate_wrap);
+			_handle_error_event(ROLLER_ERROR_CALIBRATION_FAILED_RETRY);
+		}else{
+			Console::error("Calibration failed too many times.\n");
+			printf("Calibration failed too many times.\n");
+			pm.unlock_mm();
+			_handle_error_event(ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY);
+		}
+	}
+
+	void _handle_error_event(int err){
+		switch(err){
+		case ROLLER_ERROR_BARCODE_READER_INIT:
+			//switch internal status
+			_internal_error = ROLLER_ERROR_BARCODE_READER_INIT;
+		break;
+		case ROLLER_ERROR_CALIBRATION_FAILED_RETRY:
+			//do nothing
+		break;
+		case ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY:
+			//switch internal status
+			_internal_error = ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY;
+		break;
+		case ROLLER_ERROR_NO_BARCODES:
+			_internal_error = ROLLER_ERROR_NO_BARCODES;
+			//switch internal status
+		break;
+		case ROLLER_ERROR_NO_BOTTOM_STOP:
+			_internal_error = ROLLER_ERROR_NO_BOTTOM_STOP;
+			//switch internal status
+		break;
+		}
+		if(_error_cb){
+			_error_cb.call(err);
+		}
+
 	}
 
 };
