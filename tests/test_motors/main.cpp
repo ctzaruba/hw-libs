@@ -110,6 +110,16 @@ ANALOG_OUTPUT(roller_poster_now);
  * Blocko input - is roller calibrated?
  */
 DIGITAL_OUTPUT(roller_is_calibrated);
+
+/*
+ * Blocko input - roller error state
+ */
+ANALOG_OUTPUT(roller_error_state);
+
+/*
+ * Blocko input - roller barcode reader state
+ */
+ANALOG_OUTPUT(roller_barcode_reader_state);
 #endif
 
 
@@ -147,6 +157,12 @@ MESSAGE_OUTPUT(rfid_string, STRING);
 #if USE_REED
 DIGITAL_OUTPUT(blocko_reed_open);
 #endif
+
+#if USE_ROLLER
+void roller_error_occured(int err){
+	to_computer("roller error %d\n",err);
+}
+#endif
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -157,7 +173,9 @@ void pre_init(){
 		ByzanceLogger::init(&pc);
 		pc.baud(115200);
 	#endif
-
+#if USE_ROLLER
+	roller.attach_error_cb(roller_error_occured);
+#endif
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 }
@@ -255,6 +273,10 @@ void loop(){
 	} else {
 		roller_is_calibrated(false);
 	}
+
+	roller_error_state(roller.get_internal_error());
+	roller_barcode_reader_state(roller.get_barcode_state());
+
 #endif
 
 #if USE_RFID
