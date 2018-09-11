@@ -326,6 +326,12 @@ constexpr DebugLevel_t WS2812_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool LIGHT_CLV_DEBUGGING = true;
 constexpr DebugLevel_t LIGHT_CLV_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
+/*
+ * Modbus library
+ */
+constexpr bool Modbus_DEBUGGING = true;
+constexpr DebugLevel_t Modbus_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
 #else
