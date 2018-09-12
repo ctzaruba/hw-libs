@@ -271,13 +271,13 @@ protected:
 		rm = new RMController(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
 		rm->attach_pushed(evt.event(this, &RollerManager::button_pushed));
 		rm->attach_released(evt.event(this, &RollerManager::button_released));
-		if((rm->get_state(RMControllerMAN) || !rm->is_connected()) && br->get_state() == EM1300_CONFIGURED){
+		if(rm->get_state(RMControllerMAN) && br->get_state() == EM1300_CONFIGURED){
 			pm.lock_mm();
 			evt.call_in(2000, this, &RollerManager::calibrate_wrap);
 			poster_changing = true;
 		}else{
 			mm1.lock();
-			if(rm->get_state(RMControllerONOFF)){
+			if(rm->get_state(RMControllerONOFF) && rm->is_connected()){
 				mm1.power_off();
 			}
 		}
