@@ -24,7 +24,7 @@ void Modbus::baud(int baud){
  * http://www.modbus.org/docs/Modbus_over_serial_line_V1_02.pdf
  * page 13; 2.5.1.1 MODBUS Message RTU Framing
  */
-int Modbus::transfer(uint8_t addr, Modbus_Func_t func, void* data, int len){
+int Modbus::tx(uint8_t addr, Modbus_Func_t func, void* data, uint8_t len){
 
 	uint8_t mod_data[32];
 
@@ -32,9 +32,11 @@ int Modbus::transfer(uint8_t addr, Modbus_Func_t func, void* data, int len){
 	memcpy(mod_data+1, &func, 1);
 	memcpy(mod_data+2, data, len);
 
+	/*
 	for(int i = 0; i<len; i++){
 		little_to_big_endian((uint16_t*)(mod_data+2)+i*2, len);
 	}
+	*/
 
 	uint16_t crc;
 
@@ -44,7 +46,7 @@ int Modbus::transfer(uint8_t addr, Modbus_Func_t func, void* data, int len){
 	memcpy(mod_data+2+len, &crc, 2);
 
 	for(int i = 0; i<len+2+2; i++){
-		__TRACE("byte[%d] = 0x%02X\n", i, mod_data[i]);
+		__TRACE("tx_byte[%d] = 0x%02X\n", i, mod_data[i]);
 	}
 
 	// set RS485 direction to send
@@ -64,21 +66,57 @@ int Modbus::transfer(uint8_t addr, Modbus_Func_t func, void* data, int len){
 	return 0;
 }
 
-int Modbus::read(uint8_t* data, int *len, uint32_t timeout){
+int Modbus::rx(uint8_t* addr, uint8_t* func, void* data, uint8_t* len, uint32_t timeout){
 
     osEvent evt = _mail_box.get(timeout);
     if (evt.status == osEventMail) {
         modbus_rx* rx = (modbus_rx*)evt.value.p;
 
-        memcpy(data, rx->data, rx->len);
+    	for(int i = 0; i<rx->len; i++){
+    		__TRACE("rx_byte[%d] = 0x%02X\n", i, rx->data[i]);
+    	}
 
-        *len = rx->len;
+        uint16_t crc_calc = 0;
+        uint16_t crc_rcvd = 0;
 
-        _mail_box.free(rx);
+        // last two bytes = CRC
+        crc_calc = calc_crc(rx->data, rx->len-2);
+        memcpy(&crc_rcvd, rx->data+(rx->len-2), 2);
 
-    	return 0;
+        // crc ERROR
+        if(crc_calc!=crc_rcvd){
+
+            _mail_box.free(rx);
+
+            __ERROR("CRC calc = 0x%04X, rcvd = 0x%04X\n", crc_calc, crc_rcvd);
+
+            // crc error
+            return -2;
+
+        }
+
+        // 1 byte addr + 1 byte func + 1 byte len info + 2 bytes CRC = 5 bytes overhead
+        if(rx->data[2]!=(rx->len-5)){
+
+        	// invalid length
+            return -3;
+        }
+
+    	*addr = rx->data[0];
+    	*func = rx->data[1];
+
+    	*len = rx->data[2];
+		memcpy(data, rx->data+3, rx->data[2]);
+
+		_mail_box.free(rx);
+
+		// OK
+	   	return 0;
+
     }
 
+    // nothing received in given timeout
+    __ERROR("response timed out\n");
     return -1;
 
 }
@@ -103,27 +141,6 @@ uint16_t Modbus::calc_crc(uint8_t* buf, int len){
     return crc;
 }
 
-void Modbus::little_to_big_endian(uint16_t *data, int len){
-
-	uint16_t tmp;
-
-	for(int i = 0; i< len; i++){
-
-		// grab original MSB
-		tmp = data[i]&0xFF00;
-
-		// move original LSB to MSB position
-		data[i]<<=8;
-
-		// move original MSB to LSB position
-		tmp>>=8;
-
-		// stick new MSB + LSB to single byte
-		data[i]|=tmp;
-	}
-
-}
-
 void Modbus::received_char(){
 
 	_waiting = 0;
@@ -145,18 +162,11 @@ void Modbus::received_char(){
 void Modbus::timeout_callback(){
 
 	if(_waiting){
-		//cnt++;
 
-		//__TRACE("string received\n");
 		modbus_rx *packet = NULL;
 
 		packet = _mail_box.alloc();
 
-		/*
-		for(uint32_t i = 0; i<32; i++){
-			packet->data[i] = i;
-		}
-		*/
 		memcpy(packet->data, _tmp_rx.data(), _tmp_rx.size());
 
 		packet->len = _tmp_rx.size();
@@ -169,16 +179,4 @@ void Modbus::timeout_callback(){
 	}
 
 }
-
-/*
-void Modbus::get_cnt(){
-
-	for(uint32_t i = 0; i<_tmp_rx.size(); i++){
-		__TRACE("rx = 0x%02X\n", _tmp_rx.at(i));
-	}
-
-	_tmp_rx.clear();
-
-}
-*/
 

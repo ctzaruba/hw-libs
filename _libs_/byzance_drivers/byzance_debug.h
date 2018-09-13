@@ -330,7 +330,13 @@ constexpr DebugLevel_t LIGHT_CLV_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
  * Modbus library
  */
 constexpr bool Modbus_DEBUGGING = true;
-constexpr DebugLevel_t Modbus_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t Modbus_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
+/*
+ * PRO380_Mod electrometer library
+ */
+constexpr bool PRO380_Mod_DEBUGGING = true;
+constexpr DebugLevel_t PRO380_Mod_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

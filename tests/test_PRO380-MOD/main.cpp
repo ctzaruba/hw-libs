@@ -1,7 +1,5 @@
 #include "byzance.h"
-#include "Modbus.h"
-
-#include "PRO380-MOD_registers.h"
+#include "PRO380_Mod.h"
 
 void to_computer(const char* format, ...);
 
@@ -29,8 +27,6 @@ void pre_init(){
 
 }
 
-Modbus electrometer(X11, X09, X12);
-
 void init(){
 
 }
@@ -38,33 +34,26 @@ void init(){
 void loop() {
 
 
-	pc.printf("modbus test\n");
+	pc.printf("electrometer test\n");
 
-	uint16_t el_data[2];
-	el_data[0] = (uint16_t)PRO380_MOD_REG_SERIAL_NUMBER_ADDR;
-	el_data[1] = (uint16_t)PRO380_MOD_REG_SERIAL_NUMBER_LEN;
+	PRO380_Mod electrometer(PRO380_MOD_ADDRESS, X11, X09, X12);
 
-	electrometer.transfer(PRO380_MOD_ADDRESS, READ_HOLDING_REGISTERS, el_data, 4);
+	uint16_t	tmp16;
+	uint32_t	tmp32;
+	float		tmpf;
 
-	//Thread::wait(10);
+	electrometer.get_serial_number(&tmp32);
+	to_computer("serial_number = 0x%04X\n", tmp32);
 
-	uint8_t rx_data[32];
-	int len = 0;
-	int rc = 0;
+	Thread::wait(1000);
 
-	rc = electrometer.read(rx_data, &len);
-	if(!rc){
-		to_computer("len = %d\n", len);
+	electrometer.get_meter_code(&tmp16);
+	to_computer("meter_code = 0x%02X\n", tmp16);
 
-		for(int i = 0; i< len; i++){
-			to_computer("rx_byte[%d] = 0x%02X\n", i, rx_data[i]);
-		}
+	Thread::wait(1000);
 
-	} else {
-		to_computer("nothing received\n");
-	}
-
-	//electrometer.get_cnt();
+	electrometer.get_voltage_L3(&tmpf);
+	to_computer("voltage L3 = %f\n", tmpf);
 
 	Thread::wait(1000);
 }
