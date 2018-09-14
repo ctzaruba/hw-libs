@@ -26,26 +26,21 @@ void Modbus::baud(int baud){
  */
 int Modbus::tx(uint8_t addr, Modbus_Func_t func, void* data, uint8_t len){
 
-	uint8_t mod_data[32];
+	uint8_t		mod_data[32];
+	uint16_t	crc;
 
 	memcpy(mod_data+0, &addr, 1);
 	memcpy(mod_data+1, &func, 1);
 	memcpy(mod_data+2, data, len);
-
-	/*
-	for(int i = 0; i<len; i++){
-		little_to_big_endian((uint16_t*)(mod_data+2)+i*2, len);
-	}
-	*/
-
-	uint16_t crc;
+	len+=2;
 
 	// endianity already resolved
-	crc = calc_crc(mod_data, len+2);
+	crc = calc_crc(mod_data, len);
 
-	memcpy(mod_data+2+len, &crc, 2);
+	memcpy(mod_data+len, &crc, 2);
+	len+=2;
 
-	for(int i = 0; i<len+2+2; i++){
+	for(int i = 0; i<len; i++){
 		__TRACE("tx_byte[%d] = 0x%02X\n", i, mod_data[i]);
 	}
 
@@ -53,7 +48,7 @@ int Modbus::tx(uint8_t addr, Modbus_Func_t func, void* data, uint8_t len){
 	_dir = 1;
 
 	// send payload
-	for(int i = 0; i<(len+2+2); i++){
+	for(int i = 0; i<len; i++){
 		_serial.putc(mod_data[i]);
 	}
 
@@ -137,6 +132,7 @@ uint16_t Modbus::calc_crc(uint8_t* buf, int len){
             }
         }
     }
+
     // Note, this number has low and high bytes swapped, so use it accordingly (or swap bytes)
     return crc;
 }
@@ -166,6 +162,11 @@ void Modbus::timeout_callback(){
 		modbus_rx *packet = NULL;
 
 		packet = _mail_box.alloc();
+
+		// buffer full
+		if(packet==NULL){
+			return;
+		}
 
 		memcpy(packet->data, _tmp_rx.data(), _tmp_rx.size());
 

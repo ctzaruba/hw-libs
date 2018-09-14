@@ -23,7 +23,9 @@ public:
 
 private:
 
-    void swap(uint8_t* data, uint8_t len);
+    int		query(uint16_t* tx_data, uint8_t tx_len, uint8_t* rx_data, uint8_t rx_len);
+
+    void	swap(uint8_t* data, uint8_t len);
 
     Modbus	_modbus;
 

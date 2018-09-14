@@ -10,122 +10,87 @@ PRO380_Mod::PRO380_Mod(uint8_t addr, PinName TX, PinName RX, PinName dir): _modb
 
 int PRO380_Mod::get_serial_number(uint32_t *val){
 
-	uint16_t tx_data[2];
-	uint8_t rx_data[32];
-	uint8_t len = 0;
-	int rc = 0;
-	uint8_t addr = 0;
-	uint8_t func = 0;
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
 
-	/*
-	 * send request
-	 */
 	tx_data[0] = PRO380_MOD_REG_SERIAL_NUMBER_ADDR;
 	tx_data[1] = PRO380_MOD_REG_SERIAL_NUMBER_LEN;
 
-	for(int i = 0; i<2; i++){
-		swap((uint8_t*)&tx_data[i], 2);
-	}
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
 
-	_modbus.tx(_addr, READ_HOLDING_REGISTERS, tx_data, sizeof(tx_data));
-
-
-	/*
-	 * get response
-	 */
-	rc = _modbus.rx(&addr, &func, &rx_data, &len);
-	if(rc){
-
-		__ERROR("************ RECEIVE ERROR %d\n", rc);
-		return rc;
-
-	} else {
-
-		swap(rx_data, len);
-
-		memcpy(val, rx_data, len);
-
-	}
+	return rc;
 
 }
 
 int PRO380_Mod::get_meter_code(uint16_t *val){
 
-	uint16_t tx_data[2];
-	uint8_t rx_data[32];
-	uint8_t len = 0;
-	int rc = 0;
-	uint8_t addr = 0;
-	uint8_t func = 0;
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
 
-	/*
-	 * send request
-	 */
 	tx_data[0] = PRO380_MOD_REG_METER_CODE_ADDR;
 	tx_data[1] = PRO380_MOD_REG_METER_CODE_LEN;
 
-	for(int i = 0; i<2; i++){
-		swap((uint8_t*)&tx_data[i], 2);
-	}
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
 
-	_modbus.tx(_addr, READ_HOLDING_REGISTERS, tx_data, sizeof(tx_data));
+	return rc;
 
-
-	/*
-	 * get response
-	 */
-	rc = _modbus.rx(&addr, &func, &rx_data, &len);
-	if(rc){
-
-		__ERROR("************ RECEIVE ERROR %d\n", rc);
-		return rc;
-
-	} else {
-
-		swap(rx_data, len);
-
-		memcpy(val, rx_data, len);
-
-	}
 
 }
 
 int PRO380_Mod::get_voltage_L3(float *val){
 
-	uint16_t tx_data[2];
-	uint8_t rx_data[32];
-	uint8_t len = 0;
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
+
+	tx_data[0] = PRO380_MOD_REG_L3_VOLTAGE_ADDR;
+	tx_data[1] = PRO380_MOD_REG_L3_VOLTAGE_LEN;
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
+
+}
+
+int PRO380_Mod::query(uint16_t* tx_data, uint8_t tx_len, uint8_t* rx_data, uint8_t rx_len) {
+
+	uint8_t tmp_rx[32];
 	int rc = 0;
 	uint8_t addr = 0;
 	uint8_t func = 0;
 
-	/*
-	 * send request
-	 */
-	tx_data[0] = PRO380_MOD_REG_L3_VOLTAGE_ADDR;
-	tx_data[1] = PRO380_MOD_REG_L3_VOLTAGE_LEN;
-
-	for(int i = 0; i<2; i++){
+	// modbus is big endian; MCU is little endian
+	// need to swap bytes before send
+	for(int i = 0; i<tx_len/2; i++){
 		swap((uint8_t*)&tx_data[i], 2);
 	}
 
-	_modbus.tx(_addr, READ_HOLDING_REGISTERS, tx_data, sizeof(tx_data));
+	/*
+	 * send request
+	 */
+	_modbus.tx(_addr, READ_HOLDING_REGISTERS, tx_data, tx_len);
 
 
 	/*
 	 * get response
 	 */
-	rc = _modbus.rx(&addr, &func, &rx_data, &len);
-	if(!rc){
+	rc = _modbus.rx(&addr, &func, tmp_rx, &rx_len);
+	if(rc){
 
-		swap(rx_data, len);
+		// error while receiving
+		return rc;
 
-		memcpy(val, rx_data, len);
-
-	} else {
-		__ERROR("************ RECEIVE ERROR %d\n", rc);
 	}
 
+	// modbus is big endian; MCU is little endian
+	// need to swap bytes after receive
+	swap(tmp_rx, rx_len);
+	memcpy(rx_data, tmp_rx, rx_len);
+
+	// okay
+	return 0;
 
 }
 
@@ -150,7 +115,7 @@ void PRO380_Mod::swap(uint8_t* data, uint8_t len) {
 
 	} else {
 
-		__ERROR("invalid length\n");
+		__ERROR("invalid length = %d\n", len);
 
 		return;
 	}

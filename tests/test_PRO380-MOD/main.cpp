@@ -33,27 +33,32 @@ void init(){
 
 void loop() {
 
-
-	pc.printf("electrometer test\n");
-
 	PRO380_Mod electrometer(PRO380_MOD_ADDRESS, X11, X09, X12);
 
 	uint16_t	tmp16;
 	uint32_t	tmp32;
 	float		tmpf;
 
-	electrometer.get_serial_number(&tmp32);
-	to_computer("serial_number = 0x%04X\n", tmp32);
+	int			rc = 0;
+
+	rc = electrometer.get_serial_number(&tmp32);
+	if(!rc){
+		to_computer("serial_number = 0x%08X\n", tmp32);
+	}
 
 	Thread::wait(1000);
 
 	electrometer.get_meter_code(&tmp16);
-	to_computer("meter_code = 0x%02X\n", tmp16);
+	if(!rc){
+		to_computer("meter_code = 0x%04X\n", tmp16);
+	}
 
 	Thread::wait(1000);
 
 	electrometer.get_voltage_L3(&tmpf);
-	to_computer("voltage L3 = %f\n", tmpf);
+	if(!rc){
+		to_computer("voltage L3 = %.3f\n", tmpf);
+	}
 
 	Thread::wait(1000);
 }
