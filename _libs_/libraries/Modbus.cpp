@@ -24,7 +24,7 @@ void Modbus::baud(int baud){
  * http://www.modbus.org/docs/Modbus_over_serial_line_V1_02.pdf
  * page 13; 2.5.1.1 MODBUS Message RTU Framing
  */
-int Modbus::tx(uint8_t addr, Modbus_Func_t func, void* data, uint8_t len){
+int Modbus::tx(uint8_t addr, Modbus_func_t func, void* data, uint8_t len){
 
 	uint8_t		mod_data[32];
 	uint16_t	crc;
@@ -73,6 +73,21 @@ int Modbus::rx(uint8_t* addr, uint8_t* func, void* data, uint8_t* len, uint32_t 
 
         uint16_t crc_calc = 0;
         uint16_t crc_rcvd = 0;
+
+        __TRACE("rx_len = %d\n", rx->len);
+
+        if(rx->len<3){
+
+        	// invalid length
+        	return -3;
+        }
+
+        // error codes are 0x81, 0x82, 0x83
+        if(rx->data[1]&0x80){
+
+        	// exception code
+        	return rx->data[2];
+        }
 
         // last two bytes = CRC
         crc_calc = calc_crc(rx->data, rx->len-2);
@@ -161,7 +176,7 @@ void Modbus::timeout_callback(){
 
 		modbus_rx *packet = NULL;
 
-		packet = _mail_box.alloc();
+		packet = _mail_box.calloc();
 
 		// buffer full
 		if(packet==NULL){
