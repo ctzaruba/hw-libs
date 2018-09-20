@@ -78,6 +78,8 @@ int Modbus::rx(uint8_t* addr, uint8_t* func, void* data, uint8_t* len, uint32_t 
 
         if(rx->len<3){
 
+        	_mail_box.free(rx);
+
         	// invalid length
         	return -3;
         }
@@ -85,8 +87,17 @@ int Modbus::rx(uint8_t* addr, uint8_t* func, void* data, uint8_t* len, uint32_t 
         // error codes are 0x81, 0x82, 0x83
         if(rx->data[1]&0x80){
 
+        	int rc = 0;
+
+        	// need to backup rc value, because it will be freed in the next step
+        	rc = rx->data[2];
+
+        	_mail_box.free(rx);
+
+        	__WARNING("returning error code = %d\n", rc);
+
         	// exception code
-        	return rx->data[2];
+        	return rc;
         }
 
         // last two bytes = CRC
@@ -108,6 +119,8 @@ int Modbus::rx(uint8_t* addr, uint8_t* func, void* data, uint8_t* len, uint32_t 
         // 1 byte addr + 1 byte func + 1 byte len info + 2 bytes CRC = 5 bytes overhead
         if(rx->data[2]!=(rx->len-5)){
 
+        	_mail_box.free(rx);
+
         	// invalid length
             return -3;
         }
@@ -126,7 +139,7 @@ int Modbus::rx(uint8_t* addr, uint8_t* func, void* data, uint8_t* len, uint32_t 
     }
 
     // nothing received in given timeout
-    __ERROR("response timed out\n");
+    __ERROR("response timed out (t=%d ms)\n", timeout);
     return -1;
 
 }
@@ -172,27 +185,34 @@ void Modbus::received_char(){
 
 void Modbus::timeout_callback(){
 
-	if(_waiting){
-
-		modbus_rx *packet = NULL;
-
-		packet = _mail_box.calloc();
-
-		// buffer full
-		if(packet==NULL){
-			return;
-		}
-
-		memcpy(packet->data, _tmp_rx.data(), _tmp_rx.size());
-
-		packet->len = _tmp_rx.size();
-
-		_mail_box.put(packet);
-
-		_tmp_rx.clear();
-
-		_waiting = 0;
+	// modbus must be waiting for the next char to finish the packet
+	if(!_waiting){
+		return;
 	}
+
+	// nothing received
+	if(_tmp_rx.size()==0){
+		return;
+	}
+
+	modbus_rx *packet = NULL;
+
+	packet = _mail_box.calloc();
+
+	// buffer full
+	if(packet==NULL){
+		return;
+	}
+
+	memcpy(packet->data, _tmp_rx.data(), _tmp_rx.size());
+
+	packet->len = _tmp_rx.size();
+
+	_mail_box.put(packet);
+
+	_tmp_rx.clear();
+
+	_waiting = 0;
 
 }
 
