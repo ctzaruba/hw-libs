@@ -157,7 +157,7 @@
 #define MBED_MEM_TRACING_ENABLED                                              0                                                                                                // set by library:platform
 #define MEM_ALLOC                                                             malloc                                                                                           // set by library:mbed-trace
 #define MEM_FREE                                                              free                                                                                             // set by library:mbed-trace
-#define NSAPI_PPP_AVAILABLE                                                   0                                                                                                // set by library:lwip
+#define NSAPI_PPP_AVAILABLE                                                   1                                                                                                // set by library:lwip
 #define NSAPI_PPP_IPV4_AVAILABLE                                              1                                                                                                // set by library:lwip
 #define NSAPI_PPP_IPV6_AVAILABLE                                              0                                                                                                // set by library:lwip
 #define NVSTORE_ENABLED                                                       1                                                                                                // set by library:nvstore
