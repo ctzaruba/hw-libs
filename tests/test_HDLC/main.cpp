@@ -33,6 +33,25 @@ void init(){
 
 void loop() {
 
+	uint8_t buff[10];
+
+	buff[0] = 0xA0;
+	buff[1] = 0x09;
+	buff[2] = 0xFE;
+	buff[3] = 0x03;
+	buff[4] = 0x02;
+	buff[5] = 0x03;
+	buff[6] = 0x13;
+
+	/*
+	for(uint32_t i = 0; i<10; i++){
+		buff[i] = i;
+	}
+	*/
+
+	electrometer.sendFrame(buff, 7);
+
+	Thread::wait(1000);
 
 }
 
