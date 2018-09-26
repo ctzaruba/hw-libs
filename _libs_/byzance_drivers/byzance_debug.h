@@ -338,6 +338,12 @@ constexpr DebugLevel_t Modbus_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool PRO380_Mod_DEBUGGING = true;
 constexpr DebugLevel_t PRO380_Mod_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+/*
+ * HDLC communication layer library
+ */
+constexpr bool HDLC_DEBUGGING = true;
+constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
 #else
