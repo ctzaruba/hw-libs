@@ -28,7 +28,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   TARGET_CC_SYMBOLS += -DDEVICE_STDIO_MESSAGES=1
   TARGET_CC_SYMBOLS += -DDEVICE_LOWPOWERTIMER=1
   
-  TARGET_CC_SYMBOLS += -DMBEDTLS_USER_CONFIG_FILE=\"mbedtls_entropy_config.h\"
+  TARGET_CC_SYMBOLS += -DMBEDTLS_USER_CONFIG_FILE=/"mbedtls_entropy_config.h/"
   TARGET_CC_SYMBOLS += -DMBEDTLS_ENTROPY_HARDWARE_ALT
 	  
   TARGET_CC_SYMBOLS += -DUSB_STM_HAL=1
@@ -812,6 +812,9 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   SYS_OBJECTS3 += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/targets/TARGET_STM/TARGET_STM32F4/TARGET_STM32F437xI/TARGET_BYZANCE_IODAG3E/system_clock.o
   SYS_OBJECTS3 += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/targets/TARGET_STM/trng_api.o
   SYS_OBJECTS3 += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/targets/TARGET_STM/us_ticker.o
+  SYS_OBJECTS3 += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/netsocket/emac-drivers/TARGET_STM_EMAC/stm32xx_emac.o
+  SYS_OBJECTS3 += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/netsocket/emac-drivers/TARGET_STM_EMAC/TARGET_STM32F4/TARGET_BYZANCE_IODAG3E/stm32f4_eth_init.o
+  SYS_OBJECTS3 += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/netsocket/emac-drivers/TARGET_STM_EMAC/TARGET_STM32F4/TARGET_BYZANCE_IODAG3E/stm32f4_eth_conf.o
     
   # required because of macro BYZANCE_USE_NAT64 in targets.json (MBED repository) 
   SYS_OBJECTS += ./_libs_/byzance/nat64_dri.$(BUILD_TARGET).o
@@ -1074,6 +1077,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/targets/TARGET_STM/TARGET_STM32F4/TARGET_STM32F437xI/device
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/targets/TARGET_STM/TARGET_STM32F4/TARGET_STM32F437xI/device/TOOLCHAIN_GCC_ARM
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/targets/TARGET_STM/TARGET_STM32F4/TARGET_STM32F437xI/TARGET_BYZANCE_IODAG3E
+  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/netsocket/emac-drivers/TARGET_STM_EMAC
   
  # LIBRARY_PATHS += -L./_libs_/mbed-os_BYZANCE_IODAG3E
 #  LIBRARY_PATHS += -L./_libs_/mbed-os_BYZANCE_IODAG3E/features/nanostack/FEATURE_LOWPAN_BORDER_ROUTER/TOOLCHAIN_GCC/TARGET_RTOS_M4_M7
