@@ -690,6 +690,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 #if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:{
 			rf_phy = new RFWrapper();
+			char mac[] = {11,12,13,14,11,12,0xaa,0xbb};
+			otp_mac_address(mac);
+			rf_phy->set_mac_address((uint8_t*)mac);
 			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
 			lowpan_nwk_struct nwk;
 			KeyManager::instance()->get_network(0, &nwk);
