@@ -6,8 +6,12 @@
 
 /*
  * Based on https://os.mbed.com/users/bhepp/code/ait_link/
- */
+*/
 
+struct hdlc_rx {
+	uint8_t data[32];
+	uint8_t len;
+};
 
 /**
  * @brief HDLC driver
@@ -32,22 +36,70 @@ class HDLC{
 		/* Corresponding CRC function in Qt (www.qt.io) is qChecksum() */
 		const static uint16_t CRC16_CCITT_INIT_VAL = 0xFFFF;
 
-		bool sendFrame(const uint8_t* frame_buffer, size_t frame_length);
+		bool tx(const uint8_t* buff, int len);
+
+		int rx(uint8_t* buff, int *len, uint32_t timeout = 200);
 
 		HDLC(PinName TX, PinName RX, PinName dir);
 
+		~HDLC();
+
 		void baud(int baud);
+
+		void attach_msg_received(void (*function)(void));
+
+		template<typename T>
+		void attach_msg_recived(Callback<void(void)> func) {
+			_msg_received_callback = callback(func);
+		}
 
 	private:
 
 		void sendChar(uint8_t data);
 
+	    bool escape_character;
+
+	    bool _receiving;
+	    //bool _receiving_old;
+
+		/*
+		 * CRC can be computed here
+		 * http://www.zorc.breitbandkatze.de/crc.html
+		 *
+		 * CRC order - 16
+		 * CRC polynom - 1021
+		 * Initial value FFFF
+		 * Final XOR value FFFF
+		 *
+		 * reverse data bytes
+		 * reverse CRC result before final XOR
+		 *
+		 * data sequence A0 09 FE 03 02 03 13 must be written with leading % as %A0%09%FE%03%02%03%13
+		 *
+		 * crc of this message is 2A84
+		 */
 		uint16_t crcCcittUpdate(uint16_t crc, uint8_t data);
+
+		void inputReceivedChar(uint8_t data);
 
 		void received_char();
 
+	    uint8_t* receive_frame_buffer;
+
+	    size_t		_frame_position;
+	    // 16bit CRC sum for crcCcittUpdate
+	    uint16_t	_frame_checksum;
+
+	    uint32_t	_frame_counter;
+
 		Serial		_serial;
 		DigitalOut	_dir;
+
+		int tmplen;
+
+		Callback<void(void)> _msg_received_callback;
+
+		Mail<hdlc_rx, 8> _mail_box;
 
 };
 #endif /* HDLC_H_ */
