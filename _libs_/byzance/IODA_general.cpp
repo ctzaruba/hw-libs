@@ -33,7 +33,8 @@
 #endif
 
 #include "mbed_config.h"
-#include "GSMInterface.h"
+#include "EasyCellularConnection.h"
+#include "CellularCommon.h"
 #include "struct_defaults.h"
 
 REGISTER_DEBUG(byzance);
@@ -112,7 +113,7 @@ bool					Byzance::_restart_pending = false;
 
 Ticker					Byzance::_ticker;
 
-static GSMInterface *cel;
+static EasyCellularConnection *cel;
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 RFWrapper *rf_phy;
@@ -737,7 +738,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 #endif
 		case NETSOURCE_GSM:
 			if(cel == NULL){
-				cel = new GSMInterface();
+				cel = new EasyCellularConnection();
 				_itf = cel;
 				__DEBUG("GSM interface created\n");
 			}
@@ -768,7 +769,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 		//
 		_itf->set_blocking(false);
-		_itf->attach(_queue.event(_itf_status_changed_event));
+		_itf->attach(_itf_status_changed_event);
 		//queue link connect
 		_queue.call(_link_connect_event);
 	}
@@ -959,40 +960,63 @@ void Byzance::_client_msg_thrown(uint32_t code){
 }
 
 void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
-	__TRACE("dispatch _itf_status_changed_event\n");
-	switch(i){
-		case NSAPI_STATUS_LOCAL_UP:
-			__WARNING("***** EVENT = local up\n");
-			_queue.call(_link_up_event);	//queue link up event
+	__TRACE("dispatch _itf_status_changed_event = %d int = %d\n",evt,i);
+	if(evt == NSAPI_EVENT_CONNECTION_STATUS_CHANGE){
+		switch(i){
+			case NSAPI_STATUS_LOCAL_UP:
+				__WARNING("***** EVENT = local up\n");
+				_queue.call(_link_up_event);	//queue link up event
+				break;
+
+			case NSAPI_STATUS_GLOBAL_UP:
+				__WARNING("***** EVENT = global up\n");
+				_queue.call(_link_up_event);	//queue link up event
+				break;
+
+			case NSAPI_STATUS_DISCONNECTED:
+				__WARNING("***** EVENT = disconnected\n");
+				_queue.call(_link_down_event);	//queue link down event
+				// after link disconnection, switch to normal server and reset counters
+				_server_type	= SERVER_TYPE_NORMAL;
+				_server_failed		= 0;
+				_server_refused		= 0;
+				break;
+
+			case NSAPI_STATUS_CONNECTING:
+				__WARNING("***** EVENT = connecting\n");	//do nothing
+				break;
+
+			default:
+				__WARNING("***** EVENT = UNKNOWN\n");
+		}
+
+		_link_status = (nsapi_connection_status)i;
+		_update_rgb_module();
+		// callback for user
+		if(_link_connection_changed_callback){
+			_link_connection_changed_callback.call(_link_status);
+		}
+	}else{
+		switch(evt){
+		case CellularDeviceReady:
+			__TRACE("CellularDeviceReady\n");
 			break;
-
-		case NSAPI_STATUS_GLOBAL_UP:
-			__WARNING("***** EVENT = global up\n");
-			_queue.call(_link_up_event);	//queue link up event
+		case CellularSIMStatusChanged:
+			__TRACE("CellularSIMStatusChanged\n");
 			break;
-
-		case NSAPI_STATUS_DISCONNECTED:
-			__WARNING("***** EVENT = disconnected\n");
-			_queue.call(_link_down_event);	//queue link down event
-			// after link disconnection, switch to normal server and reset counters
-			_server_type	= SERVER_TYPE_NORMAL;
-			_server_failed		= 0;
-			_server_refused		= 0;
+		case CellularRegistrationStatusChanged:
+			__TRACE("CellularRegistrationStatusChanged\n");
 			break;
-
-		case NSAPI_STATUS_CONNECTING:
-			__WARNING("***** EVENT = connecting\n");	//do nothing
+		case CellularRegistrationTypeChanged:
+			__TRACE("CellularRegistrationTypeChanged\n");
 			break;
-
-		default:
-			__WARNING("***** EVENT = UNKNOWN\n");
-	}
-
-	_link_status = (nsapi_connection_status)i;
-	_update_rgb_module();
-	// callback for user
-	if(_link_connection_changed_callback){
-		_link_connection_changed_callback.call(_link_status);
+		case CellularCellIDChanged:
+			__TRACE("CellularCellIDChanged\n");
+			break;
+		case CellularRadioAccessTechnologyChanged:
+			__TRACE("CellularRadioAccessTechnologyChanged\n");
+			break;
+		}
 	}
 
 }
