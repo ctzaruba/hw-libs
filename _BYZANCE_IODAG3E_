@@ -134,6 +134,9 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/UBLOX/PPP/UBLOX_PPP.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/UBLOX/PPP/UBLOX_PPP_CellularNetwork.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/UBLOX/PPP/UBLOX_PPP_CellularPower.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP_CellularNetwork.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP_CellularPower.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings/FEATURE_LWIP/feature_lwip_is_deprecated.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings/FEATURE_NANOSTACK/feature_nanostack_is_deprecated.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/device_key/source/DeviceKey.o
@@ -857,6 +860,8 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/UBLOX
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/UBLOX/AT
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/UBLOX/PPP
+  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX
+  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings/FEATURE_LWIP
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings/FEATURE_NANOSTACK
