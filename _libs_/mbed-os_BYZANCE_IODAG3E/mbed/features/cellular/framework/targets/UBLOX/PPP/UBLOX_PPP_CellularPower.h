@@ -19,6 +19,7 @@
 #define UBLOX_PPP_CELLULARPOWER_H_
 
 #include "AT_CellularPower.h"
+#include "mbed.h"
 
 namespace mbed {
 
@@ -32,6 +33,10 @@ public: //from CellularPower
     virtual nsapi_error_t on();
 
     virtual nsapi_error_t off();
+    virtual nsapi_error_t set_at_mode();
+
+private:
+    DigitalInOut _rst;
 };
 
 MBED_DEPRECATED_SINCE("mbed-os-5.9", "This API will be deprecated, Use UBLOX_PPP_CellularPower instead of UBLOX_LISA_U_CellularPower.")
