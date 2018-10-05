@@ -58,7 +58,9 @@ void init(){
 	uint8_t smlVersion = 1;
 
 	openReq.clientId = clientId;
-	openReq.serverId = serverId;
+	openReq.serverId.data = serverId;
+	openReq.serverId.len = 10;
+	//openReq.serverId = serverId;
 	openReq.codepage = codepage;
 	openReq.username = username;
 	openReq.password = password;
@@ -74,7 +76,8 @@ void init(){
 
 	getProcParameterReq.parameterTreePath.listSize = 1;
 	getProcParameterReq.parameterTreePath.path_Entry = entries;
-	getProcParameterReq.serverId = serverId;
+	getProcParameterReq.serverId.data = serverId;
+	getProcParameterReq.serverId.len = 10;
 	getProcParameterReq.username = username;
 	getProcParameterReq.password = password;
 	getProcParameterReq.attribute = attribute;

@@ -113,6 +113,8 @@ SML_Encode_Binary_Result p_sml_encode_time(SML_Time* time);
 
 SML_Encode_Binary_Result p_sml_encode_string(char* in);
 
+SML_Encode_Binary_Result p_sml_encode_octet_string(char* in, uint32_t length);
+
 SML_Encode_Binary_Result p_sml_encode_boolean(SML_Boolean in);
 
 SML_Encode_Binary_Result p_sml_encode_integer(int64_t in, uint32_t length);

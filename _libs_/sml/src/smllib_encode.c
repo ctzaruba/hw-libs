@@ -232,7 +232,7 @@ SML_Encode_Binary_Result p_sml_encode_open_request(SML_PublicOpen_Req* request) 
 	SML_Encode_Binary_Result codepage  		= request->codepage != NULL ? p_sml_encode_string(request->codepage) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result clientId		= p_sml_encode_string(request->clientId);
 	SML_Encode_Binary_Result reqFileId   	= p_sml_encode_string(request->reqFileId);
-	SML_Encode_Binary_Result serverId		= request->serverId != NULL ? p_sml_encode_string(request->serverId) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result serverId		= request->serverId.data != NULL ? p_sml_encode_octet_string(request->serverId.data, request->serverId.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result username		= request->username != NULL ? p_sml_encode_string(request->username) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result password		= request->password != NULL ? p_sml_encode_string(request->password) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result smlVersion		= request->smlVersion != NULL ? p_sml_encode_unsigned(*request->smlVersion, sizeof(uint8_t)) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
@@ -500,7 +500,7 @@ SML_Encode_Binary_Result p_sml_encode_getprocparameter_request(SML_GetProcParame
 	SML_Encode_Binary_Result* listPtr[6];
 
 	SML_Encode_Binary_Result listWrapper		= p_sml_encode_tlfield(SML_TYPE_LIST, 5);
-	SML_Encode_Binary_Result serverId 			= request->serverId != NULL ? p_sml_encode_string(request->serverId) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result serverId 			= request->serverId.data != NULL ? p_sml_encode_octet_string(request->serverId.data, request->serverId.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result username 			= request->username != NULL ? p_sml_encode_string(request->username) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result password 			= request->password != NULL ? p_sml_encode_string(request->password) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result parameterTreePath 	= p_sml_encode_treepath(&request->parameterTreePath);
@@ -1115,6 +1115,13 @@ SML_Encode_Binary_Result p_sml_encode_time(SML_Time* time) {
 
 SML_Encode_Binary_Result p_sml_encode_string(char* in) {
 	return p_sml_encode_primitive_type(in, SML_TYPE_STRING, (uint32_t)strlen(in));
+}
+
+/*
+ * added
+ */
+SML_Encode_Binary_Result p_sml_encode_octet_string(char* in, uint32_t length) {
+	return p_sml_encode_primitive_type(in, SML_TYPE_STRING, length);
 }
 
 SML_Encode_Binary_Result p_sml_encode_boolean(SML_Boolean in) {

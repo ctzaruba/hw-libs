@@ -323,11 +323,16 @@ typedef struct List_of_SML_PeriodEntry {
 
 /************* MessageBody structures *************/
 
+typedef struct SML_OctetString {
+	char*	data;
+	uint8_t	len;
+} SML_OctetString;
+
 typedef struct SML_PublicOpen_Req {
 	char* codepage; 	/* optional */
 	char* clientId;
 	char* reqFileId;
-	char* serverId; 	/* optional */
+	SML_OctetString serverId; 	/* optional */
 	char* username; 	/* optional */
 	char* password; 	/* optional */
 	uint8_t* smlVersion; /* optional */
@@ -416,7 +421,7 @@ typedef struct SML_GetList_Res {
 } SML_GetList_Res;
 
 typedef struct SML_GetProcParameter_Req {
-	char* serverId; 	/* optional */
+	SML_OctetString serverId; 	/* optional */
 	char* username;		/* optional */
 	char* password;		/* optional */
 	SML_TreePath parameterTreePath;
