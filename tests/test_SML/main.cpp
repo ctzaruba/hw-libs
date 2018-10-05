@@ -41,19 +41,20 @@ void init(){
 	SML_Message message3;
 	SML_PublicOpen_Req openReq;
 	SML_PublicClose_Req closeReq;
-	SML_GetList_Req getListReq;
+	SML_GetProcParameter_Req getProcParameterReq;
 	SML_File smlFile;
 	SML_Message* msgList[3];
 
-	char globalSignature[] = {"MySignature"};
-	char transactionId[] = {"SML_File_Test"};
-	char clientId[] = {"MyClient"};
-	char serverId[] = {"MyServer"};
-	char listName[] = {"MyList"};
-	char username[] = {"MyUser"};
-	char password[] = {"MyPassword"};
-	char codepage[] = {"MyCodepage"};
-	char reqFileId[] = {"MyReqFileId"};
+	char* entries[2];
+
+	char globalSignature[] = {0x00};
+	char transactionId[] = {0x01, 0x02, 0x03, 0x04, 0x00};
+	char clientId[] = {"ES-HDLC-Br"};
+	char serverId[] = {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D, 0x00};
+	char username[] = {0x00};
+	char password[] = {0x00};
+	char codepage[] = {0x00};
+	char reqFileId[] = {0x01, 0x02, 0x03, 0x04, 00};
 	uint8_t smlVersion = 1;
 
 	openReq.clientId = clientId;
@@ -64,30 +65,38 @@ void init(){
 	openReq.reqFileId = reqFileId;
 	openReq.smlVersion = &smlVersion;
 
-	getListReq.clientId = clientId;
-	getListReq.serverId = serverId;
-	getListReq.listName = listName;
-	getListReq.username = username;
-	getListReq.password = password;
+	char entry0[] = {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
+	char entry1[] = {0x00, 0x02};
+	char attribute[] = {0x00};
+
+	entries[0] = entry0;
+	entries[1] = entry1;
+
+	getProcParameterReq.parameterTreePath.listSize = 1;
+	getProcParameterReq.parameterTreePath.path_Entry = entries;
+	getProcParameterReq.serverId = serverId;
+	getProcParameterReq.username = username;
+	getProcParameterReq.password = password;
+	getProcParameterReq.attribute = attribute;
 
 	closeReq.globalSignature = globalSignature;
 
-	message1.abortOnError = 3;
-	message1.groupNo = 3;
+	message1.abortOnError = 0;
+	message1.groupNo = 0;
 	message1.transactionId = transactionId;
 	message1.messageBody.choiceTag = SML_MESSAGEBODY_OPEN_REQUEST;
 	message1.messageBody.choiceValue.openRequest = &openReq;
 	msgList[0] = &message1;
 
-	message2.abortOnError = 3;
-	message2.groupNo = 3;
+	message2.abortOnError = 0;
+	message2.groupNo = 0;
 	message2.transactionId = transactionId;
-	message2.messageBody.choiceTag = SML_MESSAGEBODY_GETLIST_REQUEST;
-	message2.messageBody.choiceValue.getListRequest = &getListReq;
+	message2.messageBody.choiceTag = SML_MESSAGEBODY_GETPROCPARAMETER_REQUEST;
+	message2.messageBody.choiceValue.getProcParameterRequest = &getProcParameterReq;
 	msgList[1] = &message2;
 
-	message3.abortOnError = 3;
-	message3.groupNo = 3;
+	message3.abortOnError = 0;
+	message3.groupNo = 0;
 	message3.transactionId = transactionId;
 	message3.messageBody.choiceTag = SML_MESSAGEBODY_CLOSE_REQUEST;
 	message3.messageBody.choiceValue.closeRequest = &closeReq;
@@ -99,23 +108,14 @@ void init(){
 
 	closeReq.globalSignature = globalSignature;
 
-	/*
-	typedef struct SML_Encode_Binary_Result {
-		int resultCode;
-		char* errorMessage;
-		unsigned char* resultBinary;
-		uint32_t length;
-	} SML_Encode_Binary_Result;
-	*/
 
 	SML_Encode_Binary_Result res;
 
 	res = sml_encode_file_binary(&smlFile);
-	//sml_encode_parse_file_test(&smlFile);
 
 	to_computer("*********************************************\n");
 	to_computer("resultCode:: %d\n", res.resultCode);
-	to_computer("errorMessage:: %s\n", res.errorMessage);
+	//to_computer("errorMessage:: %s\n", res.errorMessage);
 	to_computer("length:: %d\n", res.length);
 
 	for(uint32_t i = 0; i<res.length; i++){
