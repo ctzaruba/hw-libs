@@ -25,7 +25,6 @@ enum Noise_status{
 
 const char* getNoiseName(int status)
 {
-
    switch (status)
    {
       case LIBRARY: return "Library";
@@ -33,9 +32,7 @@ const char* getNoiseName(int status)
       case NOISY: return "Noisy";
       case LOUD: return "Loud";
    }
-
    return "None";
-
 }
 
 
@@ -50,7 +47,6 @@ struct Noise_level {
 }library, quiet_urban, noisy, loud;
 
 AnalogIn mic(X00);
-DigitalOut pin(X02);
 Thread microphone_read;
 
 float noise_memory[NOISE_MEMORY_SIZE];
@@ -64,10 +60,17 @@ int mem_ready = 0;
 
 Noise_level *actual_noise_level;
 
+ANALOG_OUTPUT(Peaks);
+ANALOG_OUTPUT(Noise_average);
+MESSAGE_OUTPUT(Noise_status,STRING);
+
+
 void to_computer(const char* format, ...);
 float comp_average_value(void);
 
-
+/**
+ * Function of microphone thread, which process the microphone analog input
+ */
 void read_mic(){
 
 	float value;
@@ -76,21 +79,25 @@ void read_mic(){
 	float mem[NOISE_MEMORY_SIZE];
 	int mem_pointer = 0;
 
-
-
 	while(1){
 
 		value = 0;
 
+		/**
+		 * loop take <SAMPLE_LENGTH> samples and compute quadratic difference from offset measured in quite room. Then scale this number to voltage
+		 * multipling with 3.3. The value is then averaged.
+		 * Samples are taken with 1 microsec wait, however the computation itself takes around 9us. So we take sample each 21us -> 45.5KHz freq.
+		 */
 		for(int i = 0; i < SAMPLE_LENGTH;i++){
 
-			pin = !pin;
 			wait_us(1);
 			value+=(3.3*sqrt(pow(mic.read()-read_offset,2)));
 
 		}
 
+		// Compute average - so its average noise value from and recompute to decibels
 		value = value/SAMPLE_LENGTH;
+		value = 12.5*log(value)+80.5;
 
 		if(value > upper_peak_threshold){
 			upper_level_peaks++;
@@ -100,11 +107,13 @@ void read_mic(){
 			act_level_peaks++;
 		}
 
-		mem[mem_pointer] = 12.5*log(value)+80.5;
-		pc.printf("%f\n", mem[mem_pointer]);
 
+		mem[mem_pointer] = value;
+
+		//pc.printf("%f\n", mem[mem_pointer]);
 		mem_pointer++;
 
+		// When the memory is full, make a copy to a global memory and turn on mem_ready flag
 		if(mem_pointer >= NOISE_MEMORY_SIZE){
 
 			memcpy(noise_memory,mem, sizeof(float)*NOISE_MEMORY_SIZE);
@@ -127,7 +136,7 @@ void pre_init(){
 
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
-	microphone_read.start(read_mic);
+
 
 }
 
@@ -174,6 +183,8 @@ void init(){
 	pc.printf("Default level upper value %f\n", actual_noise_level->upper_level_value);
 	//pc.printf("Actual noise status: %s\n", actual_noise_level->status);
 
+	microphone_read.start(read_mic);
+	microphone_read.set_priority(osPriorityLow);
 
 }
 
@@ -219,6 +230,10 @@ void loop(){
 		upper_level_peaks = 0;
 		act_level_peaks = 0;
 		mem_ready = 0;
+
+		Noise_status(getNoiseName(actual_noise_level->status));
+		Noise_average(average_value);
+		Peaks((float)upper_level_peaks);
 
 	}
 
