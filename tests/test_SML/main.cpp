@@ -8,6 +8,9 @@
 #include "smllib_test.h"
 #include "smllib_tools.h"
 
+#include "sample_request.h"
+#include "sample_response.h"
+
 void to_computer(const char* format, ...);
 
 #define BYZANCE_OVER_USB 0
@@ -32,40 +35,49 @@ void pre_init(){
 
 }
 
+SML_File smlFileIn;
+SML_Encode_Binary_Result result;
+SML_Message message1;
+SML_Message message2;
+SML_Message message3;
+SML_PublicOpen_Req openReq;
+SML_PublicClose_Req closeReq;
+SML_GetProcParameter_Req getProcParameterReq;
+SML_File smlFile;
+SML_Message* msgList[3];
+
 void init(){
 
-	Thread::wait(5000);
+	//Thread::wait(5000);
 
-	SML_Message message1;
-	SML_Message message2;
-	SML_Message message3;
-	SML_PublicOpen_Req openReq;
-	SML_PublicClose_Req closeReq;
-	SML_GetProcParameter_Req getProcParameterReq;
-	SML_File smlFile;
-	SML_Message* msgList[3];
+	/*******************************************
+	 *
+	 * 			REQUEST TEST
+	 *
+	 *******************************************/
 
 	char* entries[2];
 
 	char globalSignature[] = {0x00};
 	char transactionId[] = {0x01, 0x02, 0x03, 0x04, 0x00};
-	char clientId[] = {"ES-HDLC-Br"};
-	char serverId[] = {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D, 0x00};
-	char username[] = {0x00};
-	char password[] = {0x00};
-	char codepage[] = {0x00};
-	char reqFileId[] = {0x01, 0x02, 0x03, 0x04, 00};
-	uint8_t smlVersion = 1;
+	char clientId[]		= {"ES-HDLC-Br"};
+	char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
+	char username[] 	= {0x00};
+	char password[] 	= {0x00};
+	char codepage[]		= {0x00};
+	char reqFileId[]	= {0x01, 0x02, 0x03, 0x04, 00};
 
-	openReq.clientId = clientId;
+	openReq.clientId.data = clientId;
+	openReq.clientId.len = 10;
 	openReq.serverId.data = serverId;
 	openReq.serverId.len = 10;
-	//openReq.serverId = serverId;
 	openReq.codepage = codepage;
-	openReq.username = username;
-	openReq.password = password;
+	openReq.username.data	= username;
+	openReq.username.len	= strlen(username);
+	openReq.password.data	= password;
+	openReq.password.len	= strlen(password);
 	openReq.reqFileId = reqFileId;
-	openReq.smlVersion = &smlVersion;
+	openReq.smlVersion = NULL;
 
 	char entry0[] = {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
 	char entry1[] = {0x00, 0x02};
@@ -76,11 +88,13 @@ void init(){
 
 	getProcParameterReq.parameterTreePath.listSize = 1;
 	getProcParameterReq.parameterTreePath.path_Entry = entries;
-	getProcParameterReq.serverId.data = serverId;
-	getProcParameterReq.serverId.len = 10;
-	getProcParameterReq.username = username;
-	getProcParameterReq.password = password;
-	getProcParameterReq.attribute = attribute;
+	getProcParameterReq.serverId.data	= serverId;
+	getProcParameterReq.serverId.len	= 10;
+	getProcParameterReq.username.data	= username;
+	getProcParameterReq.username.len	= strlen(username);
+	getProcParameterReq.password.data	= password;
+	getProcParameterReq.password.len	= strlen(password);
+	getProcParameterReq.attribute		= attribute;
 
 	closeReq.globalSignature = globalSignature;
 
@@ -107,7 +121,7 @@ void init(){
 
 	smlFile.messages = msgList;
 	smlFile.msgCount = 3;
-	smlFile.version = smlVersion;
+	smlFile.version = (uint8_t)NULL;
 
 	closeReq.globalSignature = globalSignature;
 
@@ -119,18 +133,48 @@ void init(){
 	to_computer("*********************************************\n");
 	to_computer("resultCode:: %d\n", res.resultCode);
 	//to_computer("errorMessage:: %s\n", res.errorMessage);
-	to_computer("length:: %d\n", res.length);
+	to_computer("length_GENERATED:: %d\n", res.length);
+	to_computer("length_SAMPLE:: %d\n", sizeof(sample_request));
 
-	for(uint32_t i = 0; i<res.length; i++){
-		to_computer("msg = 0x%02X\n", res.resultBinary[i]);
+
+	for(uint32_t i = 0; i<100; i++){
+		if(res.resultBinary[i] == sample_request[i+8]){
+			to_computer("msg byte %d = OK (0x%02X)\n", i, res.resultBinary[i]);
+		} else {
+			to_computer("msg byte %d = ERROR (0x%02X vs. 0x%02X)\n", i, res.resultBinary[i], sample_request[i+8]);
+		}
 	}
 	to_computer("*********************************************\n");
+
+	/*******************************************
+	 *
+	 * 			RESPONSE TEST
+	 *
+	 *******************************************/
+	/*
+	SML_Encode_Binary_Result refResult;
+	SML_File refFile;
+
+	int retValue = 1;
+	result = sml_transport_parse_file(&smlFile);
+	if(result.resultCode == SML_ENCODE_OK) {
+		to_computer("****** ENCODE OK *****\n");
+
+		to_computer("***** %d incomming messages\n", smlFile.msgCount);
+
+		sml_parser_free();
+		free(result.resultBinary);
+
+	} else {
+		to_computer("****** ENCODE ERROR *****\n");
+	}
+	*/
 
 }
 
 void loop() {
 
-	to_computer("IODA running...\n");
+	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 
 	Thread::wait(1000);
 
