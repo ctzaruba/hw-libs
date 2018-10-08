@@ -56,37 +56,41 @@ void init(){
 	 *
 	 *******************************************/
 
-	char* entries[2];
+	SML_OctetString entries[2];
 
-	char globalSignature[] = {0x00};
+	//char globalSignature[] = {0x00};
 	char transactionId[] = {0x01, 0x02, 0x03, 0x04, 0x00};
 	char clientId[]		= {"ES-HDLC-Br"};
 	char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
 	char username[] 	= {0x00};
 	char password[] 	= {0x00};
 	char codepage[]		= {0x00};
-	char reqFileId[]	= {0x01, 0x02, 0x03, 0x04, 00};
+	char reqFileId[]	= {0x01, 0x02, 0x03, 0x04};
 
 	openReq.clientId.data = clientId;
 	openReq.clientId.len = 10;
 	openReq.serverId.data = serverId;
 	openReq.serverId.len = 10;
-	openReq.codepage = codepage;
+	openReq.codepage.data = codepage;
+	openReq.codepage.len = 0;
 	openReq.username.data	= username;
 	openReq.username.len	= strlen(username);
 	openReq.password.data	= password;
 	openReq.password.len	= strlen(password);
-	openReq.reqFileId = reqFileId;
+	openReq.reqFileId.data	= reqFileId;
+	openReq.reqFileId.len	= 4;
 	openReq.smlVersion = NULL;
 
 	char entry0[] = {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
 	char entry1[] = {0x00, 0x02};
 	char attribute[] = {0x00};
 
-	entries[0] = entry0;
-	entries[1] = entry1;
+	entries[0].data = entry0;
+	entries[0].len	= 9;
+	entries[1].data = entry1;
+	entries[1].len	= 2;
 
-	getProcParameterReq.parameterTreePath.listSize = 1;
+	getProcParameterReq.parameterTreePath.listSize = 2;
 	getProcParameterReq.parameterTreePath.path_Entry = entries;
 	getProcParameterReq.serverId.data	= serverId;
 	getProcParameterReq.serverId.len	= 10;
@@ -94,9 +98,10 @@ void init(){
 	getProcParameterReq.username.len	= strlen(username);
 	getProcParameterReq.password.data	= password;
 	getProcParameterReq.password.len	= strlen(password);
-	getProcParameterReq.attribute		= attribute;
+	getProcParameterReq.attribute.data	= attribute;
+	getProcParameterReq.attribute.len	= 0;
 
-	closeReq.globalSignature = globalSignature;
+	closeReq.globalSignature = NULL;
 
 	message1.abortOnError = 0;
 	message1.groupNo = 0;
@@ -123,7 +128,7 @@ void init(){
 	smlFile.msgCount = 3;
 	smlFile.version = (uint8_t)NULL;
 
-	closeReq.globalSignature = globalSignature;
+	closeReq.globalSignature = NULL;
 
 
 	SML_Encode_Binary_Result res;
@@ -137,7 +142,7 @@ void init(){
 	to_computer("length_SAMPLE:: %d\n", sizeof(sample_request));
 
 
-	for(uint32_t i = 0; i<100; i++){
+	for(uint32_t i = 0; i<120; i++){
 		if(res.resultBinary[i] == sample_request[i+8]){
 			to_computer("msg byte %d = OK (0x%02X)\n", i, res.resultBinary[i]);
 		} else {

@@ -231,9 +231,9 @@ SML_Encode_Binary_Result p_sml_encode_open_request(SML_PublicOpen_Req* request) 
 	SML_Encode_Binary_Result* listPtr[8];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 7);
-	SML_Encode_Binary_Result codepage  		= request->codepage != NULL ? p_sml_encode_string(request->codepage) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result codepage  		= request->codepage.data != NULL ? p_sml_encode_octet_string(request->codepage.data, request->codepage.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result clientId		= p_sml_encode_octet_string(request->clientId.data, request->clientId.len);
-	SML_Encode_Binary_Result reqFileId   	= p_sml_encode_string(request->reqFileId);
+	SML_Encode_Binary_Result reqFileId   	= p_sml_encode_octet_string(request->reqFileId.data, request->reqFileId.len);
 	SML_Encode_Binary_Result serverId		= request->serverId.data != NULL ? p_sml_encode_octet_string(request->serverId.data, request->serverId.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result username		= request->username.data != NULL ? p_sml_encode_octet_string(request->username.data, request->username.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result password		= request->password.data != NULL ? p_sml_encode_octet_string(request->password.data, request->password.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
@@ -259,9 +259,9 @@ SML_Encode_Binary_Result p_sml_encode_open_response(SML_PublicOpen_Res* response
 	SML_Encode_Binary_Result* listPtr[7];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 6);
-	SML_Encode_Binary_Result codepage  		= response->codepage != NULL ? p_sml_encode_string(response->codepage) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result codepage  		= response->codepage.data != NULL ? p_sml_encode_octet_string(response->codepage.data, response->codepage.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result clientId		= p_sml_encode_octet_string(response->clientId.data, response->clientId.len);
-	SML_Encode_Binary_Result reqFileId   	= p_sml_encode_string(response->reqFileId);
+	SML_Encode_Binary_Result reqFileId   	= p_sml_encode_octet_string(response->reqFileId.data, response->reqFileId.len);
 	SML_Encode_Binary_Result serverId		= response->serverId.data != NULL ? p_sml_encode_octet_string(response->serverId.data, response->serverId.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result refTime		= response->refTime != NULL ? p_sml_encode_time(response->refTime) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result smlVersion		= response->smlVersion != NULL ? p_sml_encode_unsigned(*response->smlVersion, sizeof(uint8_t)) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
@@ -412,7 +412,7 @@ SML_Encode_Binary_Result p_sml_encode_getprofilelist_response(SML_GetProfileList
 	SML_Encode_Binary_Result valTime 			= p_sml_encode_time(&response->valTime);
 	SML_Encode_Binary_Result status 		 	= p_sml_encode_unsigned(response->status, sizeof(uint64_t));
 	SML_Encode_Binary_Result period_List 	 	= p_sml_encode_list_of_periodentry(&response->period_List);
-	SML_Encode_Binary_Result rawdata 		 	= response->rawdata != NULL ? p_sml_encode_string(response->rawdata) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result rawdata 		 	= response->rawdata.data != NULL ? p_sml_encode_octet_string(response->rawdata.data, response->rawdata.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result periodSignature 	= response->periodSignature != NULL ? p_sml_encode_string(response->periodSignature) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 
 	listPtr[0] = &listWrapper;
@@ -440,7 +440,7 @@ SML_Encode_Binary_Result p_sml_encode_getlist_request(SML_GetList_Req* request) 
 	SML_Encode_Binary_Result serverId 		= request->serverId.data != NULL ? p_sml_encode_octet_string(request->serverId.data, request->serverId.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result username 		= request->username.data != NULL ? p_sml_encode_octet_string(request->username.data, request->username.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result password 		= request->password.data != NULL ? p_sml_encode_octet_string(request->password.data, request->password.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
-	SML_Encode_Binary_Result listName 		= request->listName != NULL ? p_sml_encode_string(request->listName) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result listName 		= request->listName.data != NULL ? p_sml_encode_octet_string(request->listName.data, request->password.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 
 	printBinaryResult("listWrapper", &listWrapper);
 	printBinaryResult("clientId", &clientId);
@@ -468,7 +468,7 @@ SML_Encode_Binary_Result p_sml_encode_getlist_response(SML_GetList_Res* response
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 7);
 	SML_Encode_Binary_Result clientId		= response->clientId.data != NULL ? p_sml_encode_octet_string(response->clientId.data, response->clientId.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result serverId		= p_sml_encode_octet_string(response->serverId.data, response->serverId.len);
-	SML_Encode_Binary_Result listName 		= response->listName != NULL ? p_sml_encode_string(response->listName) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result listName 		= response->listName.data != NULL ? p_sml_encode_octet_string(response->listName.data, response->listName.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result actSensorTime 	= response->actSensorTime != NULL ? p_sml_encode_time(response->actSensorTime) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result valList 		= p_sml_encode_list(&response->valList);
 	SML_Encode_Binary_Result listSignature 	= response->listSignature != NULL ? p_sml_encode_string(response->listSignature) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
@@ -506,7 +506,7 @@ SML_Encode_Binary_Result p_sml_encode_getprocparameter_request(SML_GetProcParame
 	SML_Encode_Binary_Result username 			= request->username.data != NULL ? p_sml_encode_octet_string(request->username.data, request->username.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result password 			= request->password.data != NULL ? p_sml_encode_octet_string(request->password.data, request->password.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result parameterTreePath 	= p_sml_encode_treepath(&request->parameterTreePath);
-	SML_Encode_Binary_Result attribute 			= request->attribute != NULL ? p_sml_encode_string(request->attribute) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result attribute 			= request->attribute.data != NULL ? p_sml_encode_octet_string(request->attribute.data, request->attribute.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 
 	listPtr[0] = &listWrapper;
 	listPtr[1] = &serverId;
@@ -655,7 +655,7 @@ SML_Encode_Binary_Result p_sml_encode_treepath(SML_TreePath* treePath) {
 	uint32_t i = 0;
 	smlPathEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, treePath->listSize);
 	for(i=0; i < treePath->listSize; i++) {
-		smlPathEntry[i+1] = p_sml_encode_string(treePath->path_Entry[i]);
+		smlPathEntry[i+1] = p_sml_encode_octet_string(treePath->path_Entry[i].data, treePath->path_Entry[i].len);
 	}
 
 	p_allocate_concat_free(&result, smlPathEntry, treePath->listSize+1);

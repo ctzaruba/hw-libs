@@ -106,6 +106,11 @@ typedef enum TL_FieldType {
 	SML_TYPE_LIST
 } TL_FieldType;
 
+typedef struct SML_OctetString {
+	char*	data;
+	uint8_t	len;
+} SML_OctetString;
+
 typedef uint8_t SML_Boolean;
 typedef uint8_t SML_Unit;
 typedef char* SML_Signature;
@@ -287,7 +292,7 @@ typedef struct SML_Tree {
 
 typedef struct SML_TreePath {
 	uint32_t listSize;
-	char** path_Entry;
+	SML_OctetString* path_Entry;
 } SML_TreePath;
 
 
@@ -323,15 +328,10 @@ typedef struct List_of_SML_PeriodEntry {
 
 /************* MessageBody structures *************/
 
-typedef struct SML_OctetString {
-	char*	data;
-	uint8_t	len;
-} SML_OctetString;
-
 typedef struct SML_PublicOpen_Req {
-	char* codepage; 	/* optional */
+	SML_OctetString codepage; 	/* optional */
 	SML_OctetString clientId;
-	char* reqFileId;
+	SML_OctetString reqFileId;
 	SML_OctetString serverId; 	/* optional */
 	SML_OctetString username; 	/* optional */
 	SML_OctetString password; 	/* optional */
@@ -339,9 +339,9 @@ typedef struct SML_PublicOpen_Req {
 } SML_PublicOpen_Req;
 
 typedef struct SML_PublicOpen_Res {
-	char* codepage; 			/* optional */
+	SML_OctetString codepage; 			/* optional */
 	SML_OctetString clientId; 			/* optional */
-	char* reqFileId;
+	SML_OctetString reqFileId;
 	SML_OctetString serverId;
 	SML_Time* refTime; 	/* optional */
 	uint8_t* smlVersion; 		/* optional */
@@ -398,7 +398,7 @@ typedef struct SML_GetProfileList_Res {
 	SML_Time valTime;
 	uint64_t status;
 	List_of_SML_PeriodEntry period_List;
-	char* rawdata; /* optional */
+	SML_OctetString rawdata; /* optional */
 	SML_Signature periodSignature; /* optional */
 } SML_GetProfileList_Res;
 
@@ -407,13 +407,13 @@ typedef struct SML_GetList_Req {
 	SML_OctetString serverId; /* optional */
 	SML_OctetString username; /* optional */
 	SML_OctetString password; /* optional */
-	char* listName; /* optional */
+	SML_OctetString listName; /* optional */
 } SML_GetList_Req;
 
 typedef struct SML_GetList_Res {
 	SML_OctetString clientId; /* optional */
 	SML_OctetString serverId;
-	char* listName; /* optional */
+	SML_OctetString listName; /* optional */
 	SML_Time* actSensorTime; /* optional */
 	SML_List valList;
 	SML_Signature listSignature; /* optional */
@@ -425,7 +425,7 @@ typedef struct SML_GetProcParameter_Req {
 	SML_OctetString username;		/* optional */
 	SML_OctetString password;		/* optional */
 	SML_TreePath parameterTreePath;
-	char* attribute;	/* optional */
+	SML_OctetString attribute;	/* optional */
 } SML_GetProcParameter_Req;
 
 typedef struct SML_GetProcParameter_Res {
