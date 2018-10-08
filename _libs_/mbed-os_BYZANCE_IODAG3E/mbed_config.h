@@ -77,7 +77,7 @@
 #define MBED_CONF_LWIP_IPV4_ENABLED                                           1                                                                                                // set by library:lwip
 #define MBED_CONF_LWIP_IPV6_ENABLED                                           0                                                                                                // set by library:lwip
 #define MBED_CONF_LWIP_IP_VER_PREF                                            4                                                                                                // set by library:lwip
-#define MBED_CONF_LWIP_MEM_SIZE                                               25600                                                                                            // set by library:lwip[STM]
+#define MBED_CONF_LWIP_MEM_SIZE                                               16362                                                                                            // set by library:lwip[BYZANCE_IODAG3E]
 #define MBED_CONF_LWIP_PPP_THREAD_STACKSIZE                                   768                                                                                              // set by library:lwip
 #define MBED_CONF_LWIP_SOCKET_MAX                                             4                                                                                                // set by library:lwip
 #define MBED_CONF_LWIP_TCPIP_THREAD_STACKSIZE                                 1200                                                                                             // set by library:lwip
