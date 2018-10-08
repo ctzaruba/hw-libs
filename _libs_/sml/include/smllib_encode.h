@@ -31,11 +31,12 @@ extern "C" {
 #include "smllib_types.h"
 
 /* Public methods */
-
+// There is no header at the begin and footer at the end
 SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile);
 
 SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message);
 
+// there is header at the begin and end of every message
 SML_Encode_Binary_Result sml_transport_encode_file(SML_File* file);
 
 SML_Encode_Binary_Result sml_transport_encode_message(SML_Message* message);

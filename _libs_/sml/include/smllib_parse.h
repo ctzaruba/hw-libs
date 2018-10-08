@@ -24,6 +24,10 @@
 #ifndef SMLLIB_PARSE_H_
 #define SMLLIB_PARSE_H_
 
+#if defined (__cplusplus)
+extern "C" {
+#endif
+
 #include <stdlib.h>
 #include "smllib_types.h"
 
@@ -152,5 +156,9 @@ void p_sml_add_pointer(void* ptr);
 extern uint32_t p_sml_pointer_max;
 extern uint32_t p_sml_pointer_count;
 extern void** p_sml_pointer_list;
+
+#if defined (__cplusplus)
+}
+#endif
 
 #endif /* SMLLIB_PARSE_H_ */

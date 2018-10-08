@@ -330,19 +330,19 @@ typedef struct SML_OctetString {
 
 typedef struct SML_PublicOpen_Req {
 	char* codepage; 	/* optional */
-	char* clientId;
+	SML_OctetString clientId;
 	char* reqFileId;
 	SML_OctetString serverId; 	/* optional */
-	char* username; 	/* optional */
-	char* password; 	/* optional */
+	SML_OctetString username; 	/* optional */
+	SML_OctetString password; 	/* optional */
 	uint8_t* smlVersion; /* optional */
 } SML_PublicOpen_Req;
 
 typedef struct SML_PublicOpen_Res {
 	char* codepage; 			/* optional */
-	char* clientId; 			/* optional */
+	SML_OctetString clientId; 			/* optional */
 	char* reqFileId;
-	char* serverId;
+	SML_OctetString serverId;
 	SML_Time* refTime; 	/* optional */
 	uint8_t* smlVersion; 		/* optional */
 } SML_PublicOpen_Res;
@@ -356,9 +356,9 @@ typedef struct SML_PublicClose_Res {
 } SML_PublicClose_Res;
 
 typedef struct SML_GetProfilePack_Req {
-	char* serverId; 				/* optional */
-	char* username;					/* optional */
-	char* password; 				/* optional */
+	SML_OctetString serverId; 				/* optional */
+	SML_OctetString username;					/* optional */
+	SML_OctetString password; 				/* optional */
 	SML_Boolean* withRawdata; 		/* optional */
 	SML_Time* beginTime; 			/* optional */
 	SML_Time* endTime; 				/* optional */
@@ -368,7 +368,7 @@ typedef struct SML_GetProfilePack_Req {
 } SML_GetProfilePack_Req;
 
 typedef struct SML_GetProfilePack_Res {
-	char* serverId;
+	SML_OctetString serverId;
 	SML_Time actTime;
 	uint32_t regPeriod;
 	SML_TreePath parameterTreePath;
@@ -379,9 +379,9 @@ typedef struct SML_GetProfilePack_Res {
 } SML_GetProfilePack_Res;
 
 typedef struct SML_GetProfileList_Req {
-	char* serverId; 				/* optional */
-	char* username;					/* optional */
-	char* password; 				/* optional */
+	SML_OctetString serverId; 				/* optional */
+	SML_OctetString username;					/* optional */
+	SML_OctetString password; 				/* optional */
 	SML_Boolean* withRawdata; 		/* optional */
 	SML_Time* beginTime; 			/* optional */
 	SML_Time* endTime; 				/* optional */
@@ -391,7 +391,7 @@ typedef struct SML_GetProfileList_Req {
 } SML_GetProfileList_Req;
 
 typedef struct SML_GetProfileList_Res {
-	char* serverId;
+	SML_OctetString serverId;
 	SML_Time actTime;
 	uint32_t regPeriod;
 	SML_TreePath parameterTreePath;
@@ -403,16 +403,16 @@ typedef struct SML_GetProfileList_Res {
 } SML_GetProfileList_Res;
 
 typedef struct SML_GetList_Req {
-	char* clientId;
-	char* serverId; /* optional */
-	char* username; /* optional */
-	char* password; /* optional */
+	SML_OctetString clientId;
+	SML_OctetString serverId; /* optional */
+	SML_OctetString username; /* optional */
+	SML_OctetString password; /* optional */
 	char* listName; /* optional */
 } SML_GetList_Req;
 
 typedef struct SML_GetList_Res {
-	char* clientId; /* optional */
-	char* serverId;
+	SML_OctetString clientId; /* optional */
+	SML_OctetString serverId;
 	char* listName; /* optional */
 	SML_Time* actSensorTime; /* optional */
 	SML_List valList;
@@ -422,28 +422,28 @@ typedef struct SML_GetList_Res {
 
 typedef struct SML_GetProcParameter_Req {
 	SML_OctetString serverId; 	/* optional */
-	char* username;		/* optional */
-	char* password;		/* optional */
+	SML_OctetString username;		/* optional */
+	SML_OctetString password;		/* optional */
 	SML_TreePath parameterTreePath;
 	char* attribute;	/* optional */
 } SML_GetProcParameter_Req;
 
 typedef struct SML_GetProcParameter_Res {
-	char* serverId;
+	SML_OctetString serverId;
 	SML_TreePath parameterTreePath;
 	SML_Tree parameterTree;
 } SML_GetProcParameter_Res;
 
 typedef struct SML_SetProcParameter_Req {
-	char* serverId; 	/* optional */
-	char* username;		/* optional */
-	char* password;		/* optional */
+	SML_OctetString serverId; 	/* optional */
+	SML_OctetString username;		/* optional */
+	SML_OctetString password;		/* optional */
 	SML_TreePath parameterTreePath;
 	SML_Tree parameterTree;
 } SML_SetProcParameter_Req;
 
 typedef struct SML_Attention_Res {
-	char* serverId;
+	SML_OctetString serverId;
 	char* attentionNo;
 	char* attentionMsg; /* optional */
 	SML_Tree* attentionDetails; /* optional */

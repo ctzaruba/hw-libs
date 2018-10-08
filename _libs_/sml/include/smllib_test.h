@@ -23,6 +23,10 @@
 #ifndef SMLLIB_TEST_H_
 #define SMLLIB_TEST_H_
 
+#if defined (__cplusplus)
+extern "C" {
+#endif
+
 #include "smllib_types.h"
 
 int sml_encode_parse_msg_test(SML_Message* message);
@@ -32,5 +36,9 @@ int sml_encode_parse_file_test(SML_File* file);
 int sml_transport_msg_test(SML_Message* message);
 
 int sml_transport_file_test(SML_File* file);
+
+#if defined (__cplusplus)
+}
+#endif
 
 #endif /* SMLLIB_TEST_H_ */

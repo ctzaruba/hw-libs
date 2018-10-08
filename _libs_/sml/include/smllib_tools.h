@@ -23,6 +23,10 @@
 #ifndef SMLLIB_TOOLS_H_
 #define SMLLIB_TOOLS_H_
 
+#if defined (__cplusplus)
+extern "C" {
+#endif
+
 #include <stdlib.h>
 
 //uint16_t crc16_ccitt(const unsigned char* data, uint32_t length);
@@ -46,5 +50,9 @@ char* strcpy(char *dest, const char *src);
 size_t strlen(const char *str);
 
 void printBinaryResult(const char* field, SML_Encode_Binary_Result* result);
+
+#if defined (__cplusplus)
+}
+#endif
 
 #endif /* SMLLIB_TOOLS_H_ */
