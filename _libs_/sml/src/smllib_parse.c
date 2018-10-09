@@ -56,7 +56,7 @@ uint8_t sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offse
 	uint32_t offsetPrev = *offset;
 
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 6) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &smlMessage->transactionId.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &smlMessage->transactionId.data, &smlMessage->transactionId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &smlMessage->groupNo) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &smlMessage->abortOnError) ||
 		SML_PARSE_ERROR == p_sml_parse_messagebody(smlBinary, offset, &smlMessage->messageBody)) {
@@ -205,12 +205,12 @@ void sml_parser_free(void) {
 
 uint8_t p_sml_parse_open_request(const unsigned char* smlBinary, uint32_t* offset, SML_PublicOpen_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 7) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->codepage.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->clientId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->reqFileId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->username.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->password.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->codepage.data,		&request->codepage.len)		||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->clientId.data,		&request->clientId.len)		||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->reqFileId.data,	&request->reqFileId.len)	||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data,		&request->serverId.len)		||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data,		&request->username.len)		||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->password.data,		&request->password.len)		||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8_optional(smlBinary, offset, &request->smlVersion)) {
 		return SML_PARSE_ERROR;
 	}
@@ -220,10 +220,10 @@ uint8_t p_sml_parse_open_request(const unsigned char* smlBinary, uint32_t* offse
 
 uint8_t p_sml_parse_open_response(const unsigned char* smlBinary, uint32_t* offset, SML_PublicOpen_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 6) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->codepage.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->clientId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->reqFileId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->serverId.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->codepage.data,	&response->codepage.len)	||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->clientId.data,	&response->clientId.len)	||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->reqFileId.data,	&response->reqFileId.len)	||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data,	&response->serverId.len)	||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &response->refTime) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8_optional(smlBinary, offset, &response->smlVersion)) {
 		return SML_PARSE_ERROR;
@@ -243,9 +243,9 @@ uint8_t p_sml_parse_close_request(const unsigned char* smlBinary, uint32_t* offs
 
 uint8_t p_sml_parse_getprofilelist_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfileList_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 9) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->username.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->password.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->password.data, &request->password.len) ||
 		SML_PARSE_ERROR == p_sml_parse_boolean_optional(smlBinary, offset, &request->withRawdata) ||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &request->beginTime) ||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &request->endTime) ||
@@ -260,14 +260,14 @@ uint8_t p_sml_parse_getprofilelist_request(const unsigned char* smlBinary, uint3
 
 uint8_t p_sml_parse_getprofilelist_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfileList_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 9) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->serverId.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &response->actTime) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned32(smlBinary, offset, &response->regPeriod) ||
 		SML_PARSE_ERROR == p_sml_parse_treepath(smlBinary, offset, &response->parameterTreePath) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &response->valTime) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned64(smlBinary, offset, &response->status) ||
 		SML_PARSE_ERROR == p_sml_parse_list_of_periodentry(smlBinary, offset, &response->period_List) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->rawdata.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->rawdata.data, &response->rawdata.len) ||
 		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->periodSignature)) {
 		return SML_PARSE_ERROR;
 	}
@@ -277,9 +277,9 @@ uint8_t p_sml_parse_getprofilelist_response(const unsigned char* smlBinary, uint
 
 uint8_t p_sml_parse_getprofilepack_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfilePack_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 9) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->username.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->password.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->password.data, &request->password.len) ||
 		SML_PARSE_ERROR == p_sml_parse_boolean_optional(smlBinary, offset, &request->withRawdata) ||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &request->beginTime) ||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &request->endTime) ||
@@ -294,13 +294,13 @@ uint8_t p_sml_parse_getprofilepack_request(const unsigned char* smlBinary, uint3
 
 uint8_t p_sml_parse_getprofilepack_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfilePack_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 8) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->serverId.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &response->actTime) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned32(smlBinary, offset, &response->regPeriod) ||
 		SML_PARSE_ERROR == p_sml_parse_treepath(smlBinary, offset, &response->parameterTreePath) ||
 		SML_PARSE_ERROR == p_sml_parse_list_of_objheaderentry(smlBinary, offset, &response->header_List) ||
 		SML_PARSE_ERROR == p_sml_parse_list_of_objperiodentry(smlBinary, offset, &response->period_List) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->rawdata.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->rawdata.data, &response->rawdata.len) ||
 		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->profileSignature)) {
 		return SML_PARSE_ERROR;
 	}
@@ -319,11 +319,11 @@ uint8_t p_sml_parse_close_response(const unsigned char* smlBinary, uint32_t* off
 
 uint8_t p_sml_parse_getlist_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetList_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->clientId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->username.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->password.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->listName.data)) {
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->clientId.data, &request->clientId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->password.data, &request->password.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->listName.data, &request->listName.len)) {
 		return SML_PARSE_ERROR;
 	}
 
@@ -332,9 +332,9 @@ uint8_t p_sml_parse_getlist_request(const unsigned char* smlBinary, uint32_t* of
 
 uint8_t p_sml_parse_getlist_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetList_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 7) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->clientId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->listName.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->clientId.data, &response->clientId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->listName.data, &response->listName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &response->actSensorTime) ||
 		SML_PARSE_ERROR == p_sml_parse_list(smlBinary, offset, &response->valList) ||
 		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->listSignature) ||
@@ -347,11 +347,11 @@ uint8_t p_sml_parse_getlist_response(const unsigned char* smlBinary, uint32_t* o
 
 uint8_t p_sml_parse_getprocparameter_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProcParameter_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->username.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->password.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->password.data, &request->password.len) ||
 		SML_PARSE_ERROR == p_sml_parse_treepath(smlBinary, offset, &request->parameterTreePath) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->attribute.data)) {
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->attribute.data, &request->attribute.len)) {
 		return SML_PARSE_ERROR;
 	}
 
@@ -360,7 +360,7 @@ uint8_t p_sml_parse_getprocparameter_request(const unsigned char* smlBinary, uin
 
 uint8_t p_sml_parse_getprocparameter_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProcParameter_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 3) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->serverId.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_treepath(smlBinary, offset, &response->parameterTreePath) ||
 		SML_PARSE_ERROR == p_sml_parse_tree(smlBinary, offset, &response->parameterTree)) {
 		return SML_PARSE_ERROR;
@@ -371,9 +371,9 @@ uint8_t p_sml_parse_getprocparameter_response(const unsigned char* smlBinary, ui
 
 uint8_t p_sml_parse_setprocparameter_request(const unsigned char* smlBinary, uint32_t* offset, SML_SetProcParameter_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->username.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->password.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->password.data, &request->password.len) ||
 		SML_PARSE_ERROR == p_sml_parse_treepath(smlBinary, offset, &request->parameterTreePath) ||
 		SML_PARSE_ERROR == p_sml_parse_tree(smlBinary, offset, &request->parameterTree)) {
 		return SML_PARSE_ERROR;
@@ -384,9 +384,9 @@ uint8_t p_sml_parse_setprocparameter_request(const unsigned char* smlBinary, uin
 
 uint8_t p_sml_parse_attention_response(const unsigned char* smlBinary, uint32_t* offset, SML_Attention_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 4) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->serverId.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->attentionNo.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->attentionMsg.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, 	&response->serverId.len) 	||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->attentionNo.data, &response->attentionNo.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->attentionMsg.data, &response->attentionMsg.len) ||
 		SML_PARSE_ERROR == p_sml_parse_tree_optional(smlBinary, offset, &response->attentionDetails)) {
 		return SML_PARSE_ERROR;
 	}
@@ -528,7 +528,7 @@ uint8_t p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t* offset, S
 	p_sml_add_pointer(treepath->path_Entry->data);
 	for(i=0; i<tl_value; i++) {
 		printf("treepath iteration = %d\n", i);
-		if(p_sml_parse_string(smlBinary, offset, &treepath->path_Entry[i].data) == SML_PARSE_ERROR) {
+		if(p_sml_parse_octet_string(smlBinary, offset, &treepath->path_Entry[i].data, &treepath->path_Entry[i].len) == SML_PARSE_ERROR) {
 			printf("treepath iteration = %d ERROR\n", i);
 			return SML_PARSE_ERROR;
 		}
@@ -568,7 +568,7 @@ uint8_t p_sml_parse_tree_optional(const unsigned char* smlBinary, uint32_t* offs
 	*tree = (SML_Tree*)calloc(1, sizeof(SML_Tree));
 	p_sml_add_pointer(*tree);
 
-	if(	SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &((*tree)->parameterName.data)) ||
+	if(	SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &((*tree)->parameterName.data), &((*tree)->parameterName.len)) ||
 		SML_PARSE_ERROR == p_sml_parse_procparvalue_optional(smlBinary, offset, &((*tree)->parameterValue)) ||
 		SML_PARSE_ERROR == p_sml_parse_list_of_tree_optional(smlBinary, offset, &((*tree)->child_List))) {
 		return SML_PARSE_ERROR;
@@ -743,7 +743,7 @@ uint8_t p_sml_parse_valueentry(const unsigned char* smlBinary, uint32_t* offset,
 
 uint8_t p_sml_parse_objheaderentry(const unsigned char* smlBinary, uint32_t* offset, SML_ProfObjHeaderEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 3) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->objName.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->objName.data, &entry->objName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &entry->unit) ||
 		SML_PARSE_ERROR == p_sml_parse_integer8(smlBinary, offset, &entry->scaler)) {
 		return SML_PARSE_ERROR;
@@ -813,7 +813,7 @@ uint8_t p_sml_parse_procparvalue_optional(const unsigned char* smlBinary, uint32
 
 uint8_t p_sml_parse_periodentry(const unsigned char* smlBinary, uint32_t* offset, SML_PeriodEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->objName.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->objName.data, &entry->objName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &entry->unit) ||
 		SML_PARSE_ERROR == p_sml_parse_integer8(smlBinary, offset, &entry->scaler) ||
 		SML_PARSE_ERROR == p_sml_parse_value(smlBinary, offset, &entry->value) ||
@@ -826,7 +826,7 @@ uint8_t p_sml_parse_periodentry(const unsigned char* smlBinary, uint32_t* offset
 
 uint8_t p_sml_parse_tupelentry(const unsigned char* smlBinary, uint32_t* offset, SML_TupelEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 23) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->serverId.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->serverId.data, &entry->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &entry->secIndex) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned64(smlBinary, offset, &entry->status) ||
 
@@ -854,8 +854,8 @@ uint8_t p_sml_parse_tupelentry(const unsigned char* smlBinary, uint32_t* offset,
 		SML_PARSE_ERROR == p_sml_parse_integer8(smlBinary, offset, &entry->scaler_R3) ||
 		SML_PARSE_ERROR == p_sml_parse_integer64(smlBinary, offset, &entry->value_R3) ||
 
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->signature_pA_R1_R4.data) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->signature_mA_R2_R3.data)
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->signature_pA_R1_R4.data, &entry->signature_pA_R1_R4.len) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->signature_mA_R2_R3.data, &entry->signature_mA_R2_R3.len)
 	) {
 		return SML_PARSE_ERROR;
 	}
@@ -888,7 +888,7 @@ uint8_t p_sml_parse_list(const unsigned char* smlBinary, uint32_t* offset, SML_L
 
 uint8_t p_sml_parse_listentry(const unsigned char* smlBinary, uint32_t* offset, SML_ListEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 7) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->objName.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->objName.data, &entry->objName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_status_optional(smlBinary, offset, &entry->status) ||
 		SML_PARSE_ERROR == p_sml_parse_time_optional(smlBinary, offset, &entry->valTime) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8_optional(smlBinary, offset, &entry->unit) ||
