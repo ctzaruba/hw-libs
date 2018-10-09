@@ -29,6 +29,10 @@
 	#include <stdio.h>
 #endif
 
+/* 16bit low and high bytes copier */
+#define low(x)    ((x) & 0xFF)
+#define high(x)   (((x)>>8) & 0xFF)
+
 // There is no header at the begin and footer at the end
 SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile) {
 	SML_Encode_Binary_Result* smlMessage;
@@ -123,7 +127,7 @@ SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message) {
 
 	/* add crc16 */
 	crc16 = p_sml_encode_unsigned(
-		crc16_ccitt(result.resultBinary, result.length), sizeof(uint16_t)
+			p_calc_crc(result.resultBinary, result.length), sizeof(uint16_t)
 	);
 
 	printBinaryResult("crc16", &crc16);
@@ -213,7 +217,7 @@ SML_Encode_Binary_Result sml_transport_encode_message(SML_Message* message) {
 	offset[0] = 0x1A;
 	offset[1] = paddingBytes;
 
-	crc = crc16_ccitt(result.resultBinary, totalLength-2);
+	crc = p_calc_crc(result.resultBinary, totalLength-2);
 	offset[2] = (unsigned char)(crc >> 8);
 	offset[3] = (unsigned char)(crc & 0xFF);
 
@@ -1362,4 +1366,29 @@ SML_Encode_Binary_Result p_sml_transport_escape_message(SML_Encode_Binary_Result
 	out.errorMessage = NULL;
 	out.resultCode = SML_ENCODE_OK;
 	return out;
+}
+
+uint16_t p_calc_crc(uint8_t* data, uint8_t len){
+
+	uint16_t	crc	= 0xFFFF;
+	uint8_t		tmp	= 0x00;
+
+	for(uint32_t i = 0; i<len; i++) {
+
+		tmp = data[i];
+
+		tmp ^= (uint16_t)(low(crc));
+		tmp ^= (uint16_t)(tmp << 4);
+
+		crc = ((((uint16_t)(tmp << 8)) | high(crc) ) ^ ((uint8_t)(tmp >> 4))) ^ ((uint16_t)(tmp << 3));
+	}
+
+	// negate
+	crc = ~crc;
+
+	// swap bytes
+	crc = low(crc) << 8 | high(crc);
+
+	return crc;
+
 }

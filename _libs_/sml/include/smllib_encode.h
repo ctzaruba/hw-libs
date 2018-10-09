@@ -139,6 +139,8 @@ void p_set_encode_error(SML_Encode_Binary_Result* result, const char* errmsg);
 
 SML_Encode_Binary_Result p_sml_transport_escape_message(SML_Encode_Binary_Result* message);
 
+uint16_t p_calc_crc(uint8_t* data, uint8_t len);
+
 #if defined (__cplusplus)
 }
 #endif

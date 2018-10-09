@@ -74,14 +74,14 @@ uint8_t sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offse
 	#endif
 
 	/* Calculate and compare crc16 */
-	crc16 = crc16_ccitt(smlBinary+offsetPrev, (*offset)-offsetPrev);
+	crc16 = p_calc_crc(smlBinary+offsetPrev, (*offset)-offsetPrev);
 
 	if(p_sml_parse_unsigned16(smlBinary, offset, &smlMessage->crc16) == SML_PARSE_ERROR) {
 		printf("CRC failed 1\n");
 		return SML_PARSE_ERROR;
 	}
 	else if(smlMessage->crc16 != crc16) {
-		printf("CRC failed 2\n");
+		printf("CRC failed 2 (msg = 0x%04X, calc = 0x%04X)\n", smlMessage->crc16, crc16);
 		return SML_PARSE_ERROR;
 	}
 	/* Check last byte */
@@ -175,7 +175,7 @@ uint8_t sml_transport_parse_message(const unsigned char* smlBinary, uint32_t* of
 		inPtr++;
 	}
 
-	crc16 = crc16_ccitt(smlBinary + *offset, (uint32_t)((inPtr + 1) - (smlBinary + *offset)));
+	crc16 = p_calc_crc(smlBinary + *offset, (uint32_t)((inPtr + 1) - (smlBinary + *offset)));
 	if(bigendian_check() == FALSE) {
 		endian_swap16(&crc16);
 	}
@@ -1065,6 +1065,9 @@ uint8_t p_sml_parse_string(const unsigned char* smlBinary, uint32_t* offset, cha
 		printf("*** string parse OK1\n");
 		return SML_PARSE_OK;
 	}
+
+	printf("*** string tl_value = %d\n", tl_value);
+
 	/*if(tl_type != LIST || tl_value != 2) {
 		return SML_PARSE_ERROR;
 	}
@@ -1475,6 +1478,30 @@ void p_sml_add_pointer(void* ptr) {
 	p_sml_pointer_list[p_sml_pointer_count] = ptr;
 	p_sml_pointer_count++;
 }
+
+/*
+uint16_t p_calc_crc(uint8_t* data, uint8_t len){
+
+	uint16_t	crc	= 0xFFFF;
+	uint8_t		tmp	= 0x00;
+
+	for(uint32_t i = 0; i<len; i++) {
+		uint16_t res = 0;
+
+		tmp = data[i];
+
+		tmp ^= (uint16_t)(low(crc));
+		tmp ^= (uint16_t)(tmp << 4);
+
+		crc = ((((uint16_t)(tmp << 8)) | high(crc) ) ^ ((uint8_t)(tmp >> 4))) ^ ((uint16_t)(tmp << 3));
+	}
+
+	crc = ~crc;
+
+	return crc;
+
+}
+*/
 
 uint32_t p_sml_pointer_max = 0;
 uint32_t p_sml_pointer_count = 0;

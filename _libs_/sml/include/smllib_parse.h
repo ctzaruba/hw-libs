@@ -152,6 +152,8 @@ uint8_t p_sml_parse_listsize(const unsigned char* smlBinary, uint32_t* offset, u
 
 void p_sml_add_pointer(void* ptr);
 
+//uint16_t p_calc_crc(uint8_t* data, uint8_t len);
+
 /* Private fields */
 
 extern uint32_t p_sml_pointer_max;
