@@ -541,7 +541,7 @@ uint8_t p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t* offset, S
 
 uint8_t p_sml_parse_tree(const unsigned char* smlBinary, uint32_t* offset, SML_Tree* tree) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 3) ||
-		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &tree->parameterName.data) ||
+		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &tree->parameterName.data, &tree->parameterName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_procparvalue_optional(smlBinary, offset, &tree->parameterValue) ||
 		SML_PARSE_ERROR == p_sml_parse_list_of_tree_optional(smlBinary, offset, &tree->child_List)) {
 		return SML_PARSE_ERROR;
@@ -1065,6 +1065,52 @@ uint8_t p_sml_parse_string(const unsigned char* smlBinary, uint32_t* offset, cha
 		printf("*** string parse OK1\n");
 		return SML_PARSE_OK;
 	}
+
+	printf("*** string tl_value = %d\n", tl_value);
+
+	/*if(tl_type != LIST || tl_value != 2) {
+		return SML_PARSE_ERROR;
+	}
+	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
+		return SML_PARSE_ERROR;
+	}*/
+	if(tl_type != SML_TYPE_STRING) {
+		printf("*** string parse error2\n");
+		return SML_PARSE_ERROR;
+	}
+	/* Allocate memory */
+	*value = (char*)calloc(tl_value+1, sizeof(char));
+	p_sml_add_pointer(*value);
+	/* Read value */
+	memmove(
+		*value,
+		((char*)(smlBinary+*offset)),
+		tl_value
+	);
+	*(*value+tl_value) = '\0';
+	*offset += tl_value;
+
+	printf("*** string parse OK2\n");
+	return SML_PARSE_OK;
+}
+
+uint8_t p_sml_parse_octet_string(const unsigned char* smlBinary, uint32_t* offset, char** value, uint32_t* length) {
+	TL_FieldType tl_type;
+	uint32_t tl_value;
+
+	*length = 0;
+
+	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
+		printf("*** string error 1\n");
+		return SML_PARSE_ERROR;
+	}
+	if(tl_type == SML_TYPE_STRING && tl_value == 0) {
+		*value = NULL;
+		printf("*** string parse OK1\n");
+		return SML_PARSE_OK;
+	}
+
+	*length = tl_value;
 
 	printf("*** string tl_value = %d\n", tl_value);
 

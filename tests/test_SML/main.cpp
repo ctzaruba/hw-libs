@@ -177,23 +177,24 @@ void init(){
 	if(sml_parse_file_binary(sample_response+8, 3, &refFile) == SML_PARSE_OK){
 		to_computer("***********************PARSING OKAY\n");
 
-			//to_computer("=== TAG = 0x%08X\n", refFile.messages[1]->messageBody.choiceTag);
-
-
 		if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){
 			to_computer("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");
 
-			to_computer("TreePath.listSize = %d\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTreePath.listSize);
+			SML_GetProcParameter_Res* resp = refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse;
 
-			to_computer("data[0] = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterName.data[0]); // 0x00
-			to_computer("data[1] = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterName.data[1]); // 0x02
-			to_computer("len     = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterName.len); // zatim 0
+			to_computer("TreePath.listSize = %d\n", resp->parameterTreePath.listSize); //2
 
-			to_computer("cho_tag = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
-			to_computer("cho_tag = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterValue->choiceValue.smlValue->choiceTag); // 0x02 - second field of SMLValue is byte-list (=string)
-			to_computer("cho_tag = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterValue->choiceValue.smlValue->choiceValue.string[0]); // 0x30
-			to_computer("cho_tag = 0x%02X\n", refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse->parameterTree.child_List->tree_Entry->parameterValue->choiceValue.smlValue->choiceValue.string[1]); // 0x31
+			SML_Tree* resp_data = resp->parameterTree.child_List->tree_Entry;
 
+			to_computer("data len = %d\n", resp_data->parameterName.len); // 0x02
+			for(uint32_t i = 0; i<resp_data->parameterName.len; i++){
+				to_computer("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[0]); // 0x00
+			}
+
+			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
+			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceTag); // 0x02 - second field of SMLValue is byte-list (=string)
+			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceValue.string[0]); // 0x30
+			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceValue.string[1]); // 0x31
 
 
 		}

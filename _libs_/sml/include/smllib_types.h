@@ -107,8 +107,8 @@ typedef enum TL_FieldType {
 } TL_FieldType;
 
 typedef struct SML_OctetString {
-	char*	data;
-	uint8_t	len;
+	char*		data;
+	uint32_t	len;
 } SML_OctetString;
 
 typedef uint8_t SML_Boolean;

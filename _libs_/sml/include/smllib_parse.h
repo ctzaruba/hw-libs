@@ -118,6 +118,7 @@ uint8_t p_sml_parse_time(const unsigned char* smlBinary, uint32_t* offset, SML_T
 uint8_t p_sml_parse_time_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Time** time);
 
 uint8_t p_sml_parse_string(const unsigned char* smlBinary, uint32_t* offset, char** value);
+uint8_t p_sml_parse_octet_string(const unsigned char* smlBinary, uint32_t* offset, char** value, uint32_t* length);
 
 uint8_t p_sml_parse_boolean(const unsigned char* smlBinary, uint32_t* offset, SML_Boolean* value);
 uint8_t p_sml_parse_boolean_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Boolean** value);
