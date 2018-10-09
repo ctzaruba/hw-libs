@@ -915,7 +915,7 @@ uint8_t p_sml_parse_value(const unsigned char* smlBinary, uint32_t* offset, SML_
 	*offset = offsetRef;
 	if(tl_type == SML_TYPE_STRING) {
 		value->choiceTag = SML_VALUE_STRING;
-		return p_sml_parse_string(smlBinary, offset, &value->choiceValue.string);
+		return p_sml_parse_octet_string(smlBinary, offset, &value->choiceValue.string.data, &value->choiceValue.string.len);
 	}
 	else if(tl_type == SML_TYPE_BOOLEAN) {
 		value->choiceTag = SML_VALUE_BOOLEAN;

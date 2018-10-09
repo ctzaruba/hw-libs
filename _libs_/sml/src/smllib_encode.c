@@ -992,7 +992,7 @@ SML_Encode_Binary_Result p_sml_encode_value(SML_Value* value) {
 			result = p_sml_encode_boolean(value->choiceValue.boolean);
 		break;
 		case SML_VALUE_STRING:
-			result = p_sml_encode_string(value->choiceValue.string);
+			result = p_sml_encode_octet_string(value->choiceValue.string.data, value->choiceValue.string.len);
 		break;
 		case SML_VALUE_UINT8:
 			result = p_sml_encode_unsigned(value->choiceValue.uint8, sizeof(uint8_t));

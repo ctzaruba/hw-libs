@@ -172,8 +172,8 @@ typedef struct SML_File {
 typedef struct SML_Value {
 	uint8_t choiceTag;
 	union {
-		SML_Boolean boolean;
-		char* string;
+		SML_Boolean		boolean;
+		SML_OctetString string;
 		uint8_t uint8;
 		uint16_t uint16;
 		uint32_t uint32;

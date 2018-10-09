@@ -186,15 +186,20 @@ void init(){
 
 			SML_Tree* resp_data = resp->parameterTree.child_List->tree_Entry;
 
-			to_computer("data len = %d\n", resp_data->parameterName.len); // 0x02
+			to_computer("data len = %d\n", resp_data->parameterName.len);
 			for(uint32_t i = 0; i<resp_data->parameterName.len; i++){
-				to_computer("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[0]); // 0x00
+				to_computer("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
 			}
 
 			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
 			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceTag); // 0x02 - second field of SMLValue is byte-list (=string)
-			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceValue.string[0]); // 0x30
-			to_computer("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceValue.string[1]); // 0x31
+
+			SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
+
+			to_computer("content len = %d\n", content->len);
+			for(uint32_t i = 0; i<content->len; i++){
+				to_computer("content[%d] = 0x%02X\n", i, content->data[i]);
+			}
 
 
 		}
