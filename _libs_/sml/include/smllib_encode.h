@@ -34,6 +34,7 @@ extern "C" {
 // There is no header at the begin and footer at the end
 SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile);
 
+// There is no header at the begin and footer at the end
 SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message);
 
 // there is header at the begin and end of every message

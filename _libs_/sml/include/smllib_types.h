@@ -151,7 +151,7 @@ typedef struct SML_MessageBody {
 
 typedef struct SML_Message SML_Message;
 struct SML_Message {
-	char* transactionId;
+	SML_OctetString transactionId;
 	uint8_t groupNo;
 	uint8_t abortOnError;
 	uint16_t crc16;
@@ -196,7 +196,7 @@ typedef struct SML_Status {
 } SML_Status;
 
 typedef struct SML_ListEntry {
-	char* objName;
+	SML_OctetString objName;
 	SML_Status* status; 				/* optional */
 	SML_Time* valTime; 				/* optional */
 	SML_Unit* unit; 					/* optional */
@@ -224,13 +224,13 @@ typedef struct SML_ProfObjPeriodEntry {
 } SML_ProfObjPeriodEntry;
 
 typedef struct SML_ProfObjHeaderEntry {
-	char* objName;
+	SML_OctetString objName;
 	SML_Unit unit;
 	int8_t scaler;
 } SML_ProfObjHeaderEntry;
 
 typedef struct SML_PeriodEntry {
-	char* objName;
+	SML_OctetString objName;
 	SML_Unit unit;
 	int8_t scaler;
 	SML_Value value;
@@ -238,7 +238,7 @@ typedef struct SML_PeriodEntry {
 } SML_PeriodEntry;
 
 typedef struct SML_TupelEntry {
-	char* serverId;
+	SML_OctetString serverId;
 	SML_Time secIndex;
 	uint64_t status;
 
@@ -254,7 +254,7 @@ typedef struct SML_TupelEntry {
 	int8_t scaler_R4;
 	int64_t value_R4;
 
-	char* signature_pA_R1_R4;
+	SML_OctetString signature_pA_R1_R4;
 
 	SML_Unit unit_mA;
 	int8_t scaler_mA;
@@ -268,7 +268,7 @@ typedef struct SML_TupelEntry {
 	int8_t scaler_R3;
 	int64_t value_R3;
 
-	char* signature_mA_R2_R3;
+	SML_OctetString signature_mA_R2_R3;
 } SML_TupelEntry;
 
 typedef struct SML_ProcParValue {
@@ -283,7 +283,7 @@ typedef struct SML_ProcParValue {
 
 typedef struct List_of_SML_Tree List_of_SML_Tree;
 typedef struct SML_Tree {
-	char* parameterName;
+	SML_OctetString parameterName;
 	SML_ProcParValue* parameterValue; /* optional */
 	List_of_SML_Tree* child_List; /* optional */
 } SML_Tree;
@@ -374,7 +374,7 @@ typedef struct SML_GetProfilePack_Res {
 	SML_TreePath parameterTreePath;
 	List_of_SML_ProfObjHeaderEntry header_List;
 	List_of_SML_ProfObjPeriodEntry period_List;
-	char* rawdata; /* optional */
+	SML_OctetString rawdata; /* optional */
 	SML_Signature profileSignature; /* optional */
 } SML_GetProfilePack_Res;
 
@@ -444,8 +444,8 @@ typedef struct SML_SetProcParameter_Req {
 
 typedef struct SML_Attention_Res {
 	SML_OctetString serverId;
-	char* attentionNo;
-	char* attentionMsg; /* optional */
+	SML_OctetString attentionNo;
+	SML_OctetString attentionMsg; /* optional */
 	SML_Tree* attentionDetails; /* optional */
 } SML_Attention_Res;
 

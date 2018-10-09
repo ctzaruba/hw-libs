@@ -33,6 +33,7 @@ extern "C" {
 
 /* Public methods */
 
+// doesn't require escape message at the begin and version
 uint8_t sml_parse_file_binary(const unsigned char* smlBinary, uint32_t msgCount, SML_File* smlFile);
 
 uint8_t sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offset, SML_Message* smlMessage);

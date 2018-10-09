@@ -90,7 +90,7 @@ SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message) {
 	SML_Encode_Binary_Result crc16;
 	SML_Encode_Binary_Result messageBody;
 	SML_Encode_Binary_Result listWrapper	   	= p_sml_encode_tlfield(SML_TYPE_LIST, 6);
-	SML_Encode_Binary_Result transactionId  	= p_sml_encode_string(message->transactionId);
+	SML_Encode_Binary_Result transactionId  	= p_sml_encode_octet_string(message->transactionId.data, message->transactionId.len);
 	SML_Encode_Binary_Result groupNo		   	= p_sml_encode_unsigned(message->groupNo, sizeof(uint8_t));
 	SML_Encode_Binary_Result abortOnError   	= p_sml_encode_unsigned(message->abortOnError, sizeof(uint8_t));
 
@@ -351,7 +351,7 @@ SML_Encode_Binary_Result p_sml_encode_getprofilepack_response(SML_GetProfilePack
 	SML_Encode_Binary_Result parameterTreePath 	= p_sml_encode_treepath(&response->parameterTreePath);
 	SML_Encode_Binary_Result header_List		= p_sml_encode_list_of_objheaderentry(&response->header_List);
 	SML_Encode_Binary_Result period_List	 	= p_sml_encode_list_of_objperiodentry(&response->period_List);
-	SML_Encode_Binary_Result rawdata 		 	= response->rawdata != NULL ? p_sml_encode_string(response->rawdata) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result rawdata 		 	= response->rawdata.data != NULL ? p_sml_encode_octet_string(response->rawdata.data, response->rawdata.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result profileSignature 	= response->profileSignature != NULL ? p_sml_encode_string(response->profileSignature) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 
 	listPtr[0] = &listWrapper;
@@ -568,8 +568,8 @@ SML_Encode_Binary_Result p_sml_encode_attention_response(SML_Attention_Res* resp
 
 	SML_Encode_Binary_Result listWrapper		= p_sml_encode_tlfield(SML_TYPE_LIST, 4);
 	SML_Encode_Binary_Result serverId 			= p_sml_encode_octet_string(response->serverId.data, response->serverId.len);
-	SML_Encode_Binary_Result attentionNo 		= p_sml_encode_string(response->attentionNo);
-	SML_Encode_Binary_Result attentionMsg 		= response->attentionMsg != NULL ? p_sml_encode_string(response->attentionMsg) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
+	SML_Encode_Binary_Result attentionNo 		= p_sml_encode_octet_string(response->attentionNo.data, response->attentionNo.len);
+	SML_Encode_Binary_Result attentionMsg 		= response->attentionMsg.data != NULL ? p_sml_encode_octet_string(response->attentionMsg.data, response->attentionMsg.len) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result attentionDetails 	= response->attentionDetails != NULL ? p_sml_encode_tree(response->attentionDetails) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 
 	listPtr[0] = &listWrapper;
@@ -689,7 +689,7 @@ SML_Encode_Binary_Result p_sml_encode_tree(SML_Tree* tree) {
 	SML_Encode_Binary_Result* listPtr[4];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 3);
-	SML_Encode_Binary_Result parameterName 	= p_sml_encode_string(tree->parameterName);
+	SML_Encode_Binary_Result parameterName 	= p_sml_encode_octet_string(tree->parameterName.data, tree->parameterName.len);
 	SML_Encode_Binary_Result parameterValue = tree->parameterValue != NULL ? p_sml_encode_procparvalue(tree->parameterValue) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result child_List 	= tree->child_List != NULL ? p_sml_encode_list_of_tree(tree->child_List) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 
@@ -798,7 +798,7 @@ SML_Encode_Binary_Result p_sml_encode_objheaderentry(SML_ProfObjHeaderEntry* ent
 	SML_Encode_Binary_Result* listPtr[4];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 3);
-	SML_Encode_Binary_Result objName 		= p_sml_encode_string(entry->objName);
+	SML_Encode_Binary_Result objName 		= p_sml_encode_octet_string(entry->objName.data, entry->objName.len);
 	SML_Encode_Binary_Result unit 			= p_sml_encode_unsigned(entry->unit, sizeof(SML_Unit));
 	SML_Encode_Binary_Result scaler 		= p_sml_encode_integer(entry->scaler, sizeof(int8_t));
 
@@ -887,7 +887,7 @@ SML_Encode_Binary_Result p_sml_encode_periodentry(SML_PeriodEntry* entry) {
 	SML_Encode_Binary_Result* listPtr[6];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 5);
-	SML_Encode_Binary_Result objName 		= p_sml_encode_string(entry->objName);
+	SML_Encode_Binary_Result objName 		= p_sml_encode_octet_string(entry->objName.data, entry->objName.len);
 	SML_Encode_Binary_Result unit 			= p_sml_encode_unsigned(entry->unit, sizeof(SML_Unit));
 	SML_Encode_Binary_Result scaler 		= p_sml_encode_integer(entry->scaler, sizeof(int8_t));
 	SML_Encode_Binary_Result value 			= p_sml_encode_value(&entry->value);
@@ -910,7 +910,7 @@ SML_Encode_Binary_Result p_sml_encode_tupelentry(SML_TupelEntry* entry) {
 	SML_Encode_Binary_Result* listPtr[24];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 23);
-	SML_Encode_Binary_Result serverId 		= p_sml_encode_string(entry->serverId);
+	SML_Encode_Binary_Result serverId 		= p_sml_encode_octet_string(entry->serverId.data, entry->serverId.len);
 	SML_Encode_Binary_Result secIndex 		= p_sml_encode_time(&entry->secIndex);
 	SML_Encode_Binary_Result status 		= p_sml_encode_unsigned(entry->status, sizeof(uint64_t));
 
@@ -938,8 +938,8 @@ SML_Encode_Binary_Result p_sml_encode_tupelentry(SML_TupelEntry* entry) {
 	SML_Encode_Binary_Result scaler_R3 		= p_sml_encode_integer(entry->scaler_R3, sizeof(int8_t));
 	SML_Encode_Binary_Result value_R3 		= p_sml_encode_integer(entry->value_R3, sizeof(int64_t));
 
-	SML_Encode_Binary_Result signature_pA_R1_R4 = p_sml_encode_string(entry->signature_pA_R1_R4);
-	SML_Encode_Binary_Result signature_mA_R2_R3 = p_sml_encode_string(entry->signature_mA_R2_R3);
+	SML_Encode_Binary_Result signature_pA_R1_R4 = p_sml_encode_octet_string(entry->signature_pA_R1_R4.data, entry->signature_pA_R1_R4.len);
+	SML_Encode_Binary_Result signature_mA_R2_R3 = p_sml_encode_octet_string(entry->signature_mA_R2_R3.data, entry->signature_mA_R2_R3.len);
 
 	listPtr[0] = &listWrapper;
 	listPtr[1] = &serverId;
@@ -1066,7 +1066,7 @@ SML_Encode_Binary_Result p_sml_encode_listentry(SML_ListEntry* entry) {
 	SML_Encode_Binary_Result* listPtr[8];
 
 	SML_Encode_Binary_Result listWrapper	= p_sml_encode_tlfield(SML_TYPE_LIST, 7);
-	SML_Encode_Binary_Result objName 		= p_sml_encode_string(entry->objName);
+	SML_Encode_Binary_Result objName 		= p_sml_encode_octet_string(entry->objName.data, entry->objName.len);
 	SML_Encode_Binary_Result status 		= entry->status != NULL ? p_sml_encode_status(entry->status) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result valTime 		= entry->valTime != NULL ? p_sml_encode_time(entry->valTime) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
 	SML_Encode_Binary_Result unit 			= entry->unit != NULL ? p_sml_encode_unsigned(*entry->unit, sizeof(SML_Unit)) : p_sml_encode_tlfield(SML_TYPE_STRING, 0);
