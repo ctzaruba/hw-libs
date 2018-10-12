@@ -6,21 +6,13 @@ REGISTER_DEBUG(HDLC);
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
-#define MAX_FRAME_LENGTH 128
 HDLC::HDLC(PinName TX, PinName RX, PinName dir): _serial(TX, RX), _dir(dir){
 
 	_serial.attach(callback(this, &HDLC::received_char), Serial::RxIrq);
 
 	_serial.baud(921600);
 
-	receive_frame_buffer = new uint8_t[MAX_FRAME_LENGTH+1];
-
-	escape_character = false;
-
-	_receiving 		= false;
-	_sending		= false;
-
-	_frame_counter = 0;
+	receive_frame_buffer = new uint8_t[HDLC_FRAME_LENGTH+1];
 
 	// low	- receive
 	// high - send
@@ -37,22 +29,36 @@ void HDLC::baud(int baud){
 }
 
 /* Wrap given data in HDLC frame and send it out byte at a time*/
-bool HDLC::tx(const uint8_t* buff, int len) {
+int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
+
+	// check data
+	if (len > HDLC_FRAME_LENGTH) {
+		return -1;
+	}
+
+	// create header
+	uint8_t head_buff[32];
+	int head_len = 0;
+
+	create_hdlc_frame(header, buff, len, head_buff, &head_len);
+	__ERROR("tx head len = %d\n", head_len);
+	__ERROR("tx data len = %d\n", len);
 
 	_dir = 1;
-
-	if (len > MAX_FRAME_LENGTH) {
-		_dir = 0;
-		return false;
-	}
 
 	// start frame
 	sendChar(FRAME_BOUNDARY_OCTET);
 
+	// send header
+	for(int i = 0; i<head_len; i++){
+		sendChar(head_buff[i]);
+	}
 
-	// send data
-	for(int i = 0; i<len; i++){
-		sendChar(buff[i]);
+	// send data if any
+	if(len){
+		for(int i = 0; i<len; i++){
+			sendChar(buff[i]);
+		}
 	}
 
 	//_sending = 1;
@@ -76,44 +82,6 @@ bool HDLC::tx(const uint8_t* buff, int len) {
 	_dir = 0;
 
 	return true;
-}
-
-void HDLC::sendChar(uint8_t data){
-	//__ERROR("0x%02X\n", data);
-
-	_serial.putc(data);
-
-}
-
-uint16_t HDLC::crcCcittUpdate(uint16_t crc, uint8_t data){
-
-	uint16_t res = 0;
-
-	data ^= (uint16_t)(low(crc));
-	data ^= (uint16_t)(data << 4);
-
-	res = ((((uint16_t)(data << 8)) | high(crc) ) ^ ((uint8_t)(data >> 4))) ^ ((uint16_t)(data << 3));
-
-	return res;
-
-}
-
-void HDLC::received_char(){
-
-	static char c = 0;
-
-	do{
-		c = _serial.getc();
-		inputReceivedChar(c);
-	} while(_serial.readable());
-
-}
-
-void HDLC::sent_msg(int events){
-	UNUSED(events);
-
-	//_sending = false;
-
 }
 
 int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
@@ -186,8 +154,79 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 	return -1;
 }
 
+void HDLC::sendChar(uint8_t data){
+	//__ERROR("0x%02X\n", data);
+
+	_serial.putc(data);
+
+}
+
+/*
+uint16_t HDLC::crcCcittUpdate(uint16_t crc, uint8_t data){
+
+	uint16_t res = 0;
+
+	data ^= (uint16_t)(low(crc));
+	data ^= (uint16_t)(data << 4);
+
+	res = ((((uint16_t)(data << 8)) | high(crc) ) ^ ((uint8_t)(data >> 4))) ^ ((uint16_t)(data << 3));
+
+	return res;
+
+}
+*/
+
+void HDLC::received_char(){
+
+	static char c = 0;
+
+	do{
+		c = _serial.getc();
+		inputReceivedChar(c);
+	} while(_serial.readable());
+
+}
+
+int HDLC::create_hdlc_frame(const hdlc_header* header, const uint8_t * data_in, int len_in, uint8_t* data_out, int* len_out){
+
+	// frame format
+	data_out[0] = 0xA0;			// not implemented properly yet
+	data_out[1] = len_in + 9;	// not implemented properly yet
+
+	// address
+	data_out[2] = (header->addr_dest	<< 1);
+	data_out[3] = (header->protocol		<< 1) | 0x01;
+	data_out[4] = (header->addr_src		<< 1);
+	data_out[5] = (header->protocol		<< 1) | 0x01;
+
+	data_out[6] =  header->control;
+
+	// calc header check sequence (HCS)
+	uint32_t hcs = 0;
+	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);
+	ct.compute((void *)data_out, 7, &hcs);
+
+	// add CRC to data
+	data_out[7] = low(hcs);
+	data_out[8] = high(hcs);
+
+	for(int i = 0; i<9; i++){
+		__ERROR("header[%d] = 0x%02X\n", i, data_out[i]);
+	}
+
+	__ERROR("=== tx header CRC = 0x%04X\n", hcs);
+
+	*len_out = len_in + 9;
+
+	return 0;
+}
+
 /* Function to find valid HDLC frame from incoming data */
 void HDLC::inputReceivedChar(uint8_t data){
+
+    static bool		_receiving;
+
+    static size_t	_frame_position;
 
 	// end of flag
 	if (data == FRAME_BOUNDARY_OCTET) {

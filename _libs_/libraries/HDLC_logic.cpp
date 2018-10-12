@@ -14,17 +14,10 @@ HDLC_logic::HDLC_logic(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, di
 HDLC_logic::~HDLC_logic(){
 }
 
-int HDLC_logic::search_device(hdlc_slave* dev){
-
-	uint8_t buff[32];
-	int len = 0;
-
-	uint8_t buff_out[128];
-	int len_out = 0;
+int HDLC_logic::search_device(){
 
 	uint8_t buff_in[128];
 	int len_in = 0;
-
 
 	hdlc_header header;
 	header.addr_dest	= HDLC_ADDR_BROADCAST;
@@ -32,16 +25,10 @@ int HDLC_logic::search_device(hdlc_slave* dev){
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_UI;
 
-	create_hdlc_frame(&header, buff, len, buff_out, &len_out);
+	// send broadcast header with no data
+	_hdlc_ll.tx(&header, NULL, 0);
 
-	__ERROR("frame len = %d\n", len_out);
-
-	_hdlc_ll.tx(buff_out, len_out);
-
-	/*
-	 * receive data
-	 */
-
+	// receive response, which should be struct with device informations
 	hdlc_header	header_rx;
 
 	int rc = 0;
@@ -51,58 +38,53 @@ int HDLC_logic::search_device(hdlc_slave* dev){
 		return -1;
 	}
 
-	__ERROR("rx len = %d\n", len_in);
+	if(len_in!=sizeof(hdlc_slave)){
+		__ERROR("invalid RX data size = %d\n", len_in);
+	} else {
+		__ERROR("rx data size OK = %d\n", len_in);
+	}
 
 	for(uint32_t i = 0; i < len_in; i++){
 		__ERROR("rx data = 0x%02X\n", buff_in[i]);
 	}
 
-	__ERROR("header addr_dest = 0x%02X\n", header_rx.addr_dest);
-	__ERROR("header addr_src  = 0x%02X\n", header_rx.addr_src);
-	__ERROR("header protocol  = 0x%02X\n", header_rx.protocol);
-	__ERROR("header control   = 0x%02X\n", header_rx.control);
+	__ERROR("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
+	__ERROR("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
+	__ERROR("rx header protocol  = 0x%02X\n", header_rx.protocol);
+	__ERROR("rx header control   = 0x%02X\n", header_rx.control);
 
-	// mask received data with hdlc_slave struct
-	hdlc_slave* p_device;
-	p_device = (hdlc_slave*)&buff_in;
+	memcpy(&_device, buff_in, sizeof(hdlc_slave));
 
-	__ERROR("found device with addr = 0x%02X\n", p_device->addr);
+	__ERROR("found device with addr = 0x%02X\n", _device.addr);
 
 	return 0;
 
 }
 
-int HDLC_logic::create_hdlc_frame(hdlc_header* header, uint8_t * data_in, int len_in, uint8_t* data_out, int* len_out){
+int HDLC_logic::request_device(){
 
-	// frame format
-	data_out[0] = 0xA0;			// not implemented properly yet
-	data_out[1] = len_in + 9;	// not implemented properly yet
+	uint8_t buff_in[128];
+	int len_in = 0;
 
-	// address
-	data_out[2] = (header->addr_dest	<< 1);
-	data_out[3] = (header->protocol		<< 1) | 0x01;
-	data_out[4] = (header->addr_src		<< 1);
-	data_out[5] = (header->protocol		<< 1) | 0x01;
+	hdlc_header header;
+	header.addr_dest	= _device.addr;
+	header.addr_src		= HDLC_ADDR_SMGW;
+	header.protocol		= DST_SAP_SYM_HDLC;
+	header.control		= CONTROL_DISC; 	// disconnect (cancel all previous communication)
 
-	data_out[6] =  header->control;
+	_hdlc_ll.tx(&header, NULL, 0);
 
-	// calc header check sequence (HCS)
-	uint32_t hcs = 0;
-	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);
-	ct.compute((void *)data_out, 7, &hcs);
+	// receive response, which should be struct with device informations
+	hdlc_header	header_rx;
 
-	// add CRC to data
-	data_out[7] = low(hcs);
-	data_out[8] = high(hcs);
-
-	for(int i = 0; i<9; i++){
-		__ERROR("data[%d] = 0x%02X\n", i, data_out[i]);
+	int rc = 0;
+	rc = _hdlc_ll.rx(&header_rx, buff_in, &len_in, 2000);
+	if(rc){
+		__ERROR("rx rc = %d\n", rc);
+		return -1;
 	}
 
-	__ERROR("=== MBED CRC = 0x%04X\n", hcs);
-
-	*len_out = len_in + 9;
-
-	return 0;
 }
+
+
 

@@ -35,46 +35,15 @@ HDLC_logic electrometer(X11, X09, X12);
 
 void init(){
 
-	//electrometer.attach_msg_received(received_func);
-
 }
 
 void loop() {
 
-	/*
-	uint8_t buff[7];
-	uint8_t buff_rx[128];
-	int len = 0;
+	electrometer.search_device();
 
-	buff[0] = 0xA0;
-	buff[1] = 0x09;
-	buff[2] = 0xFE;
-	buff[3] = 0x03;
-	buff[4] = 0x02;
-	buff[5] = 0x03;
-	buff[6] = 0x13;
+	Thread::wait(1000);
 
-	electrometer.tx(buff, 7);
-
-	electrometer.rx(buff_rx, &len);
-
-	to_computer("len = %d\n", len);
-
-	for(uint32_t i = 0; i<len; i++) {
-		to_computer("rx[i] = 0x%02X\n", buff_rx[i]);
-	}
-
-	to_computer("******************\n");
-	*/
-
-	/*
-	if(msg){
-		to_computer("received frame\n");
-		msg = false;
-	}
-	*/
-	hdlc_slave device;
-	electrometer.search_device(&device);
+	electrometer.request_device();
 
 	Thread::wait(1000);
 

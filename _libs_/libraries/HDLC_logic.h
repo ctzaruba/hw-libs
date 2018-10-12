@@ -31,11 +31,13 @@ class HDLC_logic{
 		HDLC_logic(PinName TX, PinName RX, PinName dir);
 		~HDLC_logic();
 
-		int search_device(hdlc_slave* dev);
+		int search_device();
+
+		int request_device();
 
 	private:
 
-		int create_hdlc_frame(hdlc_header* header, uint8_t * data_in, int len_in, uint8_t * data_out, int* len_out);
+		hdlc_slave _device;
   
 		HDLC _hdlc_ll;
 

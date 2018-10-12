@@ -4,6 +4,8 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
+#define HDLC_FRAME_LENGTH	128
+
 #define PFBIT	(1<<4)
 #define PBIT	(1<<4)
 #define FBIT	(1<<4)
@@ -46,7 +48,7 @@ struct hdlc_header {
 */
 
 struct hdlc_rx {
-	uint8_t data[128];
+	uint8_t data[HDLC_FRAME_LENGTH];
 	uint8_t len;
 };
 
@@ -73,7 +75,7 @@ class HDLC{
 		/* Corresponding CRC function in Qt (www.qt.io) is qChecksum() */
 		const static uint16_t CRC16_CCITT_INIT_VAL = 0xFFFF;
 
-		bool tx(const uint8_t* buff, int len);
+		int	tx(hdlc_header* header, const uint8_t* buff, int len);
 
 		int	rx(hdlc_header* header, uint8_t* buff, int *len, uint32_t timeout = 200);
 
@@ -94,15 +96,7 @@ class HDLC{
 
 		void sendChar(uint8_t data);
 
-		static void sent_msg(int events);
-
-	    bool escape_character;
-
-	    bool _receiving;
-
-	    bool _sending;
-
-	    //bool _receiving_old;
+		int create_hdlc_frame(const hdlc_header* header, const uint8_t * data_in, int len_in, uint8_t * data_out, int* len_out);
 
 		/*
 		 * CRC can be computed here
@@ -120,7 +114,6 @@ class HDLC{
 		 *
 		 * crc of this message is 2A84
 		 */
-		uint16_t crcCcittUpdate(uint16_t crc, uint8_t data);
 
 		void inputReceivedChar(uint8_t data);
 
@@ -128,16 +121,12 @@ class HDLC{
 
 	    uint8_t* receive_frame_buffer;
 
-	    size_t		_frame_position;
-
-	    uint32_t	_frame_counter;
-
 		Serial		_serial;
 		DigitalOut	_dir;
 
 		Callback<void(void)> _msg_received_callback;
 
-		Mail<hdlc_rx, 8> _mail_box;
+		Mail<hdlc_rx, 4> _mail_box;
 
 		event_callback_t call;
 
