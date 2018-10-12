@@ -1,5 +1,5 @@
 #include "byzance.h"
-#include "HDLC.h"
+#include "HDLC_logic.h"
 
 void to_computer(const char* format, ...);
 
@@ -29,16 +29,19 @@ void pre_init(){
 
 bool msg = false;
 
-HDLC electrometer(X11, X09, X12);
+//HDLC electrometer(X11, X09, X12);
+
+HDLC_logic electrometer(X11, X09, X12);
 
 void init(){
 
-	electrometer.attach_msg_received(received_func);
+	//electrometer.attach_msg_received(received_func);
 
 }
 
 void loop() {
 
+	/*
 	uint8_t buff[7];
 	uint8_t buff_rx[128];
 	int len = 0;
@@ -51,12 +54,6 @@ void loop() {
 	buff[5] = 0x03;
 	buff[6] = 0x13;
 
-	/*
-	for(uint32_t i = 0; i<10; i++){
-		buff[i] = i;
-	}
-	*/
-
 	electrometer.tx(buff, 7);
 
 	electrometer.rx(buff_rx, &len);
@@ -68,6 +65,7 @@ void loop() {
 	}
 
 	to_computer("******************\n");
+	*/
 
 	/*
 	if(msg){
@@ -75,6 +73,8 @@ void loop() {
 		msg = false;
 	}
 	*/
+	hdlc_slave device;
+	electrometer.search_device(&device);
 
 	Thread::wait(1000);
 

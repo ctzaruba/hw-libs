@@ -339,10 +339,16 @@ constexpr bool PRO380_Mod_DEBUGGING = true;
 constexpr DebugLevel_t PRO380_Mod_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * HDLC communication layer library
+ * HDLC communication layer library (lower)
  */
 constexpr bool HDLC_DEBUGGING = true;
-constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
+/*
+ * HDLC communication layer library (higher)
+ */
+constexpr bool HDLC_logic_DEBUGGING = true;
+constexpr DebugLevel_t HDLC_logic_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
