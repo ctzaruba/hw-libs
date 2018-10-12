@@ -46,7 +46,7 @@ struct hdlc_header {
 */
 
 struct hdlc_rx {
-	uint8_t data[32];
+	uint8_t data[128];
 	uint8_t len;
 };
 
@@ -129,15 +129,11 @@ class HDLC{
 	    uint8_t* receive_frame_buffer;
 
 	    size_t		_frame_position;
-	    // 16bit CRC sum for crcCcittUpdate
-	    uint16_t	_frame_checksum;
 
 	    uint32_t	_frame_counter;
 
 		Serial		_serial;
 		DigitalOut	_dir;
-
-		int tmplen;
 
 		Callback<void(void)> _msg_received_callback;
 

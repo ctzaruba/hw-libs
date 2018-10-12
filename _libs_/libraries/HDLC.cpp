@@ -17,8 +17,6 @@ HDLC::HDLC(PinName TX, PinName RX, PinName dir): _serial(TX, RX), _dir(dir){
 
 	escape_character = false;
 
-	tmplen = 0;
-
 	_receiving 		= false;
 	_sending		= false;
 
@@ -104,10 +102,10 @@ void HDLC::received_char(){
 
 	static char c = 0;
 
-	//while(_serial.readable()){
+	do{
 		c = _serial.getc();
 		inputReceivedChar(c);
-	//}
+	} while(_serial.readable());
 
 }
 
@@ -119,9 +117,6 @@ void HDLC::sent_msg(int events){
 }
 
 int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
-
-	__TRACE("framepos = %d\n", _frame_position);
-	__TRACE("framecnt = %d\n", _frame_counter);
 
 	osEvent evt = _mail_box.get(timeout);
 	if (evt.status == osEventMail) {
@@ -194,8 +189,6 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 /* Function to find valid HDLC frame from incoming data */
 void HDLC::inputReceivedChar(uint8_t data){
 
-	tmplen++;
-
 	// end of flag
 	if (data == FRAME_BOUNDARY_OCTET) {
 
@@ -208,14 +201,11 @@ void HDLC::inputReceivedChar(uint8_t data){
 
 			packet = _mail_box.calloc(0);
 
-			memcpy(packet->data, receive_frame_buffer, _frame_position+1);
+			memcpy(packet->data, receive_frame_buffer, _frame_position);
 
 			packet->len = _frame_position;
 
 			_mail_box.put(packet);
-
-			// restart receiving and increment counters
-			_frame_counter++;
 
 			_frame_position = 0;
 
@@ -226,27 +216,17 @@ void HDLC::inputReceivedChar(uint8_t data){
 				_msg_received_callback.call();
 			}
 
-			return;
-
 		// receiving not in progress -> start byte
 		} else {
 			_receiving = true;
-
-			return;
 		}
+
+		return;
 	}
 
 	receive_frame_buffer[_frame_position] = data;
 
 	_frame_position++;
-
-	/*
-	 * Frame overflow
-	 */
-	if (_frame_position >= MAX_FRAME_LENGTH) {
-		_frame_position = 0;
-	}
-
 }
 
 void HDLC::attach_msg_received(void (*function)(void)) {
