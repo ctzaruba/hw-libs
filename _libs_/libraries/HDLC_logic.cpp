@@ -8,7 +8,9 @@ REGISTER_DEBUG(HDLC_logic);
 #define high(x)   (((x)>>8) & 0xFF)
 
 HDLC_logic::HDLC_logic(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
-              	
+
+	_buff = (uint8_t*)malloc(255);
+
 }
 
 HDLC_logic::~HDLC_logic(){
@@ -16,7 +18,7 @@ HDLC_logic::~HDLC_logic(){
 
 int HDLC_logic::search_device(){
 
-	uint8_t buff_in[128];
+	//uint8_t buff_in[128];
 	int len_in = 0;
 
 	hdlc_header header;
@@ -32,7 +34,7 @@ int HDLC_logic::search_device(){
 	hdlc_header	header_rx;
 
 	int rc = 0;
-	rc = _hdlc_ll.rx(&header_rx, buff_in, &len_in, 2000);
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -45,7 +47,7 @@ int HDLC_logic::search_device(){
 	}
 
 	for(uint32_t i = 0; i < len_in; i++){
-		__ERROR("rx data = 0x%02X\n", buff_in[i]);
+		__ERROR("rx data = 0x%02X\n", _buff[i]);
 	}
 
 	__ERROR("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
@@ -53,7 +55,7 @@ int HDLC_logic::search_device(){
 	__ERROR("rx header protocol  = 0x%02X\n", header_rx.protocol);
 	__ERROR("rx header control   = 0x%02X\n", header_rx.control);
 
-	memcpy(&_device, buff_in, sizeof(hdlc_slave));
+	memcpy(&_device, _buff, sizeof(hdlc_slave));
 
 	__ERROR("found device with addr = 0x%02X\n", _device.addr);
 
@@ -63,10 +65,16 @@ int HDLC_logic::search_device(){
 
 int HDLC_logic::request_device(){
 
-	uint8_t buff_in[128];
+	//uint8_t buff_in[128];
 	int len_in = 0;
+	int rc = 0;
 
 	hdlc_header header;
+	hdlc_header	header_rx;
+
+	/*
+	 * SEND DISC -> RECEIVE DM
+	 */
 	header.addr_dest	= _device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SYM_HDLC;
@@ -74,17 +82,179 @@ int HDLC_logic::request_device(){
 
 	_hdlc_ll.tx(&header, NULL, 0);
 
-	// receive response, which should be struct with device informations
-	hdlc_header	header_rx;
+	__ERROR("CONTROL_DISC sent\n");
 
-	int rc = 0;
-	rc = _hdlc_ll.rx(&header_rx, buff_in, &len_in, 2000);
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
 	}
 
+	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
+	__ERROR("control	= 0x%02X\n", header_rx.control);
+
+	/*
+	// there must be "CONTROL_DM" in header_rx.control
+	if(header_rx.control != CONTROL_DM){
+		__ERROR("There is no CONTROL_DM (0x%02X) in response !!!!!!!!!\n", CONTROL_DM);
+		return -11;
+	}
+
+	__ERROR("CONTROL_DM found in response -> OK\n");
+	*/
+
+	/*
+	 * SEND SNRM -> RECEIVE UA
+	 */
+	header.addr_dest	= _device.addr;
+	header.addr_src		= HDLC_ADDR_SMGW;
+	header.protocol		= DST_SAP_TLS_SML_COSEM;
+	header.control		= CONTROL_SNRM; 	//
+
+	_hdlc_ll.tx(&header, NULL, 0);
+	__ERROR("CONTROL_SNRM sent\n");
+
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	if(rc){
+		__ERROR("rx rc = %d\n", rc);
+		return -1;
+	}
+
+	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
+	__ERROR("control	= 0x%02X\n", header_rx.control);
+
+	/*
+	// there must be "CONTROL_DM" in header_rx.control
+	if(header_rx.control != CONTROL_UA){
+		__ERROR("THERE IS NO UA IN RESPONSE!!!!!!!\n");
+		return -10;
+	}
+
+	__ERROR("CONTROL_UA found in response -> OK\n");
+	*/
+
+	SML_File smlFileIn;
+	SML_Encode_Binary_Result result;
+	SML_Message message1;
+	SML_Message message2;
+	SML_Message message3;
+	SML_PublicOpen_Req openReq;
+	SML_PublicClose_Req closeReq;
+	SML_GetProcParameter_Req getProcParameterReq;
+	SML_File smlFile;
+	SML_Message* msgList[3];
+
+	SML_Encode_Binary_Result res;
+
+	char transactionId[] = {0x01, 0x02, 0x03, 0x04};
+	char clientId[]		= {"ES-HDLC-Br"};
+	char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
+	char username[] 	= {0x00};
+	char password[] 	= {0x00};
+	char codepage[]		= {0x00};
+	char reqFileId[]	= {0x01, 0x02, 0x03, 0x04};
+
+	openReq.clientId.data	= clientId;
+	openReq.clientId.len	= 10;
+	openReq.serverId.data	= serverId;
+	openReq.serverId.len	= 10;
+	openReq.codepage.data	= codepage;
+	openReq.codepage.len	= 0;
+	openReq.username.data	= username;
+	openReq.username.len	= strlen(username);
+	openReq.password.data	= password;
+	openReq.password.len	= strlen(password);
+	openReq.reqFileId.data	= reqFileId;
+	openReq.reqFileId.len	= 4;
+	openReq.smlVersion		= NULL;
+
+	SML_OctetString entries[2];
+	char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
+	char entry1[] 	= {0x00, 0x02};
+	char attribute[] = {0x00};
+
+	entries[0].data = entry0;
+	entries[0].len	= 9;
+	entries[1].data = entry1;
+	entries[1].len	= 2;
+
+	getProcParameterReq.parameterTreePath.listSize		= 2;
+	getProcParameterReq.parameterTreePath.path_Entry	= entries;
+	getProcParameterReq.serverId.data	= serverId;
+	getProcParameterReq.serverId.len	= 10;
+	getProcParameterReq.username.data	= username;
+	getProcParameterReq.username.len	= strlen(username);
+	getProcParameterReq.password.data	= password;
+	getProcParameterReq.password.len	= strlen(password);
+	getProcParameterReq.attribute.data	= attribute;
+	getProcParameterReq.attribute.len	= 0;
+
+	closeReq.globalSignature = NULL;
+
+	message1.abortOnError = 0;
+	message1.groupNo = 0;
+	message1.transactionId.data = transactionId;
+	message1.transactionId.len	= 4;
+	message1.messageBody.choiceTag = SML_MESSAGEBODY_OPEN_REQUEST;
+	message1.messageBody.choiceValue.openRequest = &openReq;
+	msgList[0] = &message1;
+
+	message2.abortOnError = 0;
+	message2.groupNo = 0;
+	message2.transactionId.data = transactionId;
+	message2.transactionId.len	= 4;
+	message2.messageBody.choiceTag = SML_MESSAGEBODY_GETPROCPARAMETER_REQUEST;
+	message2.messageBody.choiceValue.getProcParameterRequest = &getProcParameterReq;
+	msgList[1] = &message2;
+
+	message3.abortOnError = 0;
+	message3.groupNo = 0;
+	message3.transactionId.data = transactionId;
+	message3.transactionId.len	= 4;
+	message3.messageBody.choiceTag = SML_MESSAGEBODY_CLOSE_REQUEST;
+	message3.messageBody.choiceValue.closeRequest = &closeReq;
+	msgList[2] = &message3;
+
+	smlFile.messages = msgList;
+	smlFile.msgCount = 3;
+	smlFile.version = (uint8_t)NULL;
+
+	closeReq.globalSignature = NULL;
+
+	SMLEncoder encoder;
+
+	res = encoder.sml_transport_encode_file(&smlFile);
+
+	header.addr_dest	= _device.addr;
+	header.addr_src		= HDLC_ADDR_SMGW;
+	header.protocol		= DST_SAP_SML_COSEM;
+	header.control		= CONTROL_I; 	//
+
+	__ERROR("request data len = %d\n", res.length);
+	_hdlc_ll.tx(&header, res.resultBinary, res.length);
+	__ERROR("request for data sent\n");
+
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	if(rc){
+		__ERROR("rx rc = %d\n", rc);
+		return -1;
+	}
+
+	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
+	__ERROR("control	= 0x%02X\n", header_rx.control);
+
+	__ERROR("received response to data query\n");
+
+	return 0;
+
 }
+
 
 
 

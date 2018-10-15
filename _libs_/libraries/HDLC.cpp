@@ -81,6 +81,8 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 
 	_dir = 0;
 
+	__ERROR("data sent\n");
+
 	return true;
 }
 
@@ -216,7 +218,8 @@ int HDLC::create_hdlc_frame(const hdlc_header* header, const uint8_t * data_in, 
 
 	__ERROR("=== tx header CRC = 0x%04X\n", hcs);
 
-	*len_out = len_in + 9;
+	// length of header is always 9 bytes
+	*len_out = 9;
 
 	return 0;
 }

@@ -56,8 +56,6 @@ void init(){
 	 *
 	 *******************************************/
 
-	SML_OctetString entries[2];
-
 	//char globalSignature[] = {0x00};
 	char transactionId[] = {0x01, 0x02, 0x03, 0x04};
 	char clientId[]		= {"ES-HDLC-Br"};
@@ -81,6 +79,7 @@ void init(){
 	openReq.reqFileId.len	= 4;
 	openReq.smlVersion		= NULL;
 
+	SML_OctetString entries[2];
 	char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
 	char entry1[] 	= {0x00, 0x02};
 	char attribute[] = {0x00};
@@ -141,7 +140,7 @@ void init(){
 	//res1 = sml_encode_file_binary(&smlFile);
 	res = encoder.sml_transport_encode_file(&smlFile);
 
-	//res2 = sml_transport_encode_message((SML_Message*)res1.resultBinary);
+	//res2 = encoder.sml_encode_message_binary(&msgList);
 
 	to_computer("*********************************************\n");
 	to_computer("resultCode:: %d\n", res.resultCode);
@@ -149,20 +148,20 @@ void init(){
 	to_computer("length_SAMPLE:: %d\n", sizeof(sample_request));
 
 
-	/*
 	 // compare binaries
-	for(uint32_t i = 0; i<120; i++){
-		if(res.resultBinary[i] == sample_request[i+8]){
+	for(uint32_t i = 0; i<130; i++){
+		if(res.resultBinary[i] == sample_request[i]){
 			to_computer("msg byte %d = OK (0x%02X)\n", i, res.resultBinary[i]);
 		} else {
-			to_computer("msg byte %d = ERROR (0x%02X vs. 0x%02X)\n", i, res.resultBinary[i], sample_request[i+8]);
+			to_computer("msg byte %d = ERROR (0x%02X vs. 0x%02X)\n", i, res.resultBinary[i], sample_request[i]);
 		}
 	}
-	*/
+
+	/*
 	for(uint32_t i = 0; i<res.length; i++){
 		to_computer("res byte %d = 0x%02X\n", i, res.resultBinary[i]);
 	}
-
+	 */
 
 	to_computer("*********************************************\n");
 

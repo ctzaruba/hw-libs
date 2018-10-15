@@ -5,6 +5,10 @@
 #include "byzance_debug.h"
 
 #include "HDLC.h"
+#include "smllib_types.h"
+
+#include "smllib_encode.h"
+#include "smllib_parse.h"
 
 /*
  * Based on https://github.com/dom3141/LMN_Communication_Example
@@ -35,11 +39,15 @@ class HDLC_logic{
 
 		int request_device();
 
+		int create_sml_request(SML_Encode_Binary_Result* res);
+
 	private:
 
 		hdlc_slave _device;
   
 		HDLC _hdlc_ll;
+
+		uint8_t* _buff;
 
 };
 #endif /* HDLC_LOGIC_H_ */
