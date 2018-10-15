@@ -275,7 +275,7 @@ ifeq ($(ADD_SML), 1)
   
   SYS_OBJECTS += ./_libs_/sml/src/smllib_encode.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/sml/src/smllib_parse.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/sml/src/smllib_test.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/smllib_test.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/sml/src/smllib_tools.$(BUILD_TARGET).o
 #  SYS_OBJECTS += ./_libs_/sml/src/test_attention_res.$(BUILD_TARGET).o
 #  SYS_OBJECTS += ./_libs_/sml/src/test_getlist_req.$(BUILD_TARGET).o

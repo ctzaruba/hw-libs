@@ -86,6 +86,7 @@ void endian_swap64(uint64_t* x) {
         ((*x)<<56));
 }
 
+/*
 int memcmp(const void *s1, const void *s2, size_t n) {
     const unsigned char*  p1   = s1;
     const unsigned char*  end1 = p1 + n;
@@ -167,6 +168,7 @@ size_t strlen(const char *str) {
 	for(s = str; *s; ++s);
 	return (size_t)(s - str);
 }
+*/
 
 void printBinaryResult(const char* field, SML_Encode_Binary_Result* result) {
 	#ifdef SMLLIB_DEBUG
@@ -183,5 +185,3 @@ void printBinaryResult(const char* field, SML_Encode_Binary_Result* result) {
 		printf("%s", "\n");
 	#endif
 }
-
-

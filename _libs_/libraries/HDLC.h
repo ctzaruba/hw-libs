@@ -4,6 +4,8 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
+#include "MbedCRC.h"
+
 #define HDLC_FRAME_LENGTH	128
 
 #define PFBIT	(1<<4)

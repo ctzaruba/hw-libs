@@ -23,13 +23,18 @@
 #include <stdlib.h>
 
 #include "smllib_parse.h"
-#include "smllib_tools.h"
+
+#include "MbedCRC.h"
 
 #ifdef SMLLIB_DEBUG
 	#include <stdio.h>
 #endif
 
-uint8_t sml_parse_file_binary(const unsigned char* smlBinary, uint32_t msgCount, SML_File* smlFile) {
+SMLParser::SMLParser(){
+
+}
+
+uint8_t SMLParser::sml_parse_file_binary(const unsigned char* smlBinary, uint32_t msgCount, SML_File* smlFile) {
 	uint32_t i;
 	uint32_t offset = 0;
 	smlFile->msgCount = msgCount;
@@ -51,7 +56,7 @@ uint8_t sml_parse_file_binary(const unsigned char* smlBinary, uint32_t msgCount,
 	return SML_PARSE_OK;
 }
 
-uint8_t sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offset, SML_Message* smlMessage) {
+uint8_t SMLParser::sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offset, SML_Message* smlMessage) {
 	uint16_t crc16;
 	uint32_t offsetPrev = *offset;
 
@@ -74,7 +79,13 @@ uint8_t sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offse
 	#endif
 
 	/* Calculate and compare crc16 */
-	crc16 = p_calc_crc(smlBinary+offsetPrev, (*offset)-offsetPrev);
+	crc16 = p_calc_crc((uint8_t*)smlBinary+offsetPrev, (*offset)-offsetPrev);
+
+	/*
+	//uint32_t hcs = 0;
+	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);
+	ct.compute(smlBinary+offsetPrev, (*offset)-offsetPrev, &crc16);
+	*/
 
 	if(p_sml_parse_unsigned16(smlBinary, offset, &smlMessage->crc16) == SML_PARSE_ERROR) {
 		printf("CRC failed 1\n");
@@ -96,7 +107,7 @@ uint8_t sml_parse_message_binary(const unsigned char* smlBinary, uint32_t* offse
 	}
 }
 
-uint8_t sml_transport_parse_file(const unsigned char* smlBinary, uint32_t msgCount, SML_File* file) {
+uint8_t SMLParser::sml_transport_parse_file(const unsigned char* smlBinary, uint32_t msgCount, SML_File* file) {
 	uint32_t i;
 	uint32_t offset = 0;
 	file->msgCount = msgCount;
@@ -116,7 +127,7 @@ uint8_t sml_transport_parse_file(const unsigned char* smlBinary, uint32_t msgCou
 	return SML_PARSE_OK;
 }
 
-uint8_t sml_transport_parse_message(const unsigned char* smlBinary, uint32_t* offset, SML_Message* message) {
+uint8_t SMLParser::sml_transport_parse_message(const unsigned char* smlBinary, uint32_t* offset, SML_Message* message) {
 	unsigned char* smlMessageBinary;
 	unsigned char* inPtr;
 	unsigned char* outPtr;
@@ -175,7 +186,12 @@ uint8_t sml_transport_parse_message(const unsigned char* smlBinary, uint32_t* of
 		inPtr++;
 	}
 
-	crc16 = p_calc_crc(smlBinary + *offset, (uint32_t)((inPtr + 1) - (smlBinary + *offset)));
+	/*
+	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);
+	ct.compute(smlBinary + *offset, (uint32_t)((inPtr + 1) - (smlBinary + *offset)), &crc16);
+	*/
+
+	crc16 = p_calc_crc((uint8_t*)smlBinary + *offset, (uint32_t)((inPtr + 1) - (smlBinary + *offset)));
 	if(bigendian_check() == FALSE) {
 		endian_swap16(&crc16);
 	}
@@ -191,7 +207,7 @@ uint8_t sml_transport_parse_message(const unsigned char* smlBinary, uint32_t* of
 	return SML_PARSE_OK;
 }
 
-void sml_parser_free(void) {
+void SMLParser::sml_parser_free(void) {
 	uint32_t i;
 	if(p_sml_pointer_list != NULL && p_sml_pointer_count > 0) {
 		for(i=0; i<p_sml_pointer_count; i++) {
@@ -203,7 +219,7 @@ void sml_parser_free(void) {
 	p_sml_pointer_count = 0;
 }
 
-uint8_t p_sml_parse_open_request(const unsigned char* smlBinary, uint32_t* offset, SML_PublicOpen_Req* request) {
+uint8_t SMLParser::p_sml_parse_open_request(const unsigned char* smlBinary, uint32_t* offset, SML_PublicOpen_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 7) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->codepage.data,		&request->codepage.len)		||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->clientId.data,		&request->clientId.len)		||
@@ -218,7 +234,7 @@ uint8_t p_sml_parse_open_request(const unsigned char* smlBinary, uint32_t* offse
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_open_response(const unsigned char* smlBinary, uint32_t* offset, SML_PublicOpen_Res* response) {
+uint8_t SMLParser::p_sml_parse_open_response(const unsigned char* smlBinary, uint32_t* offset, SML_PublicOpen_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 6) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->codepage.data,	&response->codepage.len)	||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->clientId.data,	&response->clientId.len)	||
@@ -232,7 +248,7 @@ uint8_t p_sml_parse_open_response(const unsigned char* smlBinary, uint32_t* offs
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_close_request(const unsigned char* smlBinary, uint32_t* offset, SML_PublicClose_Req* request) {
+uint8_t SMLParser::p_sml_parse_close_request(const unsigned char* smlBinary, uint32_t* offset, SML_PublicClose_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 1) ||
 		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &request->globalSignature)) {
 		return SML_PARSE_ERROR;
@@ -241,7 +257,7 @@ uint8_t p_sml_parse_close_request(const unsigned char* smlBinary, uint32_t* offs
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getprofilelist_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfileList_Req* request) {
+uint8_t SMLParser::p_sml_parse_getprofilelist_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfileList_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 9) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
@@ -258,7 +274,7 @@ uint8_t p_sml_parse_getprofilelist_request(const unsigned char* smlBinary, uint3
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getprofilelist_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfileList_Res* response) {
+uint8_t SMLParser::p_sml_parse_getprofilelist_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfileList_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 9) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &response->actTime) ||
@@ -275,7 +291,7 @@ uint8_t p_sml_parse_getprofilelist_response(const unsigned char* smlBinary, uint
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getprofilepack_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfilePack_Req* request) {
+uint8_t SMLParser::p_sml_parse_getprofilepack_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfilePack_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 9) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
@@ -292,7 +308,7 @@ uint8_t p_sml_parse_getprofilepack_request(const unsigned char* smlBinary, uint3
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getprofilepack_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfilePack_Res* response) {
+uint8_t SMLParser::p_sml_parse_getprofilepack_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProfilePack_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 8) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &response->actTime) ||
@@ -308,7 +324,7 @@ uint8_t p_sml_parse_getprofilepack_response(const unsigned char* smlBinary, uint
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_close_response(const unsigned char* smlBinary, uint32_t* offset, SML_PublicClose_Res* response) {
+uint8_t SMLParser::p_sml_parse_close_response(const unsigned char* smlBinary, uint32_t* offset, SML_PublicClose_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 1) ||
 		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &response->globalSignature)) {
 		return SML_PARSE_ERROR;
@@ -317,7 +333,7 @@ uint8_t p_sml_parse_close_response(const unsigned char* smlBinary, uint32_t* off
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getlist_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetList_Req* request) {
+uint8_t SMLParser::p_sml_parse_getlist_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetList_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->clientId.data, &request->clientId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
@@ -330,7 +346,7 @@ uint8_t p_sml_parse_getlist_request(const unsigned char* smlBinary, uint32_t* of
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getlist_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetList_Res* response) {
+uint8_t SMLParser::p_sml_parse_getlist_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetList_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 7) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->clientId.data, &response->clientId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
@@ -345,7 +361,7 @@ uint8_t p_sml_parse_getlist_response(const unsigned char* smlBinary, uint32_t* o
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getprocparameter_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProcParameter_Req* request) {
+uint8_t SMLParser::p_sml_parse_getprocparameter_request(const unsigned char* smlBinary, uint32_t* offset, SML_GetProcParameter_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
@@ -358,7 +374,7 @@ uint8_t p_sml_parse_getprocparameter_request(const unsigned char* smlBinary, uin
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_getprocparameter_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProcParameter_Res* response) {
+uint8_t SMLParser::p_sml_parse_getprocparameter_response(const unsigned char* smlBinary, uint32_t* offset, SML_GetProcParameter_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 3) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, &response->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_treepath(smlBinary, offset, &response->parameterTreePath) ||
@@ -369,7 +385,7 @@ uint8_t p_sml_parse_getprocparameter_response(const unsigned char* smlBinary, ui
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_setprocparameter_request(const unsigned char* smlBinary, uint32_t* offset, SML_SetProcParameter_Req* request) {
+uint8_t SMLParser::p_sml_parse_setprocparameter_request(const unsigned char* smlBinary, uint32_t* offset, SML_SetProcParameter_Req* request) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->serverId.data, &request->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &request->username.data, &request->username.len) ||
@@ -382,7 +398,7 @@ uint8_t p_sml_parse_setprocparameter_request(const unsigned char* smlBinary, uin
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_attention_response(const unsigned char* smlBinary, uint32_t* offset, SML_Attention_Res* response) {
+uint8_t SMLParser::p_sml_parse_attention_response(const unsigned char* smlBinary, uint32_t* offset, SML_Attention_Res* response) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 4) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->serverId.data, 	&response->serverId.len) 	||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &response->attentionNo.data, &response->attentionNo.len) ||
@@ -395,7 +411,7 @@ uint8_t p_sml_parse_attention_response(const unsigned char* smlBinary, uint32_t*
 }
 
 
-uint8_t p_sml_parse_messagebody(const unsigned char* smlBinary, uint32_t* offset, SML_MessageBody* messageBody) {
+uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint32_t* offset, SML_MessageBody* messageBody) {
 	uint8_t retValue;
 
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 2) ||
@@ -511,7 +527,7 @@ uint8_t p_sml_parse_messagebody(const unsigned char* smlBinary, uint32_t* offset
 	return retValue;
 }
 
-uint8_t p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t* offset, SML_TreePath* treepath) {
+uint8_t SMLParser::p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t* offset, SML_TreePath* treepath) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -539,7 +555,7 @@ uint8_t p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t* offset, S
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_tree(const unsigned char* smlBinary, uint32_t* offset, SML_Tree* tree) {
+uint8_t SMLParser::p_sml_parse_tree(const unsigned char* smlBinary, uint32_t* offset, SML_Tree* tree) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 3) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &tree->parameterName.data, &tree->parameterName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_procparvalue_optional(smlBinary, offset, &tree->parameterValue) ||
@@ -550,7 +566,7 @@ uint8_t p_sml_parse_tree(const unsigned char* smlBinary, uint32_t* offset, SML_T
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_tree_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Tree** tree) {
+uint8_t SMLParser::p_sml_parse_tree_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Tree** tree) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -577,7 +593,7 @@ uint8_t p_sml_parse_tree_optional(const unsigned char* smlBinary, uint32_t* offs
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list_of_tree_optional(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_Tree** list) {
+uint8_t SMLParser::p_sml_parse_list_of_tree_optional(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_Tree** list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -608,7 +624,7 @@ uint8_t p_sml_parse_list_of_tree_optional(const unsigned char* smlBinary, uint32
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list_of_objreqentry_optional(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ObjReqEntry** list) {
+uint8_t SMLParser::p_sml_parse_list_of_objreqentry_optional(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ObjReqEntry** list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -639,7 +655,7 @@ uint8_t p_sml_parse_list_of_objreqentry_optional(const unsigned char* smlBinary,
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list_of_periodentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_PeriodEntry* list) {
+uint8_t SMLParser::p_sml_parse_list_of_periodentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_PeriodEntry* list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -662,7 +678,7 @@ uint8_t p_sml_parse_list_of_periodentry(const unsigned char* smlBinary, uint32_t
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list_of_objheaderentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ProfObjHeaderEntry* list) {
+uint8_t SMLParser::p_sml_parse_list_of_objheaderentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ProfObjHeaderEntry* list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -685,7 +701,7 @@ uint8_t p_sml_parse_list_of_objheaderentry(const unsigned char* smlBinary, uint3
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list_of_objperiodentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ProfObjPeriodEntry* list) {
+uint8_t SMLParser::p_sml_parse_list_of_objperiodentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ProfObjPeriodEntry* list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -708,7 +724,7 @@ uint8_t p_sml_parse_list_of_objperiodentry(const unsigned char* smlBinary, uint3
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list_of_valueentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ValueEntry* list) {
+uint8_t SMLParser::p_sml_parse_list_of_valueentry(const unsigned char* smlBinary, uint32_t* offset, List_of_SML_ValueEntry* list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -731,7 +747,7 @@ uint8_t p_sml_parse_list_of_valueentry(const unsigned char* smlBinary, uint32_t*
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_valueentry(const unsigned char* smlBinary, uint32_t* offset, SML_ValueEntry* entry) {
+uint8_t SMLParser::p_sml_parse_valueentry(const unsigned char* smlBinary, uint32_t* offset, SML_ValueEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 2) ||
 		SML_PARSE_ERROR == p_sml_parse_value(smlBinary, offset, &entry->value) ||
 		SML_PARSE_ERROR == p_sml_parse_string(smlBinary, offset, &entry->valueSignature)) {
@@ -741,7 +757,7 @@ uint8_t p_sml_parse_valueentry(const unsigned char* smlBinary, uint32_t* offset,
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_objheaderentry(const unsigned char* smlBinary, uint32_t* offset, SML_ProfObjHeaderEntry* entry) {
+uint8_t SMLParser::p_sml_parse_objheaderentry(const unsigned char* smlBinary, uint32_t* offset, SML_ProfObjHeaderEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 3) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->objName.data, &entry->objName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &entry->unit) ||
@@ -752,7 +768,7 @@ uint8_t p_sml_parse_objheaderentry(const unsigned char* smlBinary, uint32_t* off
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_objperiodentry(const unsigned char* smlBinary, uint32_t* offset, SML_ProfObjPeriodEntry* entry) {
+uint8_t SMLParser::p_sml_parse_objperiodentry(const unsigned char* smlBinary, uint32_t* offset, SML_ProfObjPeriodEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 4) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &entry->valTime) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned64(smlBinary, offset, &entry->status) ||
@@ -764,7 +780,7 @@ uint8_t p_sml_parse_objperiodentry(const unsigned char* smlBinary, uint32_t* off
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_procparvalue_optional(const unsigned char* smlBinary, uint32_t* offset, SML_ProcParValue** value) {
+uint8_t SMLParser::p_sml_parse_procparvalue_optional(const unsigned char* smlBinary, uint32_t* offset, SML_ProcParValue** value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -811,7 +827,7 @@ uint8_t p_sml_parse_procparvalue_optional(const unsigned char* smlBinary, uint32
 	}
 }
 
-uint8_t p_sml_parse_periodentry(const unsigned char* smlBinary, uint32_t* offset, SML_PeriodEntry* entry) {
+uint8_t SMLParser::p_sml_parse_periodentry(const unsigned char* smlBinary, uint32_t* offset, SML_PeriodEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 5) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->objName.data, &entry->objName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &entry->unit) ||
@@ -824,7 +840,7 @@ uint8_t p_sml_parse_periodentry(const unsigned char* smlBinary, uint32_t* offset
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_tupelentry(const unsigned char* smlBinary, uint32_t* offset, SML_TupelEntry* entry) {
+uint8_t SMLParser::p_sml_parse_tupelentry(const unsigned char* smlBinary, uint32_t* offset, SML_TupelEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 23) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->serverId.data, &entry->serverId.len) ||
 		SML_PARSE_ERROR == p_sml_parse_time(smlBinary, offset, &entry->secIndex) ||
@@ -863,7 +879,7 @@ uint8_t p_sml_parse_tupelentry(const unsigned char* smlBinary, uint32_t* offset,
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_list(const unsigned char* smlBinary, uint32_t* offset, SML_List* list) {
+uint8_t SMLParser::p_sml_parse_list(const unsigned char* smlBinary, uint32_t* offset, SML_List* list) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t i;
@@ -886,7 +902,7 @@ uint8_t p_sml_parse_list(const unsigned char* smlBinary, uint32_t* offset, SML_L
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_listentry(const unsigned char* smlBinary, uint32_t* offset, SML_ListEntry* entry) {
+uint8_t SMLParser::p_sml_parse_listentry(const unsigned char* smlBinary, uint32_t* offset, SML_ListEntry* entry) {
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 7) ||
 		SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &entry->objName.data, &entry->objName.len) ||
 		SML_PARSE_ERROR == p_sml_parse_status_optional(smlBinary, offset, &entry->status) ||
@@ -901,7 +917,7 @@ uint8_t p_sml_parse_listentry(const unsigned char* smlBinary, uint32_t* offset, 
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_value(const unsigned char* smlBinary, uint32_t* offset, SML_Value* value) {
+uint8_t SMLParser::p_sml_parse_value(const unsigned char* smlBinary, uint32_t* offset, SML_Value* value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t offsetRef = *offset;
@@ -968,7 +984,7 @@ uint8_t p_sml_parse_value(const unsigned char* smlBinary, uint32_t* offset, SML_
 	}
 }
 
-uint8_t p_sml_parse_status_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Status** status) {
+uint8_t SMLParser::p_sml_parse_status_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Status** status) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 	uint32_t offsetRef = *offset;
@@ -1007,7 +1023,7 @@ uint8_t p_sml_parse_status_optional(const unsigned char* smlBinary, uint32_t* of
 	}
 }
 
-uint8_t p_sml_parse_time(const unsigned char* smlBinary, uint32_t* offset, SML_Time* time) {
+uint8_t SMLParser::p_sml_parse_time(const unsigned char* smlBinary, uint32_t* offset, SML_Time* time) {
 	uint8_t retValue;
 
 	if(	SML_PARSE_ERROR == p_sml_parse_listsize(smlBinary, offset, 2) ||
@@ -1023,7 +1039,7 @@ uint8_t p_sml_parse_time(const unsigned char* smlBinary, uint32_t* offset, SML_T
 	return retValue;
 }
 
-uint8_t p_sml_parse_time_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Time** time) {
+uint8_t SMLParser::p_sml_parse_time_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Time** time) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1052,7 +1068,7 @@ uint8_t p_sml_parse_time_optional(const unsigned char* smlBinary, uint32_t* offs
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_string(const unsigned char* smlBinary, uint32_t* offset, char** value) {
+uint8_t SMLParser::p_sml_parse_string(const unsigned char* smlBinary, uint32_t* offset, char** value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1094,7 +1110,7 @@ uint8_t p_sml_parse_string(const unsigned char* smlBinary, uint32_t* offset, cha
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_octet_string(const unsigned char* smlBinary, uint32_t* offset, char** value, uint32_t* length) {
+uint8_t SMLParser::p_sml_parse_octet_string(const unsigned char* smlBinary, uint32_t* offset, char** value, uint32_t* length) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1140,7 +1156,7 @@ uint8_t p_sml_parse_octet_string(const unsigned char* smlBinary, uint32_t* offse
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_boolean(const unsigned char* smlBinary, uint32_t* offset, SML_Boolean* value) {
+uint8_t SMLParser::p_sml_parse_boolean(const unsigned char* smlBinary, uint32_t* offset, SML_Boolean* value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1165,7 +1181,7 @@ uint8_t p_sml_parse_boolean(const unsigned char* smlBinary, uint32_t* offset, SM
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_boolean_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Boolean** value) {
+uint8_t SMLParser::p_sml_parse_boolean_optional(const unsigned char* smlBinary, uint32_t* offset, SML_Boolean** value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1195,7 +1211,7 @@ uint8_t p_sml_parse_boolean_optional(const unsigned char* smlBinary, uint32_t* o
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_integer(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void* value) {
+uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void* value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1240,23 +1256,23 @@ uint8_t p_sml_parse_integer(const unsigned char* smlBinary, uint32_t size, uint3
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_integer8(const unsigned char* smlBinary, uint32_t* offset, int8_t* value) {
+uint8_t SMLParser::p_sml_parse_integer8(const unsigned char* smlBinary, uint32_t* offset, int8_t* value) {
 	return p_sml_parse_integer(smlBinary, sizeof(int8_t), offset, value);
 }
 
-uint8_t p_sml_parse_integer16(const unsigned char* smlBinary, uint32_t* offset, int16_t* value) {
+uint8_t SMLParser::p_sml_parse_integer16(const unsigned char* smlBinary, uint32_t* offset, int16_t* value) {
 	return p_sml_parse_integer(smlBinary, sizeof(int16_t), offset, value);
 }
 
-uint8_t p_sml_parse_integer32(const unsigned char* smlBinary, uint32_t* offset, int32_t* value) {
+uint8_t SMLParser::p_sml_parse_integer32(const unsigned char* smlBinary, uint32_t* offset, int32_t* value) {
 	return p_sml_parse_integer(smlBinary, sizeof(int32_t), offset, value);
 }
 
-uint8_t p_sml_parse_integer64(const unsigned char* smlBinary, uint32_t* offset, int64_t* value) {
+uint8_t SMLParser::p_sml_parse_integer64(const unsigned char* smlBinary, uint32_t* offset, int64_t* value) {
 	return p_sml_parse_integer(smlBinary, sizeof(int64_t), offset, value);
 }
 
-uint8_t p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void* value) {
+uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void* value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1301,23 +1317,23 @@ uint8_t p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t size, uint
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_unsigned8(const unsigned char* smlBinary, uint32_t* offset, uint8_t* value) {
+uint8_t SMLParser::p_sml_parse_unsigned8(const unsigned char* smlBinary, uint32_t* offset, uint8_t* value) {
 	return p_sml_parse_unsigned(smlBinary, sizeof(uint8_t), offset, value);
 }
 
-uint8_t p_sml_parse_unsigned16(const unsigned char* smlBinary, uint32_t* offset, uint16_t* value) {
+uint8_t SMLParser::p_sml_parse_unsigned16(const unsigned char* smlBinary, uint32_t* offset, uint16_t* value) {
 	return p_sml_parse_unsigned(smlBinary, sizeof(uint16_t), offset, value);
 }
 
-uint8_t p_sml_parse_unsigned32(const unsigned char* smlBinary, uint32_t* offset, uint32_t* value) {
+uint8_t SMLParser::p_sml_parse_unsigned32(const unsigned char* smlBinary, uint32_t* offset, uint32_t* value) {
 	return p_sml_parse_unsigned(smlBinary, sizeof(uint32_t), offset, value);
 }
 
-uint8_t p_sml_parse_unsigned64(const unsigned char* smlBinary, uint32_t* offset, uint64_t* value) {
+uint8_t SMLParser::p_sml_parse_unsigned64(const unsigned char* smlBinary, uint32_t* offset, uint64_t* value) {
 	return p_sml_parse_unsigned(smlBinary, sizeof(uint64_t), offset, value);
 }
 
-uint8_t p_sml_parse_integer_optional(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void** value) {
+uint8_t SMLParser::p_sml_parse_integer_optional(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void** value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1367,23 +1383,23 @@ uint8_t p_sml_parse_integer_optional(const unsigned char* smlBinary, uint32_t si
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_integer8_optional(const unsigned char* smlBinary, uint32_t* offset, int8_t** value) {
+uint8_t SMLParser::p_sml_parse_integer8_optional(const unsigned char* smlBinary, uint32_t* offset, int8_t** value) {
 	return p_sml_parse_integer_optional(smlBinary, sizeof(int8_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_integer16_optional(const unsigned char* smlBinary, uint32_t* offset, int16_t** value) {
+uint8_t SMLParser::p_sml_parse_integer16_optional(const unsigned char* smlBinary, uint32_t* offset, int16_t** value) {
 	return p_sml_parse_integer_optional(smlBinary, sizeof(int16_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_integer32_optional(const unsigned char* smlBinary, uint32_t* offset, int32_t** value) {
+uint8_t SMLParser::p_sml_parse_integer32_optional(const unsigned char* smlBinary, uint32_t* offset, int32_t** value) {
 	return p_sml_parse_integer_optional(smlBinary, sizeof(int32_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_integer64_optional(const unsigned char* smlBinary, uint32_t* offset, int64_t** value) {
+uint8_t SMLParser::p_sml_parse_integer64_optional(const unsigned char* smlBinary, uint32_t* offset, int64_t** value) {
 	return p_sml_parse_integer_optional(smlBinary, sizeof(int64_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_unsigned_optional(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void** value) {
+uint8_t SMLParser::p_sml_parse_unsigned_optional(const unsigned char* smlBinary, uint32_t size, uint32_t* offset, void** value) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1432,23 +1448,23 @@ uint8_t p_sml_parse_unsigned_optional(const unsigned char* smlBinary, uint32_t s
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_unsigned8_optional(const unsigned char* smlBinary, uint32_t* offset, uint8_t** value) {
+uint8_t SMLParser::p_sml_parse_unsigned8_optional(const unsigned char* smlBinary, uint32_t* offset, uint8_t** value) {
 	return p_sml_parse_unsigned_optional(smlBinary, sizeof(uint8_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_unsigned16_optional(const unsigned char* smlBinary, uint32_t* offset, uint16_t** value) {
+uint8_t SMLParser::p_sml_parse_unsigned16_optional(const unsigned char* smlBinary, uint32_t* offset, uint16_t** value) {
 	return p_sml_parse_unsigned_optional(smlBinary, sizeof(uint16_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_unsigned32_optional(const unsigned char* smlBinary, uint32_t* offset, uint32_t** value) {
+uint8_t SMLParser::p_sml_parse_unsigned32_optional(const unsigned char* smlBinary, uint32_t* offset, uint32_t** value) {
 	return p_sml_parse_unsigned_optional(smlBinary, sizeof(uint32_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_unsigned64_optional(const unsigned char* smlBinary, uint32_t* offset, uint64_t** value) {
+uint8_t SMLParser::p_sml_parse_unsigned64_optional(const unsigned char* smlBinary, uint32_t* offset, uint64_t** value) {
 	return p_sml_parse_unsigned_optional(smlBinary, sizeof(uint64_t), offset, (void**)value);
 }
 
-uint8_t p_sml_parse_tlfield(const unsigned char* smlBinary, uint32_t* offset, TL_FieldType* tl_type, uint32_t* tl_value) {
+uint8_t SMLParser::p_sml_parse_tlfield(const unsigned char* smlBinary, uint32_t* offset, TL_FieldType* tl_type, uint32_t* tl_value) {
 	char typeBits = (smlBinary[*offset] & 0x70);
 	uint32_t i = 0;
 
@@ -1494,7 +1510,7 @@ uint8_t p_sml_parse_tlfield(const unsigned char* smlBinary, uint32_t* offset, TL
 	return SML_PARSE_OK;
 }
 
-uint8_t p_sml_parse_listsize(const unsigned char* smlBinary, uint32_t* offset, uint32_t listSize) {
+uint8_t SMLParser::p_sml_parse_listsize(const unsigned char* smlBinary, uint32_t* offset, uint32_t listSize) {
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
@@ -1512,7 +1528,7 @@ uint8_t p_sml_parse_listsize(const unsigned char* smlBinary, uint32_t* offset, u
 	}
 }
 
-void p_sml_add_pointer(void* ptr) {
+void SMLParser::p_sml_add_pointer(void* ptr) {
 	if(p_sml_pointer_list == NULL) {
 		p_sml_pointer_list = (void**)calloc(20, sizeof(void*));
 		p_sml_pointer_max  = 20;
@@ -1525,8 +1541,7 @@ void p_sml_add_pointer(void* ptr) {
 	p_sml_pointer_count++;
 }
 
-/*
-uint16_t p_calc_crc(uint8_t* data, uint8_t len){
+uint16_t SMLParser::p_calc_crc(uint8_t* data, uint8_t len){
 
 	uint16_t	crc	= 0xFFFF;
 	uint8_t		tmp	= 0x00;
@@ -1547,8 +1562,3 @@ uint16_t p_calc_crc(uint8_t* data, uint8_t len){
 	return crc;
 
 }
-*/
-
-uint32_t p_sml_pointer_max = 0;
-uint32_t p_sml_pointer_count = 0;
-void** p_sml_pointer_list = NULL;

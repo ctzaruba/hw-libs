@@ -33,8 +33,12 @@
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
+SMLEncoder::SMLEncoder(){
+
+}
+
 // There is no header at the begin and footer at the end
-SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile) {
+SML_Encode_Binary_Result SMLEncoder::sml_encode_file_binary(SML_File* smlFile) {
 	SML_Encode_Binary_Result* smlMessage;
 	SML_Encode_Binary_Result result;
 	uint32_t i;
@@ -86,7 +90,7 @@ SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile) {
 	return result;
 }
 
-SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message) {
+SML_Encode_Binary_Result SMLEncoder::sml_encode_message_binary(SML_Message* message) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[6];
 
@@ -157,7 +161,7 @@ SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message) {
 }
 
 // there is header at the begin and end of every message
-SML_Encode_Binary_Result sml_transport_encode_file(SML_File* file) {
+SML_Encode_Binary_Result SMLEncoder::sml_transport_encode_file(SML_File* file) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* messageList;
 	uint32_t i;
@@ -175,7 +179,7 @@ SML_Encode_Binary_Result sml_transport_encode_file(SML_File* file) {
 	return result;
 }
 
-SML_Encode_Binary_Result sml_transport_encode_message(SML_Message* message) {
+SML_Encode_Binary_Result SMLEncoder::sml_transport_encode_message(SML_Message* message) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result messageBin;
 	SML_Encode_Binary_Result messageBinEnc;
@@ -230,7 +234,7 @@ SML_Encode_Binary_Result sml_transport_encode_message(SML_Message* message) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_open_request(SML_PublicOpen_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_open_request(SML_PublicOpen_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[8];
 
@@ -258,7 +262,7 @@ SML_Encode_Binary_Result p_sml_encode_open_request(SML_PublicOpen_Req* request) 
 }
 
 
-SML_Encode_Binary_Result p_sml_encode_open_response(SML_PublicOpen_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_open_response(SML_PublicOpen_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[7];
 
@@ -283,7 +287,7 @@ SML_Encode_Binary_Result p_sml_encode_open_response(SML_PublicOpen_Res* response
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_close_request(SML_PublicClose_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_close_request(SML_PublicClose_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[2];
 
@@ -298,7 +302,7 @@ SML_Encode_Binary_Result p_sml_encode_close_request(SML_PublicClose_Req* request
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_close_response(SML_PublicClose_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_close_response(SML_PublicClose_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[2];
 
@@ -313,7 +317,7 @@ SML_Encode_Binary_Result p_sml_encode_close_response(SML_PublicClose_Res* respon
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getprofilepack_request(SML_GetProfilePack_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getprofilepack_request(SML_GetProfilePack_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[10];
 
@@ -344,7 +348,7 @@ SML_Encode_Binary_Result p_sml_encode_getprofilepack_request(SML_GetProfilePack_
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getprofilepack_response(SML_GetProfilePack_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getprofilepack_response(SML_GetProfilePack_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[9];
 
@@ -373,7 +377,7 @@ SML_Encode_Binary_Result p_sml_encode_getprofilepack_response(SML_GetProfilePack
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getprofilelist_request(SML_GetProfileList_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getprofilelist_request(SML_GetProfileList_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[10];
 
@@ -404,7 +408,7 @@ SML_Encode_Binary_Result p_sml_encode_getprofilelist_request(SML_GetProfileList_
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getprofilelist_response(SML_GetProfileList_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getprofilelist_response(SML_GetProfileList_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[10];
 
@@ -435,7 +439,7 @@ SML_Encode_Binary_Result p_sml_encode_getprofilelist_response(SML_GetProfileList
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getlist_request(SML_GetList_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getlist_request(SML_GetList_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[6];
 
@@ -465,7 +469,7 @@ SML_Encode_Binary_Result p_sml_encode_getlist_request(SML_GetList_Req* request) 
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getlist_response(SML_GetList_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getlist_response(SML_GetList_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[8];
 
@@ -501,7 +505,7 @@ SML_Encode_Binary_Result p_sml_encode_getlist_response(SML_GetList_Res* response
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getprocparameter_request(SML_GetProcParameter_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getprocparameter_request(SML_GetProcParameter_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[6];
 
@@ -524,7 +528,7 @@ SML_Encode_Binary_Result p_sml_encode_getprocparameter_request(SML_GetProcParame
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_getprocparameter_response(SML_GetProcParameter_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_getprocparameter_response(SML_GetProcParameter_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[4];
 
@@ -543,7 +547,7 @@ SML_Encode_Binary_Result p_sml_encode_getprocparameter_response(SML_GetProcParam
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_setprocparameter_request(SML_SetProcParameter_Req* request) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_setprocparameter_request(SML_SetProcParameter_Req* request) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[6];
 
@@ -566,7 +570,7 @@ SML_Encode_Binary_Result p_sml_encode_setprocparameter_request(SML_SetProcParame
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_attention_response(SML_Attention_Res* response) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_attention_response(SML_Attention_Res* response) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[5];
 
@@ -587,7 +591,7 @@ SML_Encode_Binary_Result p_sml_encode_attention_response(SML_Attention_Res* resp
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_messagebody(SML_MessageBody* messageBody) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_messagebody(SML_MessageBody* messageBody) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[3];
 
@@ -652,7 +656,7 @@ SML_Encode_Binary_Result p_sml_encode_messagebody(SML_MessageBody* messageBody) 
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_treepath(SML_TreePath* treePath) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_treepath(SML_TreePath* treePath) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* smlPathEntry = (SML_Encode_Binary_Result*)calloc(treePath->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -670,7 +674,7 @@ SML_Encode_Binary_Result p_sml_encode_treepath(SML_TreePath* treePath) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list_of_tree(List_of_SML_Tree* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_tree(List_of_SML_Tree* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* smlTree = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -688,7 +692,7 @@ SML_Encode_Binary_Result p_sml_encode_list_of_tree(List_of_SML_Tree* list) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_tree(SML_Tree* tree) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tree(SML_Tree* tree) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[4];
 
@@ -707,7 +711,7 @@ SML_Encode_Binary_Result p_sml_encode_tree(SML_Tree* tree) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list_of_objreqentry(List_of_SML_ObjReqEntry* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objreqentry(List_of_SML_ObjReqEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* objReqEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -725,7 +729,7 @@ SML_Encode_Binary_Result p_sml_encode_list_of_objreqentry(List_of_SML_ObjReqEntr
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list_of_periodentry(List_of_SML_PeriodEntry* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_periodentry(List_of_SML_PeriodEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* periodEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -743,7 +747,7 @@ SML_Encode_Binary_Result p_sml_encode_list_of_periodentry(List_of_SML_PeriodEntr
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list_of_objheaderentry(List_of_SML_ProfObjHeaderEntry* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objheaderentry(List_of_SML_ProfObjHeaderEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* objHeaderEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -761,7 +765,7 @@ SML_Encode_Binary_Result p_sml_encode_list_of_objheaderentry(List_of_SML_ProfObj
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list_of_objperiodentry(List_of_SML_ProfObjPeriodEntry* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objperiodentry(List_of_SML_ProfObjPeriodEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* objPeriodEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -779,7 +783,7 @@ SML_Encode_Binary_Result p_sml_encode_list_of_objperiodentry(List_of_SML_ProfObj
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list_of_valueentry(List_of_SML_ValueEntry* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_valueentry(List_of_SML_ValueEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* valueEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
 
@@ -797,7 +801,7 @@ SML_Encode_Binary_Result p_sml_encode_list_of_valueentry(List_of_SML_ValueEntry*
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_objheaderentry(SML_ProfObjHeaderEntry* entry) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_objheaderentry(SML_ProfObjHeaderEntry* entry) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[4];
 
@@ -816,7 +820,7 @@ SML_Encode_Binary_Result p_sml_encode_objheaderentry(SML_ProfObjHeaderEntry* ent
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_objperiodentry(SML_ProfObjPeriodEntry* entry) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_objperiodentry(SML_ProfObjPeriodEntry* entry) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[5];
 
@@ -837,7 +841,7 @@ SML_Encode_Binary_Result p_sml_encode_objperiodentry(SML_ProfObjPeriodEntry* ent
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_valueentry(SML_ValueEntry* entry) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_valueentry(SML_ValueEntry* entry) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[3];
 
@@ -854,7 +858,7 @@ SML_Encode_Binary_Result p_sml_encode_valueentry(SML_ValueEntry* entry) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_procparvalue(SML_ProcParValue* value) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_procparvalue(SML_ProcParValue* value) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[3];
 
@@ -886,7 +890,7 @@ SML_Encode_Binary_Result p_sml_encode_procparvalue(SML_ProcParValue* value) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_periodentry(SML_PeriodEntry* entry) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_periodentry(SML_PeriodEntry* entry) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[6];
 
@@ -909,7 +913,7 @@ SML_Encode_Binary_Result p_sml_encode_periodentry(SML_PeriodEntry* entry) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_tupelentry(SML_TupelEntry* entry) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tupelentry(SML_TupelEntry* entry) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[24];
 
@@ -984,7 +988,7 @@ SML_Encode_Binary_Result p_sml_encode_tupelentry(SML_TupelEntry* entry) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_value(SML_Value* value) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_value(SML_Value* value) {
 	SML_Encode_Binary_Result result;
 
 	switch(value->choiceTag) {
@@ -1024,7 +1028,7 @@ SML_Encode_Binary_Result p_sml_encode_value(SML_Value* value) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_status(SML_Status* status) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_status(SML_Status* status) {
 	SML_Encode_Binary_Result result;
 
 	switch(status->choiceTag) {
@@ -1046,7 +1050,7 @@ SML_Encode_Binary_Result p_sml_encode_status(SML_Status* status) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_list(SML_List* list) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list(SML_List* list) {
 	SML_Encode_Binary_Result result;
 
 	SML_Encode_Binary_Result* smlListEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
@@ -1065,7 +1069,7 @@ SML_Encode_Binary_Result p_sml_encode_list(SML_List* list) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_listentry(SML_ListEntry* entry) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_listentry(SML_ListEntry* entry) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[8];
 
@@ -1093,7 +1097,7 @@ SML_Encode_Binary_Result p_sml_encode_listentry(SML_ListEntry* entry) {
 }
 
 
-SML_Encode_Binary_Result p_sml_encode_time(SML_Time* time) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_time(SML_Time* time) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* listPtr[3];
 
@@ -1119,30 +1123,30 @@ SML_Encode_Binary_Result p_sml_encode_time(SML_Time* time) {
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_string(char* in) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_string(char* in) {
 	return p_sml_encode_primitive_type(in, SML_TYPE_STRING, (uint32_t)strlen(in));
 }
 
 /*
  * added
  */
-SML_Encode_Binary_Result p_sml_encode_octet_string(char* in, uint32_t length) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_octet_string(char* in, uint32_t length) {
 	return p_sml_encode_primitive_type(in, SML_TYPE_STRING, length);
 }
 
-SML_Encode_Binary_Result p_sml_encode_boolean(SML_Boolean in) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_boolean(SML_Boolean in) {
 	return p_sml_encode_primitive_type(&in, SML_TYPE_BOOLEAN, 1);
 }
 
-SML_Encode_Binary_Result p_sml_encode_integer(int64_t in, uint32_t length) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_integer(int64_t in, uint32_t length) {
 	return p_sml_encode_primitive_type(&in, SML_TYPE_INTEGER, length);
 }
 
-SML_Encode_Binary_Result p_sml_encode_unsigned(uint64_t in, uint32_t length) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_unsigned(uint64_t in, uint32_t length) {
 	return p_sml_encode_primitive_type(&in, SML_TYPE_UNSIGNED, length);
 }
 
-SML_Encode_Binary_Result p_sml_encode_primitive_type(void* in_ptr, TL_FieldType type, uint32_t length) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_primitive_type(void* in_ptr, TL_FieldType type, uint32_t length) {
 	SML_Encode_Binary_Result result;
 	/*SML_Encode_Binary_Result tl_List  = p_sml_encode_tlfield(LIST, 2);*/
 	SML_Encode_Binary_Result tl_Value = p_sml_encode_tlfield(type, length);
@@ -1185,7 +1189,7 @@ SML_Encode_Binary_Result p_sml_encode_primitive_type(void* in_ptr, TL_FieldType 
 	return result;
 }
 
-SML_Encode_Binary_Result p_sml_encode_tlfield(TL_FieldType type, uint32_t length) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tlfield(TL_FieldType type, uint32_t length) {
 	SML_Encode_Binary_Result result;
 	uint32_t baseValue;
 	uint32_t tlCount;
@@ -1263,7 +1267,7 @@ SML_Encode_Binary_Result p_sml_encode_tlfield(TL_FieldType type, uint32_t length
 	return result;
 }
 
-void p_concat_binary_results(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result* src, uint32_t count) {
+void SMLEncoder::p_concat_binary_results(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result* src, uint32_t count) {
 	uint32_t i;
 	for(i=0; i < count; i++) {
 		memmove(
@@ -1275,7 +1279,7 @@ void p_concat_binary_results(SML_Encode_Binary_Result* target, SML_Encode_Binary
 	}
 }
 
-void p_concat_binary_results_dynamic(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result** src, uint32_t count) {
+void SMLEncoder::p_concat_binary_results_dynamic(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result** src, uint32_t count) {
 	uint32_t i;
 	for(i=0; i < count; i++) {
 		memmove(
@@ -1287,7 +1291,7 @@ void p_concat_binary_results_dynamic(SML_Encode_Binary_Result* target, SML_Encod
 	}
 }
 
-void p_allocate_concat_free(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result* src, uint32_t count) {
+void SMLEncoder::p_allocate_concat_free(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result* src, uint32_t count) {
 	uint32_t totalLength;
 	uint32_t i;
 
@@ -1310,7 +1314,7 @@ void p_allocate_concat_free(SML_Encode_Binary_Result* target, SML_Encode_Binary_
 	}
 }
 
-void p_allocate_concat_free_dynamic(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result** src, uint32_t count) {
+void SMLEncoder::p_allocate_concat_free_dynamic(SML_Encode_Binary_Result* target, SML_Encode_Binary_Result** src, uint32_t count) {
 	uint32_t totalLength;
 	uint32_t i;
 
@@ -1333,12 +1337,12 @@ void p_allocate_concat_free_dynamic(SML_Encode_Binary_Result* target, SML_Encode
 	}
 }
 
-void p_set_encode_error(SML_Encode_Binary_Result* result, const char* errmsg) {
+void SMLEncoder::p_set_encode_error(SML_Encode_Binary_Result* result, const char* errmsg) {
 	result->errorMessage = (char*)calloc(strlen(errmsg)+1, sizeof(char));
 	strcpy(result->errorMessage, errmsg);
 }
 
-SML_Encode_Binary_Result p_sml_transport_escape_message(SML_Encode_Binary_Result* message) {
+SML_Encode_Binary_Result SMLEncoder::p_sml_transport_escape_message(SML_Encode_Binary_Result* message) {
 	SML_Encode_Binary_Result out;
 	uint32_t i;
 	uint32_t buffer = 0;
@@ -1368,7 +1372,7 @@ SML_Encode_Binary_Result p_sml_transport_escape_message(SML_Encode_Binary_Result
 	return out;
 }
 
-uint16_t p_calc_crc(uint8_t* data, uint8_t len){
+uint16_t SMLEncoder::p_calc_crc(uint8_t* data, uint8_t len){
 
 	uint16_t	crc	= 0xFFFF;
 	uint8_t		tmp	= 0x00;

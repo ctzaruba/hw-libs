@@ -1,12 +1,12 @@
 #include "byzance.h"
 
 #include "smllib_types.h"
-#include "smllib_test.h"
+//#include "smllib_test.h"
 
 #include "smllib_encode.h"
 #include "smllib_parse.h"
-#include "smllib_test.h"
-#include "smllib_tools.h"
+//#include "smllib_test.h"
+//#include "smllib_tools.h"
 
 #include "sample_request.h"
 #include "sample_response.h"
@@ -136,8 +136,10 @@ void init(){
 	SML_Encode_Binary_Result res;
 	//SML_Encode_Binary_Result res2;
 
+	SMLEncoder encoder;
+
 	//res1 = sml_encode_file_binary(&smlFile);
-	res = sml_transport_encode_file(&smlFile);
+	res = encoder.sml_transport_encode_file(&smlFile);
 
 	//res2 = sml_transport_encode_message((SML_Message*)res1.resultBinary);
 
@@ -172,9 +174,11 @@ void init(){
 	SML_File smlFileOut;
 	SML_File refFile;
 
+	SMLParser parser;
+
 	to_computer("***********************msgcount before = %d\n", smlFileOut.msgCount);
 
-	if(sml_parse_file_binary(sample_response+8, 3, &refFile) == SML_PARSE_OK){
+	if(parser.sml_parse_file_binary(sample_response+8, 3, &refFile) == SML_PARSE_OK){
 		to_computer("***********************PARSING OKAY\n");
 
 		if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){

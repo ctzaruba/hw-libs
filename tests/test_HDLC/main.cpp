@@ -43,9 +43,10 @@ void loop() {
 
 	Thread::wait(1000);
 
+	/*
 	electrometer.request_device();
-
 	Thread::wait(1000);
+	*/
 
 }
 
