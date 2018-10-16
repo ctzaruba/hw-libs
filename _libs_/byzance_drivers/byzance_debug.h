@@ -342,7 +342,7 @@ constexpr DebugLevel_t PRO380_Mod_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * HDLC communication layer library (lower)
  */
 constexpr bool HDLC_DEBUGGING = true;
-constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * HDLC communication layer library (higher)
@@ -354,13 +354,13 @@ constexpr DebugLevel_t HDLC_logic_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
  * SML Encoder
  */
 constexpr bool SMLEncoder_DEBUGGING = true;
-constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * SML Parser
  */
 constexpr bool SMLParser_DEBUGGING = true;
-constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

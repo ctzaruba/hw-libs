@@ -39,9 +39,6 @@ typedef int64_t intptr_t;
 typedef uint64_t uintptr_t;
 */
 
-/* Debug output */
-#define SMLLIB_DEBUG
-
 /*** Return codes ***/
 #define SML_ENCODE_ERROR	1
 #define SML_ENCODE_OK		0

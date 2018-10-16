@@ -26,9 +26,7 @@
 
 #include "MbedCRC.h"
 
-#ifdef SMLLIB_DEBUG
-	#include <stdio.h>
-#endif
+#include <stdio.h>
 
 REGISTER_DEBUG(SMLParser);
 
@@ -45,12 +43,12 @@ uint8_t SMLParser::sml_parse_file_binary(const unsigned char* smlBinary, uint32_
 
 	for(i=0; i<msgCount; i++) {
 
-		printf("*****************offset = %u\n", offset);
+		__TRACE("offset = %u\n", offset);
 
 		smlFile->messages[i] = (SML_Message*)calloc(1, sizeof(SML_Message));
 		p_sml_add_pointer(smlFile->messages[i]);
 		if(sml_parse_message_binary(smlBinary, &offset, smlFile->messages[i]) == SML_PARSE_ERROR) {
-			printf("*****************parsing failed on message %u\n", i);
+			__ERROR("parsing failed on message %u\n", i);
 			return SML_PARSE_ERROR;
 		}
 	}
@@ -67,22 +65,19 @@ uint8_t SMLParser::sml_parse_message_binary(const unsigned char* smlBinary, uint
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &smlMessage->groupNo) ||
 		SML_PARSE_ERROR == p_sml_parse_unsigned8(smlBinary, offset, &smlMessage->abortOnError) ||
 		SML_PARSE_ERROR == p_sml_parse_messagebody(smlBinary, offset, &smlMessage->messageBody)) {
-		printf("*** failed here\n");
+		__ERROR("message parsing error\n");
 		return SML_PARSE_ERROR;
 	}
 
-	#ifdef SMLLIB_DEBUG
-		printf("transactionId: %s\n", smlMessage->transactionId.data);
-		printf("groupNo: %02X\n", smlMessage->groupNo);
-		printf("abortOnError: %02X\n", smlMessage->abortOnError);
-		printf("messageBodyTag: %08X\n", (unsigned int)smlMessage->messageBody.choiceTag);
-		printf("========= endOfParserOutput =========\n");
-		printf("\n");
-	#endif
+	__DEBUG("transactionId: %s\n", smlMessage->transactionId.data);
+	__DEBUG("groupNo: %02X\n", smlMessage->groupNo);
+	__DEBUG("abortOnError: %02X\n", smlMessage->abortOnError);
+	__DEBUG("messageBodyTag: %08X\n", (unsigned int)smlMessage->messageBody.choiceTag);
+	__DEBUG("========= endOfParserOutput =========\n");
+	__DEBUG("\n");
 
 	/* Calculate and compare crc16 */
 	crc16 = p_calc_crc((uint8_t*)smlBinary+offsetPrev, (*offset)-offsetPrev);
-	//swap bytes in crc16 here
 
 	/*
 	//uint32_t hcs = 0;
@@ -91,21 +86,21 @@ uint8_t SMLParser::sml_parse_message_binary(const unsigned char* smlBinary, uint
 	*/
 
 	if(p_sml_parse_unsigned16(smlBinary, offset, &smlMessage->crc16) == SML_PARSE_ERROR) {
-		printf("CRC failed 1\n");
+		__ERROR("CRC parsing failed\n");
 		return SML_PARSE_ERROR;
 	}
 	else if(smlMessage->crc16 != crc16) {
-		printf("CRC failed 2 (msg = 0x%04X, calc = 0x%04X)\n", smlMessage->crc16, crc16);
+		__ERROR("CRC mismatch (rcvd = 0x%04X, calc = 0x%04X)\n", smlMessage->crc16, crc16);
 		return SML_PARSE_ERROR;
 	}
 	/* Check last byte */
 	else if(smlBinary[*offset] != 0x00) {
-		printf("last byte failed\n");
+		__ERROR("last byte check failed\n");
 		return SML_PARSE_ERROR;
 	}
 	else {
 		(*offset)++;
-		printf("message binary OK\n");
+		__TRACE("message binary OK\n");
 		return SML_PARSE_OK;
 	}
 }
@@ -115,14 +110,14 @@ uint8_t SMLParser::sml_transport_parse_file(const unsigned char* smlBinary, uint
 	uint32_t offset = 0;
 	file->msgCount = msgCount;
 	file->messages = (SML_Message**)calloc(msgCount, sizeof(SML_Message*));
-	printf("msgCount = %u\n", msgCount);
+	__TRACE("msgCount = %u\n", msgCount);
 	p_sml_add_pointer(file->messages);
 	for(i=0; i<msgCount; i++) {
-		printf("*****************offset = %u\n", offset);
+		__TRACE("offset = %u\n", offset);
 		file->messages[i] = (SML_Message*)calloc(1, sizeof(SML_Message));
 		p_sml_add_pointer(file->messages[i]);
 		if(sml_transport_parse_message(smlBinary, &offset, file->messages[i]) == SML_PARSE_ERROR) {
-			printf("*****************parsing failed on message %u\n", i);
+			__ERROR("parsing failed on message %u\n", i);
 			return SML_PARSE_ERROR;
 		}
 	}
@@ -141,10 +136,11 @@ uint8_t SMLParser::sml_transport_parse_message(const unsigned char* smlBinary, u
 	uint16_t crc16;
 
 	if(*((uint32_t*)(smlBinary + *offset)) != 0x1B1B1B1B) {
-		printf("no 1B pattern\n");
+		__ERROR("no 1B pattern\n");
 		return SML_PARSE_ERROR;
 	}
 	if(*((uint32_t*)(smlBinary + *offset + 4)) != 0x01010101) {
+		__ERROR("no 01 pattern\n");
 		return SML_PARSE_ERROR;
 	}
 
@@ -542,18 +538,18 @@ uint8_t SMLParser::p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t
 		return SML_PARSE_ERROR;
 	}
 	treepath->listSize = tl_value;
-	printf("treepath listsize = %d\n", treepath->listSize);
+	__TRACE("treepath listsize = %d\n", treepath->listSize);
 	treepath->path_Entry = (SML_OctetString*)calloc(tl_value, sizeof(SML_OctetString));
 	p_sml_add_pointer(treepath->path_Entry->data);
 	for(i=0; i<tl_value; i++) {
-		printf("treepath iteration = %d\n", i);
+		__TRACE("treepath iteration = %d\n", i);
 		if(p_sml_parse_octet_string(smlBinary, offset, &treepath->path_Entry[i].data, &treepath->path_Entry[i].len) == SML_PARSE_ERROR) {
-			printf("treepath iteration = %d ERROR\n", i);
+			__TRACE("treepath iteration = %d ERROR\n", i);
 			return SML_PARSE_ERROR;
 		}
 	}
 
-	printf("treepath parse OK\n");
+	__TRACE("treepath parse OK\n");
 
 	return SML_PARSE_OK;
 }
@@ -1076,16 +1072,16 @@ uint8_t SMLParser::p_sml_parse_string(const unsigned char* smlBinary, uint32_t* 
 	uint32_t tl_value;
 
 	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
-		printf("*** string error 1\n");
+		__ERROR("string parse failed\n");
 		return SML_PARSE_ERROR;
 	}
 	if(tl_type == SML_TYPE_STRING && tl_value == 0) {
 		*value = NULL;
-		printf("*** string parse OK1\n");
+		__TRACE("string with size 0 detected\n");
 		return SML_PARSE_OK;
 	}
 
-	printf("*** string tl_value = %d\n", tl_value);
+	__TRACE("string with size = %d detected\n", tl_value);
 
 	/*if(tl_type != LIST || tl_value != 2) {
 		return SML_PARSE_ERROR;
@@ -1094,7 +1090,7 @@ uint8_t SMLParser::p_sml_parse_string(const unsigned char* smlBinary, uint32_t* 
 		return SML_PARSE_ERROR;
 	}*/
 	if(tl_type != SML_TYPE_STRING) {
-		printf("*** string parse error2\n");
+		__ERROR("field is no string\n");
 		return SML_PARSE_ERROR;
 	}
 	/* Allocate memory */
@@ -1109,7 +1105,7 @@ uint8_t SMLParser::p_sml_parse_string(const unsigned char* smlBinary, uint32_t* 
 	*(*value+tl_value) = '\0';
 	*offset += tl_value;
 
-	printf("*** string parse OK2\n");
+	__TRACE("string parse OK\n");
 	return SML_PARSE_OK;
 }
 
@@ -1120,18 +1116,18 @@ uint8_t SMLParser::p_sml_parse_octet_string(const unsigned char* smlBinary, uint
 	*length = 0;
 
 	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
-		printf("*** string error 1\n");
+		__ERROR("string parse error\n");
 		return SML_PARSE_ERROR;
 	}
 	if(tl_type == SML_TYPE_STRING && tl_value == 0) {
 		*value = NULL;
-		printf("*** string parse OK1\n");
+		__TRACE("string with size 0 detected\n");
 		return SML_PARSE_OK;
 	}
 
 	*length = tl_value;
 
-	printf("*** string tl_value = %d\n", tl_value);
+	__TRACE("string with size %d detected\n", tl_value);
 
 	/*if(tl_type != LIST || tl_value != 2) {
 		return SML_PARSE_ERROR;
@@ -1140,7 +1136,7 @@ uint8_t SMLParser::p_sml_parse_octet_string(const unsigned char* smlBinary, uint
 		return SML_PARSE_ERROR;
 	}*/
 	if(tl_type != SML_TYPE_STRING) {
-		printf("*** string parse error2\n");
+		__ERROR("string type error\n");
 		return SML_PARSE_ERROR;
 	}
 	/* Allocate memory */
@@ -1155,7 +1151,7 @@ uint8_t SMLParser::p_sml_parse_octet_string(const unsigned char* smlBinary, uint
 	*(*value+tl_value) = '\0';
 	*offset += tl_value;
 
-	printf("*** string parse OK2\n");
+	__TRACE("string parse OK\n");
 	return SML_PARSE_OK;
 }
 
@@ -1163,11 +1159,8 @@ uint8_t SMLParser::p_sml_parse_boolean(const unsigned char* smlBinary, uint32_t*
 	TL_FieldType tl_type;
 	uint32_t tl_value;
 
-	/*if(p_sml_parse_listsize(smlBinary, offset, 2) == SML_PARSE_ERROR) {
-		return SML_PARSE_ERROR;
-	}*/
 	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
-		printf("*** boolean parse error 1\n");
+		__ERROR("boolean parse failed\n");
 		return SML_PARSE_ERROR;
 	}
 	/* Read value */
@@ -1176,11 +1169,11 @@ uint8_t SMLParser::p_sml_parse_boolean(const unsigned char* smlBinary, uint32_t*
 		*offset += 1;
 	}
 	else {
-		printf("*** boolean parse error 2\n");
+		__ERROR("invalid boolean\n");
 		return SML_PARSE_ERROR;
 	}
 
-	printf("*** boolean parse OK2\n");
+	__TRACE("boolean parse OK\n");
 	return SML_PARSE_OK;
 }
 
@@ -1222,7 +1215,7 @@ uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t 
 		return SML_PARSE_ERROR;
 	}*/
 	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
-		printf("*** integer parse ERROR1\n");
+		__ERROR("integer parsing failed\n");
 		return SML_PARSE_ERROR;
 	}
 	/* Read value */
@@ -1251,11 +1244,11 @@ uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t 
 		*offset += tl_value;
 	}
 	else {
-		printf("*** integer parse ERROR2\n");
+		__ERROR("invalid integer found\n");
 		return SML_PARSE_ERROR;
 	}
 
-	printf("*** integer parse OK\n");
+	__TRACE("integer parse OK\n");
 	return SML_PARSE_OK;
 }
 
@@ -1283,7 +1276,7 @@ uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t
 		return SML_PARSE_ERROR;
 	}*/
 	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
-		printf("*** unsigned parse ERROR1\n");
+		__ERROR("unsigned parsing failed\n");
 		return SML_PARSE_ERROR;
 	}
 	/* Read value */
@@ -1312,11 +1305,11 @@ uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t
 		*offset += tl_value;
 	}
 	else {
-		printf("*** unsigned parse ERROR2\n");
+		__ERROR("invalid unsigned found\n");
 		return SML_PARSE_ERROR;
 	}
 
-	printf("*** unsigned parse OK\n");
+	__TRACE("unsigned parse OK\n");
 	return SML_PARSE_OK;
 }
 
@@ -1518,15 +1511,15 @@ uint8_t SMLParser::p_sml_parse_listsize(const unsigned char* smlBinary, uint32_t
 	uint32_t tl_value;
 
 	if(p_sml_parse_tlfield(smlBinary, offset, &tl_type, &tl_value) == SML_PARSE_ERROR) {
-		printf("*** failed listsize 1\n");
+		__ERROR("getting listsize failed\n");
 		return SML_PARSE_ERROR;
 	}
 	else if(tl_type != SML_TYPE_LIST || tl_value != listSize) {
-		printf("*** failed listsize 2; tl_type = %d, tl_value = %d\n", tl_type, tl_value);
+		__ERROR("listsize parsing error; tl_type = %d, tl_value = %d\n", tl_type, tl_value);
 		return SML_PARSE_ERROR;
 	}
 	else {
-		printf("*** listsize OK\n");
+		__TRACE("list parsing OK\n");
 		return SML_PARSE_OK;
 	}
 }

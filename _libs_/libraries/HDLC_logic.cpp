@@ -46,10 +46,6 @@ int HDLC_logic::search_device(){
 		__ERROR("rx data size OK = %d\n", len_in);
 	}
 
-	for(uint32_t i = 0; i < len_in; i++){
-		__ERROR("rx data = 0x%02X\n", _buff[i]);
-	}
-
 	__ERROR("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
 	__ERROR("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
 	__ERROR("rx header protocol  = 0x%02X\n", header_rx.protocol);
@@ -285,9 +281,6 @@ int HDLC_logic::request_device(){
 
 	__ERROR("received response to data query, len = %d\n", len_in);
 
-	/*
-	SML_File smlFileOut;
-	*/
 	SML_File refFile;
 
 	__ERROR("reffile created\n");
@@ -297,7 +290,7 @@ int HDLC_logic::request_device(){
 	__ERROR("parser created, going to parse\n");
 
 	if(parser.sml_parse_file_binary(_buff+8, 3, &refFile) == SML_PARSE_OK){
-		__ERROR("***********************PARSING OKAY\n");
+		__ERROR("parsing OK\n");
 
 		if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){
 			__ERROR("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");

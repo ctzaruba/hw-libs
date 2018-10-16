@@ -1,5 +1,4 @@
 #include "HDLC.h"
-#include "sample_request_sml.h"
 
 REGISTER_DEBUG(HDLC);
 
@@ -48,14 +47,17 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	int head_len = 0;
 
 	create_hdlc_header(header, len, head_buff, &head_len);
-	__ERROR("tx head len = %d\n", head_len);
-	__ERROR("tx data len = %d\n", len);
+	__DEBUG("tx head len = %d\n", head_len);
+	__DEBUG("tx data len = %d\n", len);
 
 	if(len){
+		/*
+		 * TODO: remove "test" array and calculate CRC without it
+		 */
 		test = (char*)malloc(256);
 		if(test == NULL){
 			__ERROR("MALLOC FAILED\n");
-			while(1);
+			return -666;
 		}
 
 		memcpy(test, head_buff, head_len);
@@ -72,25 +74,15 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 		fcs_l = low(buff_cs);
 		fcs_h = high(buff_cs);
 
-		__ERROR("BUFF_CS = 0x%04X\n", buff_cs);
-		__ERROR("BUFF_CS[0] = 0x%02X\n", fcs_l);
-		__ERROR("BUFF_CS[1] = 0x%02X\n", fcs_h);
+		__TRACE("BUFF_CS = 0x%04X\n", buff_cs);
+		__TRACE("BUFF_CS[0] = 0x%02X\n", fcs_l);
+		__TRACE("BUFF_CS[1] = 0x%02X\n", fcs_h);
 
-		__ERROR("test_len = %d\n", test_len);
+		__TRACE("test_len = %d\n", test_len);
 
 		test[test_len+0] = fcs_l;
 		test[test_len+1] = fcs_h;
 		test_len+=2;
-
-		/*
-		for(uint32_t i = 0; i < test_len; i++){
-			if(test[i] == sample_request_sml[i+1]){
-				__ERROR("BUFF_CS[%03d] OK (0x%02X)\n", i, test[i]);
-			} else {
-				__ERROR("BUFF_CS[%03d] ERROR (0x%02X vs 0x%02X)\n", i, test[i], sample_request_sml[i+1]);
-			}
-		}
-		*/
 	}
 
 	_dir = 1;
@@ -140,7 +132,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 
 	_dir = 0;
 
-	__ERROR("data sent\n");
+	__TRACE("data sent\n");
 
 	return true;
 }
@@ -216,26 +208,10 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 }
 
 void HDLC::sendChar(uint8_t data){
-	//__ERROR("0x%02X\n", data);
 
 	_serial.putc(data);
 
 }
-
-/*
-uint16_t HDLC::crcCcittUpdate(uint16_t crc, uint8_t data){
-
-	uint16_t res = 0;
-
-	data ^= (uint16_t)(low(crc));
-	data ^= (uint16_t)(data << 4);
-
-	res = ((((uint16_t)(data << 8)) | high(crc) ) ^ ((uint8_t)(data >> 4))) ^ ((uint16_t)(data << 3));
-
-	return res;
-
-}
-*/
 
 void HDLC::received_char(){
 
@@ -276,10 +252,10 @@ int HDLC::create_hdlc_header(const hdlc_header* header, int data_len, uint8_t* h
 	head_out[8] = high(hcs);
 
 	for(int i = 0; i<9; i++){
-		__ERROR("header[%d] = 0x%02X\n", i, head_out[i]);
+		__TRACE("header[%d] = 0x%02X\n", i, head_out[i]);
 	}
 
-	__ERROR("=== tx header CRC = 0x%04X\n", hcs);
+	__TRACE("=== tx header CRC = 0x%04X\n", hcs);
 
 	// length of header is always 9 bytes
 	*len_out = 9;
