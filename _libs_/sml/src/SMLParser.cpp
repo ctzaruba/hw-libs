@@ -22,13 +22,15 @@
  */
 #include <stdlib.h>
 
-#include "smllib_parse.h"
+#include "SMLParser.h"
 
 #include "MbedCRC.h"
 
 #ifdef SMLLIB_DEBUG
 	#include <stdio.h>
 #endif
+
+REGISTER_DEBUG(SMLParser);
 
 SMLParser::SMLParser(){
 

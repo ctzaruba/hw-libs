@@ -22,7 +22,7 @@
  */
 #include <stdlib.h>
 
-#include "smllib_encode.h"
+#include "SMLEncoder.h"
 #include "smllib_tools.h"
 
 #ifdef SMLLIB_DEBUG
@@ -32,6 +32,8 @@
 /* 16bit low and high bytes copier */
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
+
+REGISTER_DEBUG(SMLEncoder);
 
 SMLEncoder::SMLEncoder(){
 
@@ -88,6 +90,76 @@ SML_Encode_Binary_Result SMLEncoder::sml_encode_file_binary(SML_File* smlFile) {
 
 	result.resultCode = SML_ENCODE_OK;
 	return result;
+}
+
+// There is header at the begin and footer at the end
+int SMLEncoder::sml_encode_logarex(SML_File* smlFile, SML_Encode_Binary_Result* msg_out) {
+
+	/*
+	int resultCode;
+	char* errorMessage;
+	unsigned char* resultBinary;
+	uint32_t length;
+	*/
+
+	SML_Encode_Binary_Result result;
+	uint8_t paddingBytes;
+	//uint16_t crc;
+
+	result = sml_encode_file_binary(smlFile);
+	memcpy(msg_out->resultBinary+8, result.resultBinary, result.length);
+
+	// copy all the fields from tmp generaged smlFile
+	msg_out->resultCode		= result.resultCode;
+	msg_out->errorMessage	= result.errorMessage;
+	msg_out->length			= result.length;
+
+	// add header and version header
+	*((uint32_t*)(msg_out->resultBinary + 0)) = 0x1B1B1B1B; // header
+	*((uint32_t*)(msg_out->resultBinary + 4)) = 0x01010101; // sml version
+
+	// add header size
+	msg_out->length+=8;
+
+	// calculate and add padding zeros
+	paddingBytes = (uint8_t)(result.length % 4 != 0 ? (4 - result.length % 4) : 0);
+	__ERROR("************************padding bytes = %d\n", paddingBytes);
+
+	for(uint8_t i = 0; i<paddingBytes; i++){
+		msg_out->resultBinary[msg_out->length + i] = 0x00;
+		__ERROR("byte %d = padding\n", msg_out->length + i);
+	}
+
+	// add padding byte size
+	msg_out->length +=paddingBytes;
+
+	__ERROR("len after padding = %d\n", msg_out->length);
+
+	*((uint32_t*)(msg_out->resultBinary + msg_out->length)) = 0x1B1B1B1B; // footer
+
+	msg_out->length += 4;
+
+	__ERROR("len after escape sign = %d\n", msg_out->length);
+
+	msg_out->resultBinary[msg_out->length+0] = 0x1A; // compulsory char 0x1A
+	msg_out->resultBinary[msg_out->length+1] = paddingBytes;
+	msg_out->length += 2;
+
+	__ERROR("len after footer = %d\n", msg_out->length);
+
+	uint16_t crc = 0;
+	crc = p_calc_crc(msg_out->resultBinary, msg_out->length);
+	__ERROR("CRC = 0x%04X\n", crc);
+
+	msg_out->resultBinary[msg_out->length+0] = high(crc);
+	msg_out->resultBinary[msg_out->length+1] = low(crc);
+
+	msg_out->length += 2;
+
+	__ERROR("len after crc (final) = %d\n", msg_out->length);
+
+	return 0;
+
 }
 
 SML_Encode_Binary_Result SMLEncoder::sml_encode_message_binary(SML_Message* message) {

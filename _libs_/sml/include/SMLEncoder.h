@@ -21,18 +21,15 @@
  * with this program; if not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef SMLLIB_ENCODE_H_
-#define SMLLIB_ENCODE_H_
-
-/*
-#if defined (__cplusplus)
-extern "C" {
-#endif
-*/
+#ifndef SMLENCODER_H_
+#define SMLENCODER_H_
 
 #include "smllib_types.h"
 
 #include "MbedCRC.h"
+
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 /**
  * @brief Class to encode SML messages
@@ -47,6 +44,9 @@ public:
 	/* Public methods */
 	// There is no header at the begin and footer at the end
 	SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile);
+
+	// there is one header at the very begin and footer at the very end
+	int sml_encode_logarex(SML_File* smlFile, SML_Encode_Binary_Result* msg_out);
 
 	// There is no header at the begin and footer at the end
 	SML_Encode_Binary_Result sml_encode_message_binary(SML_Message* message);
@@ -158,10 +158,4 @@ private:
 
 };
 
-/*
-#if defined (__cplusplus)
-}
-#endif
-*/
-
-#endif /* SMLLIB_ENCODE_H_ */
+#endif /* SMLENCODER_H_ */

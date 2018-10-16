@@ -7,8 +7,8 @@
 #include "HDLC.h"
 #include "smllib_types.h"
 
-#include "smllib_encode.h"
-#include "smllib_parse.h"
+#include "SMLEncoder.h"
+#include "SMLParser.h"
 
 /*
  * Based on https://github.com/dom3141/LMN_Communication_Example

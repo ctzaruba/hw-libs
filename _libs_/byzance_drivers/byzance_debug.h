@@ -350,6 +350,18 @@ constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 constexpr bool HDLC_logic_DEBUGGING = true;
 constexpr DebugLevel_t HDLC_logic_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
+/*
+ * SML Encoder
+ */
+constexpr bool SMLEncoder_DEBUGGING = true;
+constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
+/*
+ * SML Parser
+ */
+constexpr bool SMLParser_DEBUGGING = true;
+constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
 #else

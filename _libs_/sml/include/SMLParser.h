@@ -21,18 +21,15 @@
  * with this program; if not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef SMLLIB_PARSE_H_
-#define SMLLIB_PARSE_H_
-
-/*
-#if defined (__cplusplus)
-extern "C" {
-#endif
-*/
+#ifndef SMLPARSER_H_
+#define SMLPARSER_H_
 
 #include <stdlib.h>
 #include "smllib_types.h"
 #include "smllib_tools.h"
+
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 /* 16bit low and high bytes copier */
 #define low(x)    ((x) & 0xFF)
@@ -173,25 +170,10 @@ private:
 
 	uint16_t p_calc_crc(uint8_t* data, uint8_t len);
 
-	/* Private fields */
-
-	/*
-	extern uint32_t p_sml_pointer_max;
-	extern uint32_t p_sml_pointer_count;
-	extern void** p_sml_pointer_list;
-	*/
-
 	uint32_t p_sml_pointer_max = 0;
 	uint32_t p_sml_pointer_count = 0;
 	void** p_sml_pointer_list = NULL;
 
 };
 
-
-/*
-#if defined (__cplusplus)
-}
-#endif
-*/
-
-#endif /* SMLLIB_PARSE_H_ */
+#endif /* SMLPARSER_H_ */

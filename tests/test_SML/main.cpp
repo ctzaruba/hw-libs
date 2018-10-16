@@ -1,12 +1,8 @@
 #include "byzance.h"
 
 #include "smllib_types.h"
-//#include "smllib_test.h"
-
-#include "smllib_encode.h"
-#include "smllib_parse.h"
-//#include "smllib_test.h"
-//#include "smllib_tools.h"
+#include "SMLEncoder.h"
+#include "SMLParser.h"
 
 #include "sample_request.h"
 #include "sample_response.h"
@@ -80,9 +76,9 @@ void init(){
 	openReq.smlVersion		= NULL;
 
 	SML_OctetString entries[2];
-	char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
-	char entry1[] 	= {0x00, 0x02};
-	char attribute[] = {0x00};
+	char entry0[]		= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
+	char entry1[]		= {0x00, 0x02};
+	char attribute[]	= {0x00};
 
 	entries[0].data = entry0;
 	entries[0].len	= 9;
@@ -132,13 +128,18 @@ void init(){
 
 	closeReq.globalSignature = NULL;
 
+	int rc;
 	SML_Encode_Binary_Result res;
-	//SML_Encode_Binary_Result res2;
+	res.resultBinary = (unsigned char*)malloc(256);
+	if(res.resultBinary == NULL){
+		to_computer("MALLOC FAILED\n");
+		while(1);
+	}
 
 	SMLEncoder encoder;
 
 	//res1 = sml_encode_file_binary(&smlFile);
-	res = encoder.sml_transport_encode_file(&smlFile);
+	rc = encoder.sml_encode_logarex(&smlFile, &res);
 
 	//res2 = encoder.sml_encode_message_binary(&msgList);
 
@@ -149,7 +150,7 @@ void init(){
 
 
 	 // compare binaries
-	for(uint32_t i = 0; i<130; i++){
+	for(uint32_t i = 0; i<140; i++){
 		if(res.resultBinary[i] == sample_request[i]){
 			to_computer("msg byte %d = OK (0x%02X)\n", i, res.resultBinary[i]);
 		} else {
@@ -170,6 +171,7 @@ void init(){
 	 * 			RESPONSE TEST
 	 *
 	 *******************************************/
+	/*
 	SML_File smlFileOut;
 	SML_File refFile;
 
@@ -210,6 +212,7 @@ void init(){
 	} else {
 		to_computer("***********************PARSING FAILED\n");
 	}
+	*/
 
 }
 
