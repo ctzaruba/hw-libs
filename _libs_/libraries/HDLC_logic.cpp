@@ -152,7 +152,8 @@ int HDLC_logic::request_device(){
 
 	char transactionId[] = {0x01, 0x02, 0x03, 0x04};
 	char clientId[]		= {"ES-HDLC-Br"};
-	char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
+	char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6C};
+	//char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
 	char username[] 	= {0x00};
 	char password[] 	= {0x00};
 	char codepage[]		= {0x00};
@@ -225,11 +226,18 @@ int HDLC_logic::request_device(){
 
 	closeReq.globalSignature = NULL;
 
-	SMLEncoder encoder;
+	//SML_Encode_Binary_Result res;
+	res.resultBinary = (unsigned char*)malloc(256);
+	if(res.resultBinary == NULL){
+		__ERROR("MALLOC FAILED\n");
+		while(1);
+	}
 
-	res = encoder.sml_transport_encode_file(&smlFile);
+	SMLEncoder encoder;
+	rc = encoder.sml_encode_logarex(&smlFile, &res);
 
 	header.addr_dest	= _device.addr;
+	//header.addr_dest	= 0x3C;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I; 	//
@@ -249,7 +257,78 @@ int HDLC_logic::request_device(){
 	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
 	__ERROR("control	= 0x%02X\n", header_rx.control);
 
-	__ERROR("received response to data query\n");
+	__ERROR("received response to SML query, len = %d\n", len_in);
+
+	/*
+	 * SEND RR, receive i-frame with SML
+	 */
+
+	header.addr_dest	= _device.addr;
+	header.addr_src		= HDLC_ADDR_SMGW;
+	header.protocol		= DST_SAP_SML_COSEM;
+	header.control		= CONTROL_RR; 	//
+
+	__ERROR("request data (type RR) len = %d\n", res.length);
+	_hdlc_ll.tx(&header, res.resultBinary, res.length);
+	__ERROR("request for data (type RR) sent\n");
+
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	if(rc){
+		__ERROR("rx rc = %d\n", rc);
+		return -1;
+	}
+
+	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
+	__ERROR("control	= 0x%02X\n", header_rx.control);
+
+	__ERROR("received response to data query, len = %d\n", len_in);
+
+	/*
+	SML_File smlFileOut;
+	*/
+	SML_File refFile;
+
+	__ERROR("reffile created\n");
+
+	SMLParser parser;
+
+	__ERROR("parser created, going to parse\n");
+
+	if(parser.sml_parse_file_binary(_buff+8, 3, &refFile) == SML_PARSE_OK){
+		__ERROR("***********************PARSING OKAY\n");
+
+		if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){
+			__ERROR("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");
+
+			SML_GetProcParameter_Res* resp = refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse;
+
+			__ERROR("TreePath.listSize = %d\n", resp->parameterTreePath.listSize); //2
+
+			SML_Tree* resp_data = resp->parameterTree.child_List->tree_Entry;
+
+			__ERROR("data len = %d\n", resp_data->parameterName.len);
+			for(uint32_t i = 0; i<resp_data->parameterName.len; i++){
+				__ERROR("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
+			}
+
+			__ERROR("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
+			__ERROR("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceTag); // 0x02 - second field of SMLValue is byte-list (=string)
+
+			SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
+
+			__ERROR("content len = %d\n", content->len);
+			for(uint32_t i = 0; i<content->len; i++){
+				__ERROR("content[%d] = 0x%02X\n", i, content->data[i]);
+			}
+
+
+		}
+
+	} else {
+		__ERROR("***********************PARSING FAILED\n");
+	}
 
 	return 0;
 

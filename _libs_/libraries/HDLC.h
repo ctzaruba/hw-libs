@@ -98,7 +98,7 @@ class HDLC{
 
 		void sendChar(uint8_t data);
 
-		int create_hdlc_frame(const hdlc_header* header, const uint8_t * data_in, int len_in, uint8_t * data_out, int* len_out);
+		int create_hdlc_header(const hdlc_header* header, int data_len, uint8_t * head_out, int* len_out);
 
 		/*
 		 * CRC can be computed here

@@ -1,0 +1,73 @@
+/**
+ * File name: sample_request.h
+ *
+ * @author Borys
+ */
+#ifndef SAMPLE_REQUEST_H_
+#define SAMPLE_REQUEST_H_
+
+//#include "SML_fields.h"
+
+unsigned char sample_request_sml[]		= {
+0x7E, // HDLC start
+0xA0, // HDLC ?
+0x97, // msglen
+0x78, // address (získaná z broacast)
+0x07, 
+0x02, 
+0x07, 
+0x10, 
+0xEE, 
+0xC2, 
+0x1B, 0x1B, 0x1B, 0x1B, // escape merkmale
+0x01, 0x01, 0x01, 0x01, // version 1
+0x76, // list with 6 fields (SML_Message)
+0x05, 0x01, 0x02, 0x03, 0x04,// octet string with 4 bytes::  (transactionId)
+0x62, 0x00,// uint8::  (groupNo)
+0x62, 0x00,// uint8::  (abortOnError)
+0x72, // list with 2 fields (SML_MessageBody)
+0x65, 0x00, 0x00, 0x01, 0x00,// uint32::  (SML_PublicOpen.Req)
+0x77, // list with 7 fields
+0x01, // octet string with 0 bytes (codepage)
+0x0B, 0x45, 0x53, 0x2D, 0x48, 0x44, 0x4C, 0x43, 0x2D, 0x42, 0x72,// octet string with 0x0B bytes (11-1) bytes::  //ES-HDLC-Br ASCII string (clientId)
+0x05, 0x01, 0x02, 0x03, 0x04,// octet string with 5-1 bytes::  (reqField)
+0x0B, 0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D, // octet string with 10 bytes::  (serverId)
+0x01, // octet string with 0 bytes (username)
+0x01, // octet string with 0 bytes (password)
+0x01, // octet string with 0 bytes (smlVersion)
+0x63, 0x4D, 0x11,// unsigned 16::  (crc16)
+0x00, // endOfSmlMsg (SML_PublicOpen.Req)
+0x76, // list with 6 fields (SML_Message)
+0x05, 0x01, 0x02, 0x03, 0x04,// octet string with 4 bytes::  (transactionId)
+0x62, 0x00, // uint8::  (groupNo)
+0x62, 0x00, // uint8::  (abortOnError)
+0x72, // list with 2 fields (SML_MessageBody)
+0x65, 0x00, 0x00, 0x05, 0x00,// uint32::  (SML_GetProcParameter.Req)
+0x75, // list with 5 fields
+0x0B, 0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D,// octet string with 0x0B bytes (11-1) bytes::  (serverId)
+0x01, // octet string with 0 bytes (username)
+0x01, // octet string with 0 bytes (password)
+0x72, // list with 2 fields (parameterTreePath)
+0x0A, 0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00,// octet string with 0A bytes (10-1)  ***obis code 1.0.0.2.0.0 (device firmware version)*** +  (path_Entry_1)
+0x03, 0x00, 0x02,// octet string with 2 bytes  (path_Entry_2)
+0x01, // octet string with 0 bytes (attribute)
+0x63, 0x80, 0xE5,// uint16::  (crc16)
+0x00, // endOfSmlMsg (SML_GetProcParameter.Req)
+0x76, // list with 6 fields (SML_MessageBody)
+0x05, 0x01, 0x02, 0x03, 0x04,// octet string with 4 bytes::  (transactionId)
+0x62, 0x00,// uint8:: 00 (groupNo)
+0x62, 0x00,// uint8:: 00 (abortOnError)
+0x72, // list with 2 fields (SML_MessageBody)
+0x65, 0x00, 0x00, 0x02, 0x00,// uint32::  // (SML_PublicClose.Req) 
+0x71, // list with 1 field // (globalSignature) 
+0x01, // octet stream with 0 bytes (SML_signature)
+0x63, 0x67, 0xEF,// uint16:: 67 EF (crc16)
+0x00, // endOfSmlMsg (SML_PublicClose.Req)
+0x00, // 1 padding zero as specified in Anzahl von Bytes
+0x1B, 0x1B, 0x1B, 0x1B, // escape merkmal
+0x1A, 0x01, 0x31, 0x73, // 1a XX YY ZZ; Anzahl von Bytes; Prüfsumme MSB, LSB (SML CRC)
+0x16, 0x9D, // HDLC fcs (CRC)
+0x7E // HDLC end
+};
+
+#endif /* SAMPLE_REQUEST_H_ */

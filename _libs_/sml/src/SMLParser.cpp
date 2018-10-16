@@ -82,6 +82,7 @@ uint8_t SMLParser::sml_parse_message_binary(const unsigned char* smlBinary, uint
 
 	/* Calculate and compare crc16 */
 	crc16 = p_calc_crc((uint8_t*)smlBinary+offsetPrev, (*offset)-offsetPrev);
+	//swap bytes in crc16 here
 
 	/*
 	//uint32_t hcs = 0;
@@ -1560,6 +1561,9 @@ uint16_t SMLParser::p_calc_crc(uint8_t* data, uint8_t len){
 	}
 
 	crc = ~crc;
+
+	// swap bytes
+	crc = low(crc) << 8 | high(crc);
 
 	return crc;
 

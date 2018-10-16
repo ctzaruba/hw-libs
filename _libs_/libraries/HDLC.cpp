@@ -1,4 +1,5 @@
 #include "HDLC.h"
+#include "sample_request_sml.h"
 
 REGISTER_DEBUG(HDLC);
 
@@ -31,6 +32,12 @@ void HDLC::baud(int baud){
 /* Wrap given data in HDLC frame and send it out byte at a time*/
 int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 
+	char* test;
+	int test_len = 0;
+
+	uint8_t fcs_l = 0;
+	uint8_t fcs_h = 0;
+
 	// check data
 	if (len > HDLC_FRAME_LENGTH) {
 		return -1;
@@ -40,37 +47,89 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	uint8_t head_buff[32];
 	int head_len = 0;
 
-	create_hdlc_frame(header, buff, len, head_buff, &head_len);
+	create_hdlc_header(header, len, head_buff, &head_len);
 	__ERROR("tx head len = %d\n", head_len);
 	__ERROR("tx data len = %d\n", len);
+
+	if(len){
+		test = (char*)malloc(256);
+		if(test == NULL){
+			__ERROR("MALLOC FAILED\n");
+			while(1);
+		}
+
+		memcpy(test, head_buff, head_len);
+		test_len += head_len;
+
+		memcpy(test+test_len, buff, len);
+		test_len += len;
+
+		uint32_t buff_cs;
+
+		MbedCRC<POLY_16BIT_CCITT, 16> ct0(0xFFFF, 0xFFFF, true, true);
+		ct0.compute((void *)test, test_len, &buff_cs);
+
+		fcs_l = low(buff_cs);
+		fcs_h = high(buff_cs);
+
+		__ERROR("BUFF_CS = 0x%04X\n", buff_cs);
+		__ERROR("BUFF_CS[0] = 0x%02X\n", fcs_l);
+		__ERROR("BUFF_CS[1] = 0x%02X\n", fcs_h);
+
+		__ERROR("test_len = %d\n", test_len);
+
+		test[test_len+0] = fcs_l;
+		test[test_len+1] = fcs_h;
+		test_len+=2;
+
+		/*
+		for(uint32_t i = 0; i < test_len; i++){
+			if(test[i] == sample_request_sml[i+1]){
+				__ERROR("BUFF_CS[%03d] OK (0x%02X)\n", i, test[i]);
+			} else {
+				__ERROR("BUFF_CS[%03d] ERROR (0x%02X vs 0x%02X)\n", i, test[i], sample_request_sml[i+1]);
+			}
+		}
+		*/
+	}
 
 	_dir = 1;
 
 	// start frame
 	sendChar(FRAME_BOUNDARY_OCTET);
 
-	// send header
-	for(int i = 0; i<head_len; i++){
-		sendChar(head_buff[i]);
-	}
-
-	// send data if any
+	// send data with header (if any)
 	if(len){
+
+		for(uint32_t i = 0; i < test_len; i++){
+			sendChar(test[i]);
+		}
+
+		/*
 		for(int i = 0; i<len; i++){
 			sendChar(buff[i]);
 		}
+
+		uint32_t head_cs;
+		uint32_t final_cs;
+
+		MbedCRC<POLY_16BIT_CCITT, 16> ct1(0xFFFF, 0x0000, true, true);
+		ct1.compute((void *)head_buff, head_len, &head_cs);
+
+		MbedCRC<POLY_16BIT_CCITT, 16> ct2(head_cs, 0xFFFF, true, true);
+		ct2.compute((void *)buff, len, &final_cs);
+
+		__ERROR("final_cs = 0x%04X", final_cs);
+
+		sendChar(fcs_l); // fake CRC
+		sendChar(fcs_h); // fake CRC
+		*/
+	} else {
+		// send header
+		for(int i = 0; i<head_len; i++){
+			sendChar(head_buff[i]);
+		}
 	}
-
-	//_sending = 1;
-
-	//callback(this, &HDLC::sent_msg)
-
-	//_serial.write((const uint8_t*)buff, (int)len, sent_msg);
-
-	//Thread::wait(10000);
-
-	// wait until data is flushed
-	//while(_sending);
 
 	// finish frame
 	sendChar(FRAME_BOUNDARY_OCTET);
@@ -189,31 +248,35 @@ void HDLC::received_char(){
 
 }
 
-int HDLC::create_hdlc_frame(const hdlc_header* header, const uint8_t * data_in, int len_in, uint8_t* data_out, int* len_out){
+int HDLC::create_hdlc_header(const hdlc_header* header, int data_len, uint8_t* head_out, int* len_out){
 
 	// frame format
-	data_out[0] = 0xA0;			// not implemented properly yet
-	data_out[1] = len_in + 9;	// not implemented properly yet
+	head_out[0] = 0xA0;				// not implemented properly yet
+	head_out[1] = data_len + 9;		// not implemented properly yet
+
+	if(data_len){
+		head_out[1]+=2; // add FCS at the end if there is any data
+	}
 
 	// address
-	data_out[2] = (header->addr_dest	<< 1);
-	data_out[3] = (header->protocol		<< 1) | 0x01;
-	data_out[4] = (header->addr_src		<< 1);
-	data_out[5] = (header->protocol		<< 1) | 0x01;
+	head_out[2] = (header->addr_dest	<< 1);
+	head_out[3] = (header->protocol		<< 1) | 0x01;
+	head_out[4] = (header->addr_src		<< 1);
+	head_out[5] = (header->protocol		<< 1) | 0x01;
 
-	data_out[6] =  header->control;
+	head_out[6] =  header->control;
 
 	// calc header check sequence (HCS)
 	uint32_t hcs = 0;
 	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);
-	ct.compute((void *)data_out, 7, &hcs);
+	ct.compute((void *)head_out, 7, &hcs);
 
 	// add CRC to data
-	data_out[7] = low(hcs);
-	data_out[8] = high(hcs);
+	head_out[7] = low(hcs);
+	head_out[8] = high(hcs);
 
 	for(int i = 0; i<9; i++){
-		__ERROR("header[%d] = 0x%02X\n", i, data_out[i]);
+		__ERROR("header[%d] = 0x%02X\n", i, head_out[i]);
 	}
 
 	__ERROR("=== tx header CRC = 0x%04X\n", hcs);
