@@ -47,6 +47,8 @@ class Logarex{
 
 	private:
 
+		int create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res);
+
 		hdlc_slave _device;
   
 		HDLC _hdlc_ll;
