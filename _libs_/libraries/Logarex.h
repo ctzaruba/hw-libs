@@ -1,12 +1,12 @@
-#ifndef HDLC_LOGIC_H_
-#define HDLC_LOGIC_H_
+#ifndef LOGAREX_H_
+#define LOGAREX_H_
 
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
 #include "HDLC.h"
-#include "smllib_types.h"
 
+#include "smllib_types.h"
 #include "SMLEncoder.h"
 #include "SMLParser.h"
 
@@ -22,24 +22,28 @@ struct hdlc_slave {
 	uint8_t slot;
 	uint8_t lmn_subsc[14];
 	uint8_t sensor_id[14];
-	uint8_t reserved[1];
+	uint8_t reserved[2];
+};
+
+struct cosem_obj {
+	uint8_t	obis[6];
+	uint8_t	class_id[2];
+	uint8_t	class_ver;
 };
 
 /**
- * @brief HDLC upper layer (logic)
+ * @brief Logarex electrometer driver
  */
-class HDLC_logic{
+class Logarex{
 
 	public:
 
-		HDLC_logic(PinName TX, PinName RX, PinName dir);
-		~HDLC_logic();
+		Logarex(PinName TX, PinName RX, PinName dir);
+		~Logarex();
 
 		int search_device();
 
-		int request_device();
-
-		int create_sml_request(SML_Encode_Binary_Result* res);
+		int send_request(cosem_obj* req);
 
 	private:
 
@@ -50,4 +54,4 @@ class HDLC_logic{
 		uint8_t* _buff;
 
 };
-#endif /* HDLC_LOGIC_H_ */
+#endif /* LOGAREX_H_ */

@@ -1,22 +1,22 @@
-#include "HDLC_logic.h"
+#include "Logarex.h"
 #include "MbedCRC.h"
 
-REGISTER_DEBUG(HDLC_logic);
+REGISTER_DEBUG(Logarex);
 
 /* 16bit low and high bytes copier */
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
-HDLC_logic::HDLC_logic(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
+Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
 
 	_buff = (uint8_t*)malloc(512);
 
 }
 
-HDLC_logic::~HDLC_logic(){
+Logarex::~Logarex(){
 }
 
-int HDLC_logic::search_device(){
+int Logarex::search_device(){
 
 	//uint8_t buff_in[128];
 	int len_in = 0;
@@ -40,28 +40,47 @@ int HDLC_logic::search_device(){
 		return -1;
 	}
 
+	//invalid size
 	if(len_in!=sizeof(hdlc_slave)){
-		__ERROR("invalid RX data size = %d\n", len_in);
-	} else {
-		__ERROR("rx data size OK = %d\n", len_in);
+		__ERROR("invalid RX data size = %d, expected = %d\n", len_in, sizeof(hdlc_slave));
+		return -2;
 	}
 
-	__ERROR("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
-	__ERROR("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
-	__ERROR("rx header protocol  = 0x%02X\n", header_rx.protocol);
-	__ERROR("rx header control   = 0x%02X\n", header_rx.control);
+	__TRACE("rx data size OK = %d\n", len_in);
+
+	__TRACE("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
+	__TRACE("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
+	__TRACE("rx header protocol  = 0x%02X\n", header_rx.protocol);
+	__TRACE("rx header control   = 0x%02X\n", header_rx.control);
 
 	memcpy(&_device, _buff, sizeof(hdlc_slave));
 
-	__ERROR("found device with addr = 0x%02X\n", _device.addr);
+	__DEBUG("found device:\n");
+	__DEBUG("addr = 0x%02X\n", _device.addr);
+	__DEBUG("slot = 0x%02X\n", _device.slot);
+
+	for(uint32_t i = 0; i<sizeof(_device.lmn_subsc); i++){
+		__TRACE("lmn_subs[%d] = 0x%02X\n", i, _device.lmn_subsc[i]);
+	}
+
+	for(uint32_t i = 0; i<sizeof(_device.sensor_id); i++){
+		__TRACE("sensor_id[%d] = 0x%02X\n", i, _device.sensor_id[i]);
+	}
+
+	for(uint32_t i = 0; i<sizeof(_device.reserved); i++){
+		__TRACE("reserved[%d] = 0x%02X\n", i, _device.reserved[i]);
+	}
+
+	/*
+	 * Check if source addr == _device.addr
+	 */
 
 	return 0;
 
 }
 
-int HDLC_logic::request_device(){
+int Logarex::send_request(cosem_obj* req){
 
-	//uint8_t buff_in[128];
 	int len_in = 0;
 	int rc = 0;
 
@@ -146,7 +165,7 @@ int HDLC_logic::request_device(){
 
 	char transactionId[] = {0x01, 0x02, 0x03, 0x04};
 	char clientId[]		= {"ES-HDLC-Br"};
-	char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6C};
+	//char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6C};
 	//char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
 	char username[] 	= {0x00};
 	char password[] 	= {0x00};
@@ -155,7 +174,7 @@ int HDLC_logic::request_device(){
 
 	openReq.clientId.data	= clientId;
 	openReq.clientId.len	= 10;
-	openReq.serverId.data	= serverId;
+	openReq.serverId.data	= (char*)_device.lmn_subsc;
 	openReq.serverId.len	= 10;
 	openReq.codepage.data	= codepage;
 	openReq.codepage.len	= 0;
@@ -169,19 +188,19 @@ int HDLC_logic::request_device(){
 
 	SML_OctetString entries[2];
 	//char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // fw version
-	char entry0[] 	= {0x01, 0x00, 0x01, 0x08, 0x00, 0xFF, 0x80, 0x02, 0x00}; // Meter reading for active energy in the direction +A
+	//char entry0[] 	= {0x01, 0x00, 0x01, 0x08, 0x00, 0xFF, 0x80, 0x02, 0x00}; // Meter reading for active energy in the direction +A
 	//char entry0[] 	= {0x01, 0x00, 0x96, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // Device firmware version
 	char entry1[] 	= {0x00, 0x02};
 	char attribute[] = {0x00};
 
-	entries[0].data = entry0;
+	entries[0].data = (char*)req;
 	entries[0].len	= 9;
 	entries[1].data = entry1;
 	entries[1].len	= 2;
 
 	getProcParameterReq.parameterTreePath.listSize		= 2;
 	getProcParameterReq.parameterTreePath.path_Entry	= entries;
-	getProcParameterReq.serverId.data	= serverId;
+	getProcParameterReq.serverId.data	= (char*)_device.lmn_subsc;
 	getProcParameterReq.serverId.len	= 10;
 	getProcParameterReq.username.data	= username;
 	getProcParameterReq.username.len	= strlen(username);
