@@ -12,7 +12,15 @@ HDLC::HDLC(PinName TX, PinName RX, PinName dir): _serial(TX, RX), _dir(dir){
 
 	_serial.baud(921600);
 
-	receive_frame_buffer = new uint8_t[HDLC_FRAME_LENGTH+1];
+	_buff_rx = (char*)malloc(HDLC_FRAME_LENGTH);
+	if(_buff_rx == NULL){
+		return;
+	}
+
+	_buff_tx = (char*)malloc(HDLC_FRAME_LENGTH);
+	if(_buff_tx == NULL){
+		return;
+	}
 
 	// low	- receive
 	// high - send
@@ -20,7 +28,8 @@ HDLC::HDLC(PinName TX, PinName RX, PinName dir): _serial(TX, RX), _dir(dir){
 }
 
 HDLC::~HDLC(){
-	delete[] receive_frame_buffer;
+	delete[] _buff_rx;
+	delete[] _buff_tx;
 }
 
 
@@ -31,11 +40,7 @@ void HDLC::baud(int baud){
 /* Wrap given data in HDLC frame and send it out byte at a time*/
 int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 
-	char* test;
-	int test_len = 0;
-
-	uint8_t fcs_l = 0;
-	uint8_t fcs_h = 0;
+	int tx_len = 0;
 
 	// check data
 	if (len > HDLC_FRAME_LENGTH) {
@@ -54,35 +59,25 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 		/*
 		 * TODO: remove "test" array and calculate CRC without it
 		 */
-		test = (char*)malloc(512);
-		if(test == NULL){
-			__ERROR("MALLOC FAILED\n");
-			return -666;
-		}
+		// copy header
+		memcpy(_buff_tx, head_buff, head_len);
+		tx_len += head_len;
 
-		memcpy(test, head_buff, head_len);
-		test_len += head_len;
+		// copy data
+		memcpy(_buff_tx+tx_len, buff, len);
+		tx_len += len;
 
-		memcpy(test+test_len, buff, len);
-		test_len += len;
-
+		// calculated FCS
 		uint32_t buff_cs;
+		MbedCRC<POLY_16BIT_CCITT, 16> ct(CRC16_CCITT_INIT_VAL, CRC16_CCITT_FINAL_VAL, true, true);
+		ct.compute((void *)_buff_tx, tx_len, &buff_cs);
 
-		MbedCRC<POLY_16BIT_CCITT, 16> ct0(0xFFFF, 0xFFFF, true, true);
-		ct0.compute((void *)test, test_len, &buff_cs);
+		// add FCS (with MSB and LSB swapped) to the end
+		_buff_tx[tx_len+0] = low(buff_cs);
+		_buff_tx[tx_len+1] = high(buff_cs);
+		tx_len+=2;
 
-		fcs_l = low(buff_cs);
-		fcs_h = high(buff_cs);
-
-		__TRACE("BUFF_CS = 0x%04X\n", buff_cs);
-		__TRACE("BUFF_CS[0] = 0x%02X\n", fcs_l);
-		__TRACE("BUFF_CS[1] = 0x%02X\n", fcs_h);
-
-		__TRACE("test_len = %d\n", test_len);
-
-		test[test_len+0] = fcs_l;
-		test[test_len+1] = fcs_h;
-		test_len+=2;
+		__TRACE("tx = %d\n", tx_len);
 	}
 
 	_dir = 1;
@@ -90,36 +85,19 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	// start frame
 	sendChar(FRAME_BOUNDARY_OCTET);
 
-	// send data with header (if any)
-	if(len){
+	// no data -> send just header
+	if(!len){
 
-		for(uint32_t i = 0; i < test_len; i++){
-			sendChar(test[i]);
-		}
-
-		/*
-		for(int i = 0; i<len; i++){
-			sendChar(buff[i]);
-		}
-
-		uint32_t head_cs;
-		uint32_t final_cs;
-
-		MbedCRC<POLY_16BIT_CCITT, 16> ct1(0xFFFF, 0x0000, true, true);
-		ct1.compute((void *)head_buff, head_len, &head_cs);
-
-		MbedCRC<POLY_16BIT_CCITT, 16> ct2(head_cs, 0xFFFF, true, true);
-		ct2.compute((void *)buff, len, &final_cs);
-
-		__ERROR("final_cs = 0x%04X", final_cs);
-
-		sendChar(fcs_l); // fake CRC
-		sendChar(fcs_h); // fake CRC
-		*/
-	} else {
 		// send header
 		for(int i = 0; i<head_len; i++){
 			sendChar(head_buff[i]);
+		}
+
+	// data present -> send header, data and FCS
+	} else {
+
+		for(int i = 0; i < tx_len; i++){
+			sendChar(_buff_tx[i]);
 		}
 	}
 
@@ -127,14 +105,10 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	sendChar(FRAME_BOUNDARY_OCTET);
 
 	// wait until data is flushed
-	//while(_serial.writeable());
+	//while(_serial.writeable()); doesn't work properly
 	wait_us(10);
 
 	_dir = 0;
-
-	if(len){
-		free(test);
-	}
 
 	__TRACE("data sent\n");
 
@@ -147,22 +121,46 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 	if (evt.status == osEventMail) {
 		hdlc_rx* rx = (hdlc_rx*)evt.value.p;
 
-    	//uint16_t fcs = CRC16_CCITT_INIT_VAL;
+		// NOTE: start and end bytes are already removed from received frame
 
+		__TRACE("rx->len = %d\n", rx->len);
     	for(int i = 0; i<rx->len; i++){
     		__TRACE("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
     	}
 
-    	__TRACE("rx->len = %d\n", rx->len);
+    	// minimum header len is 7 bytes + 2 bytes of HCS (header checksum)
+    	if(rx->len<9){
+    		__ERROR("invalid header frame, minimum size is 9 bytes\n");
+    		return -1;
+    	}
 
-    	uint32_t fcs = 0;
+    	// frame consisting of head + data + FCS (frame checksum) must be 9 + 1 + 2 bytes long
+    	if((rx->len>9) && (rx->len<12)){
+    		__ERROR("invalid data frame, minimum size is 12 bytes\n");
+    		return -2;
+    	}
+
+    	// calculate HCS
     	uint32_t hcs = 0;
-    	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);
+    	MbedCRC<POLY_16BIT_CCITT, 16> ct(CRC16_CCITT_INIT_VAL, CRC16_CCITT_FINAL_VAL, true, true);
     	ct.compute((void *)rx->data, 7, &hcs);
 
     	uint16_t hcs_rx = (rx->data[8]<<8)|(rx->data[7]);
     	__TRACE("hcs_rx   = 0x%04X\n", hcs_rx);
     	__TRACE("hcs_calc = 0x%04X\n", hcs);
+
+    	// check HCS
+    	if(hcs_rx != hcs){
+
+    		__ERROR("HCS check failed\n");
+
+    		_mail_box.free(rx);
+
+    		// receive OK
+    		return -3;
+    	}
+
+    	uint32_t fcs = 0;
 
     	/*
     	// last two bytes are supposed to be FCS
@@ -172,22 +170,11 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
     	__TRACE("fcs_calc = 0x%04X\n", fcs);
     	*/
 
-    	// valid HCS
-    	if(hcs_rx != hcs){
-
-    		__ERROR("HCS check failed\n");
-
-    		_mail_box.free(rx);
-
-    		// receive OK
-    		return -2;
-    	}
-
     	/*
     	 * TODO: implement FCS check!!
     	 */
 
-		// remove header from len
+		// remove header + HCS + FCS from len
 		rx->len-=11;
 
 		// return data len
@@ -286,7 +273,7 @@ void HDLC::inputReceivedChar(uint8_t data){
 
 			packet = _mail_box.calloc(0);
 
-			memcpy(packet->data, receive_frame_buffer, _frame_position);
+			memcpy(packet->data, _buff_rx, _frame_position);
 
 			packet->len = _frame_position;
 
@@ -309,7 +296,7 @@ void HDLC::inputReceivedChar(uint8_t data){
 		return;
 	}
 
-	receive_frame_buffer[_frame_position] = data;
+	_buff_rx[_frame_position] = data;
 
 	_frame_position++;
 }

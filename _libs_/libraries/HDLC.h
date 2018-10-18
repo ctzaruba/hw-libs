@@ -4,6 +4,22 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
+/*
+ * CRC can be computed here
+ * http://www.zorc.breitbandkatze.de/crc.html
+ *
+ * CRC order - 16
+ * CRC polynom - 1021
+ * Initial value FFFF
+ * Final XOR value FFFF
+ *
+ * reverse data bytes
+ * reverse CRC result before final XOR
+ *
+ * data sequence A0 09 FE 03 02 03 13 must be written with leading % as %A0%09%FE%03%02%03%13
+ *
+ * crc of this message is 2A84
+ */
 #include "MbedCRC.h"
 
 #define HDLC_FRAME_LENGTH	512
@@ -73,9 +89,8 @@ class HDLC{
 		const static uint8_t INVERT_OCTET = 0x20;
 
 		/* The frame check sequence (FCS) is a 16-bit CRC-CCITT */
-		/* AVR Libc CRC function is _crc_ccitt_update() */
-		/* Corresponding CRC function in Qt (www.qt.io) is qChecksum() */
 		const static uint16_t CRC16_CCITT_INIT_VAL = 0xFFFF;
+		const static uint16_t CRC16_CCITT_FINAL_VAL = 0xFFFF;
 
 		int	tx(hdlc_header* header, const uint8_t* buff, int len);
 
@@ -100,28 +115,12 @@ class HDLC{
 
 		int create_hdlc_header(const hdlc_header* header, int data_len, uint8_t * head_out, int* len_out);
 
-		/*
-		 * CRC can be computed here
-		 * http://www.zorc.breitbandkatze.de/crc.html
-		 *
-		 * CRC order - 16
-		 * CRC polynom - 1021
-		 * Initial value FFFF
-		 * Final XOR value FFFF
-		 *
-		 * reverse data bytes
-		 * reverse CRC result before final XOR
-		 *
-		 * data sequence A0 09 FE 03 02 03 13 must be written with leading % as %A0%09%FE%03%02%03%13
-		 *
-		 * crc of this message is 2A84
-		 */
-
 		void inputReceivedChar(uint8_t data);
 
 		void received_char();
 
-	    uint8_t* receive_frame_buffer;
+	    char*	_buff_tx;
+	    char*	_buff_rx;
 
 		Serial		_serial;
 		DigitalOut	_dir;
@@ -129,8 +128,6 @@ class HDLC{
 		Callback<void(void)> _msg_received_callback;
 
 		Mail<hdlc_rx, 4> _mail_box;
-
-		event_callback_t call;
 
 };
 #endif /* HDLC_H_ */
