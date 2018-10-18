@@ -1248,7 +1248,7 @@ uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t 
 		return SML_PARSE_ERROR;
 	}
 
-	__TRACE("integer parse OK\n");
+	__TRACE("integer parse OK, size = %d B\n", tl_value);
 	return SML_PARSE_OK;
 }
 
@@ -1297,7 +1297,12 @@ uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t
 			}
 		}
 		else if(tl_value == 8) {
-			*((uint64_t*)value) = *((uint64_t*)(smlBinary+*offset));
+
+			// following statement causes MCU freeze because there is a problem with uint64_t data types
+			//*((uint64_t*)value) = *((uint64_t*)(smlBinary+*offset));
+			// this is correct
+			memcpy(value, smlBinary+*offset, 8);
+
 			if(bigendian_check() == FALSE) {
 				endian_swap64((uint64_t*)value);
 			}
@@ -1309,7 +1314,7 @@ uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t
 		return SML_PARSE_ERROR;
 	}
 
-	__TRACE("unsigned parse OK\n");
+	__TRACE("unsigned parse OK, size = %dB\n", tl_value);
 	return SML_PARSE_OK;
 }
 
