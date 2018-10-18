@@ -6,7 +6,7 @@
 
 #include "MbedCRC.h"
 
-#define HDLC_FRAME_LENGTH	255
+#define HDLC_FRAME_LENGTH	512
 
 #define PFBIT	(1<<4)
 #define PBIT	(1<<4)

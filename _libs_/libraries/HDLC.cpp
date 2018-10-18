@@ -54,7 +54,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 		/*
 		 * TODO: remove "test" array and calculate CRC without it
 		 */
-		test = (char*)malloc(256);
+		test = (char*)malloc(512);
 		if(test == NULL){
 			__ERROR("MALLOC FAILED\n");
 			return -666;
@@ -131,6 +131,10 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	wait_us(10);
 
 	_dir = 0;
+
+	if(len){
+		free(test);
+	}
 
 	__TRACE("data sent\n");
 

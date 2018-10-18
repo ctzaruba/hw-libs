@@ -9,7 +9,7 @@ REGISTER_DEBUG(HDLC_logic);
 
 HDLC_logic::HDLC_logic(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
 
-	_buff = (uint8_t*)malloc(255);
+	_buff = (uint8_t*)malloc(512);
 
 }
 
@@ -133,8 +133,6 @@ int HDLC_logic::request_device(){
 	__ERROR("CONTROL_UA found in response -> OK\n");
 	*/
 
-	SML_File smlFileIn;
-	SML_Encode_Binary_Result result;
 	SML_Message message1;
 	SML_Message message2;
 	SML_Message message3;
@@ -170,7 +168,9 @@ int HDLC_logic::request_device(){
 	openReq.smlVersion		= NULL;
 
 	SML_OctetString entries[2];
-	char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
+	//char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // fw version
+	char entry0[] 	= {0x01, 0x00, 0x01, 0x08, 0x00, 0xFF, 0x80, 0x02, 0x00}; // Meter reading for active energy in the direction +A
+	//char entry0[] 	= {0x01, 0x00, 0x96, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // Device firmware version
 	char entry1[] 	= {0x00, 0x02};
 	char attribute[] = {0x00};
 
@@ -223,7 +223,7 @@ int HDLC_logic::request_device(){
 	closeReq.globalSignature = NULL;
 
 	//SML_Encode_Binary_Result res;
-	res.resultBinary = (unsigned char*)malloc(256);
+	res.resultBinary = (unsigned char*)malloc(512);
 	if(res.resultBinary == NULL){
 		__ERROR("MALLOC FAILED\n");
 		while(1);
@@ -306,17 +306,73 @@ int HDLC_logic::request_device(){
 				__ERROR("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
 			}
 
+			uint8_t tag_data = resp_data->parameterValue->choiceValue.smlValue->choiceTag;
+
 			__ERROR("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
-			__ERROR("val = 0x%02X\n", resp_data->parameterValue->choiceValue.smlValue->choiceTag); // 0x02 - second field of SMLValue is byte-list (=string)
+			__ERROR("tag_data = 0x%02X\n", tag_data); // 0x02 - second field of SMLValue is byte-list (=string)
 
-			SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
+			switch(tag_data){
+			case SML_VALUE_STRING:
+				{
+				SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
 
-			__ERROR("content len = %d\n", content->len);
-			for(uint32_t i = 0; i<content->len; i++){
-				__ERROR("content[%d] = 0x%02X\n", i, content->data[i]);
+				__ERROR("content len = %d\n", content->len);
+				for(uint32_t i = 0; i<content->len; i++){
+					__ERROR("content[%d] = 0x%02X\n", i, content->data[i]);
+				}
+				}
+
+				break;
+
+			case SML_VALUE_UINT64:
+				{
+				uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
+				__ERROR("content data = 0x%08X\n", *content);
+
+				uint8_t array[8];
+				float result = 0;
+
+				// recalc from uint64_t to float
+				memcpy(array, content, 8);
+				for(uint32_t i = 0; i<8; i++){
+					__ERROR("data[%d] = 0x%02X\n", i, array[i]);
+					result+=(float)(array[i])*(pow(2,i*8));
+				}
+
+				result /= 10000.0;
+
+				__ERROR("result = %f\n", result);
+
+				}
+				break;
+
 			}
 
 
+		} else if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_ATTENTION_RESPONSE){
+			__ERROR("SML_MESSAGEBODY_ATTENTION_RESPONSE found\n");
+
+			SML_Attention_Res* resp = refFile.messages[1]->messageBody.choiceValue.attentionResponse;
+
+			__ERROR("assign ok\n");
+
+			__ERROR("msg	= %d\n", resp->attentionMsg.len);
+			__ERROR("no		= %d\n", resp->attentionNo.len);
+
+			for(uint32_t i = 0; i<resp->attentionNo.len; i++){
+				__ERROR("no.data[%d] = 0x%02X\n", i, resp->attentionNo.data[i]);
+			}
+
+			__ERROR("len	= %d\n", resp->serverId.len);
+			for(uint32_t i = 0; i<resp->serverId.len; i++){
+				__ERROR("no.Id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
+			}
+
+			__ERROR("finished\n");
+
+		} else{
+
+			__ERROR("Unknown type of response\n");
 		}
 
 	} else {
