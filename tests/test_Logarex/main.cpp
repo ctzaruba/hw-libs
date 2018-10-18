@@ -1,5 +1,6 @@
 #include "byzance.h"
 #include "Logarex.h"
+#include "cosem_objects.h"
 
 void to_computer(const char* format, ...);
 
@@ -33,7 +34,13 @@ void init(){
 
 	Thread::wait(1000);
 
-	cosem_obj request = {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00};
+	/*
+	//char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // fw version
+	//char entry0[] 	= {0x01, 0x00, 0x01, 0x08, 0x00, 0xFF, 0x80, 0x02, 0x00}; // Meter reading for active energy in the direction +A
+	//char entry0[] 	= {0x01, 0x00, 0x96, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // Device firmware version
+	 */
+
+	cosem_obj request = COSEM_DEVICE_FIRMWARE_VER_1_0_0_2_0_0;
 	electrometer.send_request(&request);
 	Thread::wait(1000);
 
