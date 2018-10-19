@@ -575,6 +575,7 @@ void bootloader_app(){
 		rc = 0;
 		Configurator::set_flashflag(0, false);
 		Configurator::set_launched(1, true);
+		// lastpart = 0?
 		if(rc){
 			BOOTLOADER_BLREPORT("* Ioda config save: \terror #%d\n", rc);
 			 while(1);

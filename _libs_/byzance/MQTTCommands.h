@@ -127,6 +127,8 @@ protected:
 
 	static size_t 		_cmdcount;
 
+	static uint32_t		_lastpart;
+
 private:
     
     MQTTCommands() {};
