@@ -873,6 +873,28 @@ int BinManager::write_bin_part(char* data, uint32_t size){
 	return 0;
 }
 
+int BinManager::calc_partial_crc(uint32_t parts, uint32_t* crc){
+
+	char buff[768];
+	int rc = 0;
+	uint32_t crc_tmp = 0;
+
+	for(uint32_t j=0; j<parts; j++) {
+		for(uint32_t i=0; i<768; i++){
+			rc = _extmem->read_data(EXTPART_BUFFER, j*768, buff, 768);
+			if(rc){
+				__ERROR("read failed\n");
+				return -1;
+			}
+			crc_tmp^=buff[i];
+		}
+	}
+
+	*crc = crc_tmp;
+
+	return 0;
+}
+
 int	BinManager::update_component(bin_component_t comp){
 
 	BINMANAGER_INIT_CHECK;

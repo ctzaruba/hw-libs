@@ -384,6 +384,13 @@ class BinManager {
 		static int write_bin_part(char* data, uint32_t size);
 
 		/**
+		*
+		* \param
+		* \return
+		*/
+		static int calc_partial_crc(uint32_t parts, uint32_t* crc);
+
+		/**
 		* 
 		* \param bootloader, backup
 		* \return

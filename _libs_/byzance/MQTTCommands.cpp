@@ -165,6 +165,9 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			return;
 		} else {
 
+			__WARNING("binary is currently in buffer, but it's not valid yet\n");
+			__WARNING("last valid part = %d\n", tmp32);
+
 			// there is probably a part of binary in memory, but it's not finished
 			Configurator::get_lastpart(&tmp32);
 
@@ -173,8 +176,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			// calc crc from 0 to tmp32
 			//_bin_crc_calculated 	= 0;
 
-			__WARNING("binary is currently in buffer, but it's not valid yet\n");
-			__WARNING("last valid part = %d\n", tmp32);
+			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated);
 
 			BinManager::upload_start();
 
@@ -366,6 +368,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	// note: XOR is not associative (XOR cannot be undone)
 	// so this must be done after part index is verified
 	for(uint32_t i=0; i<decoded_size; i++){
+
 		_bin_crc_calculated^=decoded_buffer[i];
 	}
 
