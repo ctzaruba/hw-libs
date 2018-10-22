@@ -174,7 +174,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 		header->addr_dest	= rx->data[2]>>1;
 		header->addr_src	= rx->data[4]>>1;
 		header->protocol	= (DST_SAP_t)(rx->data[3]>>1);
-		header->control		= (Control_field_t)(rx->data[6]>>1);
+		header->control		= (Control_field_t)(rx->data[6]); // control isn't shifted
 
 		// there are at least 3 bytes remaining (1 byte of data + 2 bytes of FCS) -> frame contains data
 		if(rx->len>=3){

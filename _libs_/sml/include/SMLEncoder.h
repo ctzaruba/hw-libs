@@ -41,6 +41,8 @@ public:
 
 	SMLEncoder();
 
+	~SMLEncoder();
+
 	/* Public methods */
 	// There is no header at the begin and footer at the end
 	SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile);
@@ -155,6 +157,8 @@ private:
 	SML_Encode_Binary_Result p_sml_transport_escape_message(SML_Encode_Binary_Result* message);
 
 	uint16_t p_calc_crc(uint8_t* data, uint8_t len);
+
+	void printBinaryResult(const char* field, SML_Encode_Binary_Result* result);
 
 };
 

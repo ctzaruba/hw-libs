@@ -30,6 +30,8 @@ int Logarex::search_device(){
 	// send broadcast header with no data
 	_hdlc_ll.tx(&header, NULL, 0);
 
+	__DEBUG("broadcast request sent to bus, data len = 0\n");
+
 	// receive response, which should be struct with device informations
 	hdlc_header	header_rx;
 
@@ -40,6 +42,19 @@ int Logarex::search_device(){
 		return -1;
 	}
 
+	__TRACE("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
+	__TRACE("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
+	__TRACE("rx header protocol  = 0x%02X\n", header_rx.protocol);
+	__TRACE("rx header control   = 0x%02X\n", header_rx.control);
+
+	// there must be "CONTROL_UI" in header_rx.control with FBIT enabled
+	if(header_rx.control != CONTROL_UI){
+		__ERROR("There is no CONTROL_UI in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UI, header_rx.control);
+		return -11;
+	}
+
+	__DEBUG("response with CONTROL_UI found -> OK\n");
+
 	//invalid size
 	if(len_in!=sizeof(hdlc_slave)){
 		__ERROR("invalid RX data size = %d, expected = %d\n", len_in, sizeof(hdlc_slave));
@@ -47,11 +62,6 @@ int Logarex::search_device(){
 	}
 
 	__TRACE("rx data size OK = %d\n", len_in);
-
-	__TRACE("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
-	__TRACE("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
-	__TRACE("rx header protocol  = 0x%02X\n", header_rx.protocol);
-	__TRACE("rx header control   = 0x%02X\n", header_rx.control);
 
 	memcpy(&_device, _buff, sizeof(hdlc_slave));
 
@@ -71,9 +81,11 @@ int Logarex::search_device(){
 		__TRACE("reserved[%d] = 0x%02X\n", i, _device.reserved[i]);
 	}
 
-	/*
-	 * Check if source addr == _device.addr
-	 */
+	// check if packet source addr == _device.addr
+	if(header_rx.addr_src!=_device.addr){
+		__ERROR("receive struct contains different address than specified in source of msg\n");
+		return -3;
+	}
 
 	return 0;
 
@@ -93,11 +105,11 @@ int Logarex::send_request(cosem_obj* req){
 	header.addr_dest	= _device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SYM_HDLC;
-	header.control		= CONTROL_DISC; 	// disconnect (cancel all previous communication)
+	header.control		= CONTROL_DISC; 	// disconnect
 
 	_hdlc_ll.tx(&header, NULL, 0);
 
-	__ERROR("CONTROL_DISC sent\n");
+	__DEBUG("CONTROL_DISC sent\n");
 
 	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
@@ -105,20 +117,18 @@ int Logarex::send_request(cosem_obj* req){
 		return -1;
 	}
 
-	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
-	__ERROR("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
+	__TRACE("control	= 0x%02X\n", header_rx.control);
 
-	/*
 	// there must be "CONTROL_DM" in header_rx.control
 	if(header_rx.control != CONTROL_DM){
-		__ERROR("There is no CONTROL_DM (0x%02X) in response !!!!!!!!!\n", CONTROL_DM);
+		__ERROR("There is no CONTROL_DM in response (expected 0x%02X, found 0x%02X)\n", CONTROL_DM, header_rx.control);
 		return -11;
 	}
 
-	__ERROR("CONTROL_DM found in response -> OK\n");
-	*/
+	__DEBUG("CONTROL_DM found in response -> OK\n");
 
 	/*
 	 * SEND SNRM -> RECEIVE UA
@@ -126,10 +136,10 @@ int Logarex::send_request(cosem_obj* req){
 	header.addr_dest	= _device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
-	header.control		= CONTROL_SNRM; 	//
+	header.control		= CONTROL_SNRM;
 
 	_hdlc_ll.tx(&header, NULL, 0);
-	__ERROR("CONTROL_SNRM sent\n");
+	__DEBUG("CONTROL_SNRM sent\n");
 
 	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
@@ -137,20 +147,22 @@ int Logarex::send_request(cosem_obj* req){
 		return -1;
 	}
 
-	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
-	__ERROR("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
+	__TRACE("control	= 0x%02X\n", header_rx.control);
 
-	/*
-	// there must be "CONTROL_DM" in header_rx.control
+	// there must be "CONTROL_UA" in header_rx.control
 	if(header_rx.control != CONTROL_UA){
-		__ERROR("THERE IS NO UA IN RESPONSE!!!!!!!\n");
-		return -10;
+		__ERROR("There is no CONTROL_UA in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UA, header_rx.control);
+		return -12;
 	}
 
-	__ERROR("CONTROL_UA found in response -> OK\n");
-	*/
+	__DEBUG("CONTROL_UA found in response -> OK\n");
+
+	/*
+	 * SEND I-FRAME -> RECEIVE RNR
+	 */
 
 	SML_Encode_Binary_Result res;
 	res.resultBinary = (unsigned char*)malloc(512);
@@ -162,14 +174,13 @@ int Logarex::send_request(cosem_obj* req){
 	create_request(req, (char*)_device.lmn_subsc, 10, &res);
 
 	header.addr_dest	= _device.addr;
-	//header.addr_dest	= 0x3C;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
-	header.control		= CONTROL_I; 	//
+	header.control		= CONTROL_I;
 
-	__ERROR("request data len = %d\n", res.length);
 	_hdlc_ll.tx(&header, res.resultBinary, res.length);
-	__ERROR("request for data sent\n");
+
+	__DEBUG("CONTROL_I with SML sent, len = %d\n", res.length);
 
 	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
@@ -177,15 +188,21 @@ int Logarex::send_request(cosem_obj* req){
 		return -1;
 	}
 
-	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
-	__ERROR("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
+	__TRACE("control	= 0x%02X\n", header_rx.control);
 
-	__ERROR("received response to SML query, len = %d\n", len_in);
+	// there must be "CONTROL_RNR" in header_rx.control. N(R), which means 3 highest bits are ignored here
+	if((header_rx.control&(~(0b111<<5))) != CONTROL_RNR){
+		__ERROR("There is no CONTROL_RNR in response (expected 0x%02X, found 0x%02X)\n", CONTROL_RNR, (header_rx.control&(~(0b111<<5))));
+		return -12;
+	}
+
+	__DEBUG("CONTROL_RNR found in response -> OK\n");
 
 	/*
-	 * SEND RR, receive i-frame with SML
+	 * SEND RR, receive I-frame with SML
 	 */
 
 	header.addr_dest	= _device.addr;
@@ -193,9 +210,8 @@ int Logarex::send_request(cosem_obj* req){
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//
 
-	__ERROR("request data (type RR) len = %d\n", res.length);
 	_hdlc_ll.tx(&header, res.resultBinary, res.length);
-	__ERROR("request for data (type RR) sent\n");
+	__DEBUG("CONTROL_RR sent, len = %d\n", res.length);
 
 	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
@@ -203,12 +219,18 @@ int Logarex::send_request(cosem_obj* req){
 		return -1;
 	}
 
-	__ERROR("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__ERROR("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__ERROR("protocol	= 0x%02X\n", header_rx.protocol);
-	__ERROR("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
+	__TRACE("control	= 0x%02X\n", header_rx.control);
 
-	__ERROR("received response to data query, len = %d\n", len_in);
+	// there must be "CONTROL_I" in header_rx.control. N(R) and N(S) are ignored here
+	if((header_rx.control&(~0b11101110)) != CONTROL_I){
+		__ERROR("There is no CONTROL_I in response (expected 0x%02X, found 0x%02X)\n", CONTROL_I, (header_rx.control&(~0b11101110)));
+		return -12;
+	}
+
+	__ERROR("CONTROL_I with SML found in response (len = %d) -> OK\n", len_in);
 
 	SML_File refFile;
 	SMLParser parser;
@@ -216,35 +238,35 @@ int Logarex::send_request(cosem_obj* req){
 	// the first 8 bytes is header + SML version info
 	// we expect 3 messages in the response
 	if(parser.sml_parse_file_binary(_buff+8, 3, &refFile) == SML_PARSE_OK){
-		__ERROR("parsing OK\n");
+		__DEBUG("parsing OK\n");
 
 		if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){
-			__ERROR("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");
+			__TRACE("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");
 
 			SML_GetProcParameter_Res* resp = refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse;
 
-			__ERROR("TreePath.listSize = %d\n", resp->parameterTreePath.listSize); //2
+			__TRACE("TreePath.listSize = %d\n", resp->parameterTreePath.listSize); //2
 
 			SML_Tree* resp_data = resp->parameterTree.child_List->tree_Entry;
 
-			__ERROR("data len = %d\n", resp_data->parameterName.len);
+			__TRACE("data len = %d\n", resp_data->parameterName.len);
 			for(uint32_t i = 0; i<resp_data->parameterName.len; i++){
-				__ERROR("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
+				__TRACE("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
 			}
 
 			uint8_t tag_data = resp_data->parameterValue->choiceValue.smlValue->choiceTag;
 
-			__ERROR("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
-			__ERROR("tag_data = 0x%02X\n", tag_data); // 0x02 - second field of SMLValue is byte-list (=string)
+			__TRACE("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
+			__TRACE("tag_data = 0x%02X\n", tag_data); // 0x02 - second field of SMLValue is byte-list (=string)
 
 			switch(tag_data){
 			case SML_VALUE_STRING:
 				{
 				SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
 
-				__ERROR("content len = %d\n", content->len);
+				__DEBUG("content len = %d\n", content->len);
 				for(uint32_t i = 0; i<content->len; i++){
-					__ERROR("content[%d] = 0x%02X\n", i, content->data[i]);
+					__DEBUG("content[%d] = 0x%02X\n", i, content->data[i]);
 				}
 				}
 
@@ -253,7 +275,7 @@ int Logarex::send_request(cosem_obj* req){
 			case SML_VALUE_UINT64:
 				{
 				uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
-				__ERROR("content data = 0x%08X\n", *content);
+				__TRACE("content data = 0x%08X\n", *content);
 
 				uint8_t array[8];
 				float result = 0;
@@ -261,13 +283,13 @@ int Logarex::send_request(cosem_obj* req){
 				// recalc from uint64_t to float
 				memcpy(array, content, 8);
 				for(uint32_t i = 0; i<8; i++){
-					__ERROR("data[%d] = 0x%02X\n", i, array[i]);
+					__TRACE("data[%d] = 0x%02X\n", i, array[i]);
 					result+=(float)(array[i])*(pow(2,i*8));
 				}
 
 				result /= 10000.0;
 
-				__ERROR("result = %f\n", result);
+				__DEBUG("result = %f\n", result);
 
 				}
 				break;

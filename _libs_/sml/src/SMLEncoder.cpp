@@ -37,6 +37,10 @@ SMLEncoder::SMLEncoder(){
 
 }
 
+SMLEncoder::~SMLEncoder(){
+
+}
+
 // There is no header at the begin and footer at the end
 SML_Encode_Binary_Result SMLEncoder::sml_encode_file_binary(SML_File* smlFile) {
 	SML_Encode_Binary_Result* smlMessage;
@@ -1451,4 +1455,19 @@ uint16_t SMLEncoder::p_calc_crc(uint8_t* data, uint8_t len){
 
 	return crc;
 
+}
+
+void SMLEncoder::printBinaryResult(const char* field, SML_Encode_Binary_Result* result) {
+
+	uint32_t i;
+
+	__TRACE(result->length > 50 ? "%s:\n\t" : "%s: ", field);
+	for(i=0; i<result->length; i++) {
+		if(i % 50 == 0 && i > 0) {
+			__TRACE("%s", "\n\t");
+		}
+		__TRACE("%02X", result->resultBinary[i]);
+		__TRACE("%s", " ");
+	}
+	__TRACE("%s", "\n");
 }

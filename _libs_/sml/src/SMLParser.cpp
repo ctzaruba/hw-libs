@@ -34,6 +34,10 @@ SMLParser::SMLParser(){
 
 }
 
+SMLParser::~SMLParser(){
+	sml_parser_free();
+}
+
 uint8_t SMLParser::sml_parse_file_binary(const unsigned char* smlBinary, uint32_t msgCount, SML_File* smlFile) {
 	uint32_t i;
 	uint32_t offset = 0;

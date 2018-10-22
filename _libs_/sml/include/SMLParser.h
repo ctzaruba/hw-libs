@@ -45,6 +45,8 @@ public:
 
 	SMLParser();
 
+	~SMLParser();
+
 /* Public methods */
 
 	// doesn't require escape message at the begin and version

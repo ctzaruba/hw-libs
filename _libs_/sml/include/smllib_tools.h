@@ -29,8 +29,6 @@ extern "C" {
 
 #include <stdlib.h>
 
-//uint16_t crc16_ccitt(const unsigned char* data, uint32_t length);
-
 SML_Boolean bigendian_check(void);
 
 void endian_swap16(uint16_t* x);
@@ -38,18 +36,6 @@ void endian_swap16(uint16_t* x);
 void endian_swap32(uint32_t* x);
 
 void endian_swap64(uint64_t* x);
-
-int memcmp(const void *s1, const void *s2, size_t n);
-
-void* memcpy(void *dst, const void *src, size_t len);
-
-void* memmove(void *dst, const void *src, size_t len);
-
-char* strcpy(char *dest, const char *src);
-
-size_t strlen(const char *str);
-
-void printBinaryResult(const char* field, SML_Encode_Binary_Result* result);
 
 #if defined (__cplusplus)
 }
