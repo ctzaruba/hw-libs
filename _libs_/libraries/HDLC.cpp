@@ -51,9 +51,14 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	uint8_t head_buff[32];
 	int head_len = 0;
 
+	// enable PFBIT by default (pass communication token to device)
+	header->control |= PFBIT;
+
 	create_hdlc_header(header, len, head_buff, &head_len);
-	__DEBUG("tx head len = %d\n", head_len);
-	__DEBUG("tx data len = %d\n", len);
+	__INFO("tx head len = %d\n", head_len);
+	__INFO("tx data len = %d\n", len);
+
+	parse_control(header->control);
 
 	if(len){
 		/*
@@ -106,7 +111,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 
 	// wait until data is flushed
 	//while(_serial.writeable()); doesn't work properly
-	wait_us(10);
+	wait_us(5);
 
 	_dir = 0;
 
@@ -123,7 +128,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 
 		// NOTE: start and end bytes are already removed from received frame
 
-		__DEBUG("new rx data, len = %d B\n", rx->len);
+		__INFO("new rx data, len = %d B\n", rx->len);
 
     	for(int i = 0; i<rx->len; i++){
     		__TRACE("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
@@ -131,10 +136,16 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 
     	// minimum header len is 7 bytes + 2 bytes of HCS (header checksum)
     	if(rx->len<9){
-    		__ERROR("invalid header frame, minimum size is 9 bytes\n");
     		*len = 0;
     		data = NULL;
     		_mail_box.free(rx);
+
+       		__ERROR("invalid header frame, minimum size is 9 bytes, this takes %d B\n", rx->len);
+
+			for(int i = 0; i<rx->len; i++){
+				__ERROR("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
+			}
+
     		return -1;
     	}
 
@@ -174,7 +185,13 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 		header->addr_dest	= rx->data[2]>>1;
 		header->addr_src	= rx->data[4]>>1;
 		header->protocol	= (DST_SAP_t)(rx->data[3]>>1);
-		header->control		= (Control_field_t)(rx->data[6]); // control isn't shifted
+		header->control		= rx->data[6]; // control isn't shifted
+
+		// show debug info
+		parse_control(header->control);
+
+		// disable PFBIT in rcvd header
+		header->control &= ~PFBIT;
 
 		// there are at least 3 bytes remaining (1 byte of data + 2 bytes of FCS) -> frame contains data
 		if(rx->len>=3){
@@ -246,7 +263,6 @@ int HDLC::create_hdlc_header(const hdlc_header* header, int data_len, uint8_t* h
 	head_out[3] = (header->protocol		<< 1) | 0x01;
 	head_out[4] = (header->addr_src		<< 1);
 	head_out[5] = (header->protocol		<< 1) | 0x01;
-
 	head_out[6] =  header->control;
 
 	// calc header check sequence (HCS)
@@ -273,17 +289,12 @@ int HDLC::create_hdlc_header(const hdlc_header* header, int data_len, uint8_t* h
 /* Function to find valid HDLC frame from incoming data */
 void HDLC::inputReceivedChar(uint8_t data){
 
-    static bool		_receiving;
-
     static size_t	_frame_position;
 
 	// end of flag
 	if (data == FRAME_BOUNDARY_OCTET) {
 
-		// receiving in progress -> end byte
-		if(_receiving){
-
-			// allocate packet in memory
+		if(_frame_position>2) {
 
 			hdlc_rx *packet = NULL;
 
@@ -295,20 +306,14 @@ void HDLC::inputReceivedChar(uint8_t data){
 
 			_mail_box.put(packet);
 
-			_frame_position = 0;
-
-			_receiving = false;
-
 			// notify user
 			if(_msg_received_callback){
 				_msg_received_callback.call();
 			}
 
-		// receiving not in progress -> start byte
-		} else {
-			_receiving = true;
 		}
 
+		_frame_position = 0;
 		return;
 	}
 
@@ -321,3 +326,60 @@ void HDLC::attach_msg_received(void (*function)(void)) {
 	HDLC::_msg_received_callback = callback(function);
 }
 
+int HDLC::parse_control(uint8_t control){
+
+	// lowest bit = 0b0 -> I-frame
+	if((control&0x01) == 0x00){
+
+		__DEBUG("I-frame\n");
+		__DEBUG("N(R) = %d\n", (control&0xE0)>>5); // bit 7::5
+		__DEBUG("N(S) = %d\n", (control&0x0E)>>1); // bit 3::1
+
+	// lowest two bits = 0b01 -> S-frame
+	} else if((control&0x03) == 0x01){
+
+		__DEBUG("S-frame\n");
+		__DEBUG("N(R) = %d\n", (control&0xE0)>>5); // bit 7::5
+
+		if((control&0x0F) == CONTROL_RR){
+			__DEBUG("CONTROL_RR\n");
+		} else if((control&0x0F) == CONTROL_RNR){
+			__DEBUG("CONTROL_RNR\n");
+		}
+
+	// lowest two bits = 0b01 -> U-frame
+	} else if((control&0x03) == 0x03){
+
+		__DEBUG("U-frame\n");
+
+		// ignore PFBIT & parse
+
+		if((control&(~PFBIT)) == CONTROL_SNRM){
+			__DEBUG("CONTROL_SNRM\n");
+		}
+
+		if((control&(~PFBIT)) == CONTROL_DISC){
+			__DEBUG("CONTROL_DISC\n");
+		}
+
+		if((control&(~PFBIT)) == CONTROL_UA){
+			__DEBUG("CONTROL_UA\n");
+		}
+
+		if((control&(~PFBIT)) == CONTROL_DM){
+			__DEBUG("CONTROL_DM\n");
+		}
+
+		if((control&(~PFBIT)) == CONTROL_FRMR){
+			__DEBUG("CONTROL_FRMR\n");
+		}
+
+		if((control&(~PFBIT)) == CONTROL_UI){
+			__DEBUG("CONTROL_UI\n");
+		}
+	}
+
+	// every frame type has P/F bit
+	__DEBUG("P/F  = %d\n", (control&PFBIT)>>4); // bit 4
+
+}

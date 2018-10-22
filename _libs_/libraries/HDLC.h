@@ -25,8 +25,6 @@
 #define HDLC_FRAME_LENGTH	512
 
 #define PFBIT	(1<<4)
-#define PBIT	(1<<4)
-#define FBIT	(1<<4)
 
 typedef enum {
 	DST_SAP_NO_CONNECTION	= 0x00,
@@ -41,16 +39,22 @@ typedef enum {
 	//SELECTOR_ERROR = 0xFF
 } DST_SAP_t;
 
-typedef enum {
-	CONTROL_I		= 0b00000000 | PFBIT,	// dyn,       xxxx xxx0
-	CONTROL_RR		= 0b00000001 | PFBIT,	// dyn, 0x01  xxxx 0001
-	CONTROL_RNR		= 0b00000101 | PFBIT,	// dyn, 0x05  xxxx 0101
-	CONTROL_SNRM	= 0b10000011 | PBIT,	// stat, 0x93 100x 0011
-	CONTROL_DISC	= 0b01000011 | PBIT,	// stat, 0x53 010x 0011
-	CONTROL_UA		= 0b01100011 | FBIT,	// stat, 0x73 011x 0011
-	CONTROL_DM		= 0b00001111 | FBIT,	// stat, 0x0F 000x 1111
-	CONTROL_FRMR 	= 0b10000111 | FBIT,	// 0x7	      100x 0111
-	CONTROL_UI		= 0b00000011 | PFBIT,	// stat, 0x13 000x 0011
+enum {
+	// I-frame (information), ends with 0b0; bit7::5 N(R); bit 4 P/F; bit 1::3 = N(S)
+	CONTROL_I		= 0b00000000,	// dyn,       xxxx xxx0
+
+	// S-frame (supervisory), ends with 0b01; bit7::5 N(R), bit 4 P/F; bit
+	CONTROL_RR		= 0b00000001,	// dyn, 0x01  xxxx 0001
+	CONTROL_RNR		= 0b00000101,	// dyn, 0x05  xxxx 0101
+	// REJ, SREJ missing
+
+	// U-frame (unnumbered), ends with 0b11; bit4 P/F
+	CONTROL_SNRM	= 0b10000011,	// stat, 0x93 100x 0011
+	CONTROL_DISC	= 0b01000011,	// stat, 0x53 010x 0011
+	CONTROL_UA		= 0b01100011,	// stat, 0x73 011x 0011
+	CONTROL_DM		= 0b00001111,	// stat, 0x0F 000x 1111
+	CONTROL_FRMR 	= 0b10000111,	// 0x7	      100x 0111
+	CONTROL_UI		= 0b00000011,	// stat, 0x13 000x 0011
 	//CONTROL_FORMAT_ERROR = 0xFF
 } Control_field_t;
 
@@ -58,7 +62,7 @@ struct hdlc_header {
 	uint8_t			addr_dest;
 	uint8_t			addr_src;
 	DST_SAP_t		protocol;
-	Control_field_t	control;
+	uint8_t			control;
 };
 
 /*
@@ -118,6 +122,8 @@ class HDLC{
 		void inputReceivedChar(uint8_t data);
 
 		void received_char();
+
+		int parse_control(uint8_t control);
 
 	    char*	_buff_tx;
 	    char*	_buff_rx;

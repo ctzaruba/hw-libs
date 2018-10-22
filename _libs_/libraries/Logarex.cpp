@@ -11,6 +11,12 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
 
 	_buff = (uint8_t*)malloc(512);
 
+	_res.resultBinary = (unsigned char*)malloc(512);
+	if(_res.resultBinary == NULL){
+		__ERROR("MALLOC FAILED\n");
+		while(1);
+	}
+
 }
 
 Logarex::~Logarex(){
@@ -152,9 +158,9 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
-	// there must be "CONTROL_UA" in header_rx.control
-	if(header_rx.control != CONTROL_UA){
-		__ERROR("There is no CONTROL_UA in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UA, header_rx.control);
+	// there must be "CONTROL_UA" or "CONTROL_DM" in header_rx.control
+	if((header_rx.control != CONTROL_UA)&&(header_rx.control != CONTROL_DM)){
+		__ERROR("There is no CONTROL_UA or CONTROL_DM in response (expected 0x%02X or expected 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, header_rx.control);
 		return -12;
 	}
 
@@ -164,23 +170,18 @@ int Logarex::send_request(cosem_obj* req){
 	 * SEND I-FRAME -> RECEIVE RNR
 	 */
 
-	SML_Encode_Binary_Result res;
-	res.resultBinary = (unsigned char*)malloc(512);
-	if(res.resultBinary == NULL){
-		__ERROR("MALLOC FAILED\n");
-		while(1);
-	}
+	//SML_Encode_Binary_Result res;
 
-	create_request(req, (char*)_device.lmn_subsc, 10, &res);
+	create_request(req, (char*)_device.lmn_subsc, 10, &_res);
 
 	header.addr_dest	= _device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
 
-	_hdlc_ll.tx(&header, res.resultBinary, res.length);
+	_hdlc_ll.tx(&header, _res.resultBinary, _res.length);
 
-	__DEBUG("CONTROL_I with SML sent, len = %d\n", res.length);
+	__DEBUG("CONTROL_I with SML sent, len = %d\n", _res.length);
 
 	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){
@@ -194,8 +195,8 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_RNR" in header_rx.control. N(R), which means 3 highest bits are ignored here
-	if((header_rx.control&(~(0b111<<5))) != CONTROL_RNR){
-		__ERROR("There is no CONTROL_RNR in response (expected 0x%02X, found 0x%02X)\n", CONTROL_RNR, (header_rx.control&(~(0b111<<5))));
+	if(((header_rx.control&(~(0b111<<5))) != CONTROL_RNR) && (header_rx.control!=CONTROL_UI)){
+		__ERROR("There is no CONTROL_RNR in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, (header_rx.control&(~(0b111<<5))));
 		return -12;
 	}
 
@@ -210,8 +211,8 @@ int Logarex::send_request(cosem_obj* req){
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//
 
-	_hdlc_ll.tx(&header, res.resultBinary, res.length);
-	__DEBUG("CONTROL_RR sent, len = %d\n", res.length);
+	_hdlc_ll.tx(&header, _res.resultBinary, _res.length);
+	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
 
 	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
 	if(rc){

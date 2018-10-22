@@ -55,5 +55,7 @@ class Logarex{
 
 		uint8_t* _buff;
 
+		SML_Encode_Binary_Result _res;
+
 };
 #endif /* LOGAREX_H_ */
