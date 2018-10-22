@@ -30,7 +30,7 @@ void MQTTCommands::init(picojson::object* json_outcomming){
 
 void MQTTCommands::process(picojson::value& json_data_incomming, const char* subtopic_incomming){
 
-	__TRACE("callback\n");
+	__TRACE("callback process\n");
 
 	char* poscmd;
 
@@ -165,20 +165,24 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			return;
 		} else {
 
-			__WARNING("binary is currently in buffer, but it's not valid yet\n");
-			__WARNING("last valid part = %d\n", tmp32);
-
 			// there is probably a part of binary in memory, but it's not finished
 			Configurator::get_lastpart(&tmp32);
+			_lastpart=tmp32;
+			__WARNING("binary is currently in buffer, but it's not valid yet\n");
+			__WARNING("last valid part = %d\n", tmp32);
+			BinManager::buffer_set_offset(tmp32*768);
+			_part_index_expected	= tmp32;
+			_bin_crc_calculated = 0;
 
-			// set properly
-			//_part_index_expected	= tmp32;
-			// calc crc from 0 to tmp32
-			//_bin_crc_calculated 	= 0;
-
+			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
+			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
+			__WARNING("Calculating crc start\n");
 			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated);
+			__WARNING("Calculating crc end\n");
 
 			BinManager::upload_start();
+
+
 
 			(*_result.json_out)["part_required"] = picojson::value((double)_part_index_expected);
 
@@ -228,6 +232,9 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	_bin_crc_calculated 	= 0;
 
 	BinManager::upload_start();
+	__INFO("reseting last part");
+	_lastpart=0;
+	Configurator::set_lastpart(_lastpart);
 
 	/*
 	 * send response
@@ -384,9 +391,11 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	_lastpart++;
 
 	// save last part info in case of break connection or power loss
-	if(_lastpart%32==0){
+	 if(_lastpart%4==0){
+
 		Configurator::set_lastpart(_lastpart);
-	}
+		__INFO("Last part updated to %d", _lastpart);
+	 }
 
 	_part_index_expected++;
 
