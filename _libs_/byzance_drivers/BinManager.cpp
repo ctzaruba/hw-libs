@@ -1680,6 +1680,9 @@ void BinManager::name_state(bin_state_t state, char* name){
 	case BINSTRUCT_STATE_ERASED:
 		strcpy(name, "ERASED");
 		return;
+	case BINSTRUCT_STATE_INCOMPLETE:
+		strcpy(name, "INCOMPLETE");
+		return;
 	}
 
 	return;

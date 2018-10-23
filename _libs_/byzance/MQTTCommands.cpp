@@ -174,11 +174,13 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			_part_index_expected	= tmp32;
 			_bin_crc_calculated = 0;
 
-			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
-			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
+			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);//This line must be deleted after a new version of Homer is released
 			__WARNING("Calculating crc start\n");
 			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated);
 			__WARNING("Calculating crc end\n");
+			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);//This line must be deleted after a new version of Homer is released
+			// BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INCOMPLETE);//This line must be uncommented after a new version of Homer is released
+
 
 			BinManager::upload_start();
 
@@ -268,7 +270,9 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 	// legit stop -> argument = 0
 	BinManager::upload_stop(0);
 
-	// set lastpart to 0
+
+	Configurator::set_lastpart(_lastpart);
+	__INFO("Last part updated to %d", _lastpart);
 
 	__INFO("upload/end: sucessfuly ended\n");
 	_result.rc = ERROR_CODE_OK;
@@ -391,7 +395,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	_lastpart++;
 
 	// save last part info in case of break connection or power loss
-	 if(_lastpart%4==0){
+	 if(_lastpart%32==0){
 
 		Configurator::set_lastpart(_lastpart);
 		__INFO("Last part updated to %d", _lastpart);
