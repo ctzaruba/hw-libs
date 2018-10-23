@@ -80,6 +80,10 @@ SML_Encode_Binary_Result SMLEncoder::sml_encode_file_binary(SML_File* smlFile) {
 
 	/* Allocate & encode messages */
 	smlMessage = (SML_Encode_Binary_Result*)calloc(smlFile->msgCount, sizeof(SML_Encode_Binary_Result));
+	if(smlMessage == NULL){
+		__ERROR("calloc failed\n");
+	}
+
 	for(i=0; i < smlFile->msgCount; i++) {
 		smlMessage[i] = sml_encode_message_binary(smlFile->messages[i]);
 	}
@@ -182,6 +186,9 @@ SML_Encode_Binary_Result SMLEncoder::sml_encode_message_binary(SML_Message* mess
 
 	result.length = 0;
 	result.resultBinary = (unsigned char*)calloc(totalLength, sizeof(unsigned char));
+	if(result.resultBinary == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	/* add encoded parts */
 	listPtr[0] = &listWrapper;
@@ -227,6 +234,10 @@ SML_Encode_Binary_Result SMLEncoder::sml_transport_encode_file(SML_File* file) {
 	uint32_t i;
 
 	messageList = (SML_Encode_Binary_Result*)calloc(file->msgCount, sizeof(SML_Encode_Binary_Result));
+	if(messageList == NULL){
+		__ERROR("calloc failed\n");
+	}
+
 	for(i=0; i < file->msgCount; i++) {
 		messageList[i] = sml_transport_encode_message(file->messages[i]);
 	}
@@ -256,6 +267,10 @@ SML_Encode_Binary_Result SMLEncoder::sml_transport_encode_message(SML_Message* m
 	messageBinEnc = p_sml_transport_escape_message(&messageBin);
 	totalLength = (messageBinEnc.length + paddingBytes + 16);
 	result.resultBinary = (unsigned char*)calloc(totalLength, sizeof(unsigned char));
+	if(result.resultBinary == NULL){
+		__ERROR("calloc failed\n");
+	}
+
 	result.length = totalLength;
 
 	/* Start of msg */
@@ -719,6 +734,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_messagebody(SML_MessageBody* m
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_treepath(SML_TreePath* treePath) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* smlPathEntry = (SML_Encode_Binary_Result*)calloc(treePath->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(smlPathEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	smlPathEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, treePath->listSize);
@@ -737,6 +755,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_treepath(SML_TreePath* treePat
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_tree(List_of_SML_Tree* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* smlTree = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(smlTree == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	smlTree[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -774,6 +795,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tree(SML_Tree* tree) {
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objreqentry(List_of_SML_ObjReqEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* objReqEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(objReqEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	objReqEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -792,6 +816,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objreqentry(List_of_SM
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_periodentry(List_of_SML_PeriodEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* periodEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(periodEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	periodEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -810,6 +837,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_periodentry(List_of_SM
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objheaderentry(List_of_SML_ProfObjHeaderEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* objHeaderEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(objHeaderEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	objHeaderEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -828,6 +858,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objheaderentry(List_of
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objperiodentry(List_of_SML_ProfObjPeriodEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* objPeriodEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(objPeriodEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	objPeriodEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -846,6 +879,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_objperiodentry(List_of
 SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list_of_valueentry(List_of_SML_ValueEntry* list) {
 	SML_Encode_Binary_Result result;
 	SML_Encode_Binary_Result* valueEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(valueEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	uint32_t i = 0;
 	valueEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -1114,6 +1150,10 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_list(SML_List* list) {
 	SML_Encode_Binary_Result result;
 
 	SML_Encode_Binary_Result* smlListEntry = (SML_Encode_Binary_Result*)calloc(list->listSize+1, sizeof(SML_Encode_Binary_Result));
+	if(smlListEntry == NULL){
+		__ERROR("calloc failed\n");
+	}
+
 
 	uint32_t i = 0;
 	smlListEntry[0] = p_sml_encode_tlfield(SML_TYPE_LIST, list->listSize);
@@ -1213,6 +1253,10 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_primitive_type(void* in_ptr, T
 
 	result.length = /*tl_List.length + */tl_Value.length + length;
 	result.resultBinary = (unsigned char*)calloc(result.length, sizeof(unsigned char));
+	if(result.resultBinary == NULL){
+		__ERROR("calloc failed\n");
+	}
+
 	result.errorMessage = NULL;
 	result.resultCode = SML_ENCODE_OK;
 
@@ -1275,6 +1319,10 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tlfield(TL_FieldType type, uin
 			}
 
 			result.resultBinary = (unsigned char*)calloc(1, sizeof(unsigned char));
+			if(result.resultBinary == NULL){
+				__ERROR("calloc failed\n");
+			}
+
 			*(result.resultBinary) = (unsigned char)(baseValue + length + 1); /* assume length < 15 bytes */
 			result.length = 1;
 		break;
@@ -1287,6 +1335,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tlfield(TL_FieldType type, uin
 				tlCount++;
 			}
 			result.resultBinary = (unsigned char*)calloc(tlCount, sizeof(unsigned char));
+			if(result.resultBinary == NULL){
+				__ERROR("calloc failed\n");
+			}
 			result.length = tlCount;
 
 			length = (length + tlCount);
@@ -1309,6 +1360,10 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_tlfield(TL_FieldType type, uin
 				tlCount++;
 			}
 			result.resultBinary = (unsigned char*)calloc(tlCount, sizeof(unsigned char));
+			if(result.resultBinary == NULL){
+				__ERROR("calloc failed\n");
+			}
+
 			result.length = tlCount;
 
 			for(i=tlCount; i > 0; i--) {
@@ -1361,6 +1416,9 @@ void SMLEncoder::p_allocate_concat_free(SML_Encode_Binary_Result* target, SML_En
 	/* Allocate space for merged binary data */
 	target->length = 0;
 	target->resultBinary = (unsigned char*)calloc(totalLength, sizeof(unsigned char));
+	if(target->resultBinary == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	/* Merge structures & free old ones */
 	for(i=0; i < count; i++) {
@@ -1384,6 +1442,9 @@ void SMLEncoder::p_allocate_concat_free_dynamic(SML_Encode_Binary_Result* target
 	/* Allocate space for merged binary data */
 	target->length = 0;
 	target->resultBinary = (unsigned char*)calloc(totalLength, sizeof(unsigned char));
+	if(target->resultBinary == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	/* Merge structures & free old ones */
 	for(i=0; i < count; i++) {
@@ -1399,6 +1460,9 @@ void SMLEncoder::p_allocate_concat_free_dynamic(SML_Encode_Binary_Result* target
 
 void SMLEncoder::p_set_encode_error(SML_Encode_Binary_Result* result, const char* errmsg) {
 	result->errorMessage = (char*)calloc(strlen(errmsg)+1, sizeof(char));
+	if(result->errorMessage == NULL){
+		__ERROR("calloc failed\n");
+	}
 	strcpy(result->errorMessage, errmsg);
 }
 
@@ -1410,6 +1474,9 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_transport_escape_message(SML_Encode_B
 	unsigned char* outPtr;
 
 	out.resultBinary = (unsigned char*)calloc(message->length, sizeof(unsigned char));
+	if(out.resultBinary == NULL){
+		__ERROR("calloc failed\n");
+	}
 
 	outPtr  = (out.resultBinary);
 	for(i=0; i<message->length; i++) {
