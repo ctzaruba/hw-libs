@@ -129,8 +129,8 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_DM" in header_rx.control
-	if(header_rx.control != CONTROL_DM){
-		__ERROR("There is no CONTROL_DM in response (expected 0x%02X, found 0x%02X)\n", CONTROL_DM, header_rx.control);
+	if((header_rx.control != CONTROL_DM) && (header_rx.control != CONTROL_RNR)){
+		__ERROR("There is no CONTROL_DM or CONTROL_RNR in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, header_rx.control);
 		return -11;
 	}
 
@@ -195,8 +195,8 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_RNR" in header_rx.control. N(R), which means 3 highest bits are ignored here
-	if(((header_rx.control&(~(0b111<<5))) != CONTROL_RNR) && (header_rx.control!=CONTROL_UI)){
-		__ERROR("There is no CONTROL_RNR in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, (header_rx.control&(~(0b111<<5))));
+	if(((header_rx.control) != CONTROL_RNR) && (header_rx.control!=CONTROL_UI) && (header_rx.control!=CONTROL_UA)){
+		__ERROR("There is no CONTROL_RNR in response (expected 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, header_rx.control);
 		return -12;
 	}
 
@@ -226,8 +226,8 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_I" in header_rx.control. N(R) and N(S) are ignored here
-	if((header_rx.control&(~0b11101110)) != CONTROL_I){
-		__ERROR("There is no CONTROL_I in response (expected 0x%02X, found 0x%02X)\n", CONTROL_I, (header_rx.control&(~0b11101110)));
+	if((header_rx.control) != CONTROL_I){
+		__ERROR("There is no CONTROL_I in response (expected 0x%02X, found 0x%02X)\n", CONTROL_I, header_rx.control);
 		return -12;
 	}
 

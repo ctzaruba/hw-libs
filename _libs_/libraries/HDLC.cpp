@@ -193,6 +193,32 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
 		// disable PFBIT in rcvd header
 		header->control &= ~PFBIT;
 
+		/*
+		 *  clear N(R) and/or N(s)
+		 */
+
+		// lowest bit = 0b0 -> I-frame
+		if((header->control&0x01) == 0x00){
+
+			// clear both, nothing remains
+			header->control = 0x00;
+
+		// lowest two bits = 0b01 -> S-frame
+		} else if((header->control&0x03) == 0x01){
+
+			// clear both, nothing remains
+			header->control &= 0b00001111;
+
+		// lowest two bits = 0b01 -> U-frame
+		} else if((header->control&0x03) == 0x03){
+
+			__DEBUG("U-frame\n");
+
+			header->control &= 0b11101111;
+
+
+		}
+
 		// there are at least 3 bytes remaining (1 byte of data + 2 bytes of FCS) -> frame contains data
 		if(rx->len>=3){
 
