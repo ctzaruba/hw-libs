@@ -111,7 +111,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 
 	// wait until data is flushed
 	//while(_serial.writeable()); doesn't work properly
-	wait_us(5);
+	wait_us(10);
 
 	_dir = 0;
 
@@ -126,7 +126,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	// no msg to read
 	if (evt.status != osEventMail) {
-		__ERROR("no msg to read\n");
+		__WARNING("no msg to read\n");
 		return -10;
 	}
 
@@ -257,7 +257,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 	rx->len-=2;
 	*len = rx->len;
 
-	__ERROR("data len = %d\n", rx->len);
+	__TRACE("data len = %d\n", rx->len);
 
 	// copy data from end of header to begin of FCS
 	memcpy(data, rx->data + 9, rx->len);
@@ -265,7 +265,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 	// receive OK
 	_mail_box.free(rx);
 
-	__ERROR("returning 0\n");
+	__TRACE("returning 0\n");
 
 	return 0;
 

@@ -163,8 +163,8 @@ int Logarex::send_request(cosem_obj* req, void* response, int* len, uint8_t* typ
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_DM" in header_rx.control
-	if((header_rx.control != CONTROL_DM) && (header_rx.control != CONTROL_RNR) && (header_rx.control != CONTROL_I) && (header_rx.control != CONTROL_UA) && (header_rx.control != CONTROL_RR)){
-		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, header_rx.control);
+	if((header_rx.control != CONTROL_DM) && (header_rx.control != CONTROL_RNR) && (header_rx.control != CONTROL_I) && (header_rx.control != CONTROL_UA) && (header_rx.control != CONTROL_RR) && (header_rx.control != CONTROL_UI)){
+		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR or CONTROL_UI in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, CONTROL_UI, header_rx.control);
 		return -11;
 	}
 

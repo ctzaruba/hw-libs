@@ -36,27 +36,25 @@ typedef enum {
 	DST_SAP_SYM_HDLC		= 0x06,
 	DST_SAP_TLS_SML_EDL		= 0x07,
 	DST_SAP_TLS_SML_SYM		= 0x08
-	//SELECTOR_ERROR = 0xFF
 } DST_SAP_t;
 
 enum {
 	// I-frame (information), ends with 0b0; bit7::5 N(R); bit 4 P/F; bit 1::3 = N(S)
-	CONTROL_I		= 0b00000000,	// dyn,       xxxx xxx0
+	CONTROL_I		= 0b00000000,
 
 	// S-frame (supervisory), ends with 0b01; bit7::5 N(R), bit 4 P/F; bit
-	CONTROL_RR		= 0b00000001,	// dyn, 0x01  xxxx 0001
-	CONTROL_RNR		= 0b00000101,	// dyn, 0x05  xxxx 0101
+	CONTROL_RR		= 0b00000001,
+	CONTROL_RNR		= 0b00000101,
 	// REJ, SREJ missing
 
 	// U-frame (unnumbered), ends with 0b11; bit4 P/F
-	CONTROL_SNRM	= 0b10000011,	// stat, 0x93 100x 0011
-	CONTROL_DISC	= 0b01000011,	// stat, 0x53 010x 0011
-	CONTROL_UA		= 0b01100011,	// stat, 0x73 011x 0011
-	CONTROL_DM		= 0b00001111,	// stat, 0x0F 000x 1111
-	CONTROL_FRMR 	= 0b10000111,	// 0x7	      100x 0111
-	CONTROL_UI		= 0b00000011,	// stat, 0x13 000x 0011
-	//CONTROL_FORMAT_ERROR = 0xFF
-} Control_field_t;
+	CONTROL_SNRM	= 0b10000011,
+	CONTROL_DISC	= 0b01000011,
+	CONTROL_UA		= 0b01100011,
+	CONTROL_DM		= 0b00001111,
+	CONTROL_FRMR 	= 0b10000111,
+	CONTROL_UI		= 0b00000011,
+};
 
 struct hdlc_header {
 	uint8_t			addr_dest;
