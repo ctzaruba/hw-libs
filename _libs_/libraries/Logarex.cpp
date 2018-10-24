@@ -1,5 +1,6 @@
 #include "Logarex.h"
 #include "MbedCRC.h"
+#include "Countdown.h"
 
 REGISTER_DEBUG(Logarex);
 
@@ -17,6 +18,8 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
 		while(1);
 	}
 
+	_device_counter = 0;
+
 }
 
 Logarex::~Logarex(){
@@ -24,8 +27,9 @@ Logarex::~Logarex(){
 
 int Logarex::search_device(){
 
-	//uint8_t buff_in[128];
-	int len_in = 0;
+	uint32_t len_in = 0;
+
+	_device_counter = 0;
 
 	hdlc_header header;
 	header.addr_dest	= HDLC_ADDR_BROADCAST;
@@ -42,73 +46,103 @@ int Logarex::search_device(){
 	hdlc_header	header_rx;
 
 	int rc = 0;
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
-	if(rc){
-		__ERROR("rx rc = %d\n", rc);
-		return -1;
-	}
 
-	__TRACE("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
-	__TRACE("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
-	__TRACE("rx header protocol  = 0x%02X\n", header_rx.protocol);
-	__TRACE("rx header control   = 0x%02X\n", header_rx.control);
+    Countdown count;
+    count.countdown_ms(2000);
 
-	// there must be "CONTROL_UI" in header_rx.control with FBIT enabled
-	if(header_rx.control != CONTROL_UI){
-		__ERROR("There is no CONTROL_UI in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UI, header_rx.control);
-		return -11;
-	}
+	while(1){
 
-	__DEBUG("response with CONTROL_UI found -> OK\n");
+		if(count.expired()){
+			__ERROR("search is finished, found %d devices\n", _device_counter);
+			if(_device_counter){
+				return 0;
+			}
 
-	//invalid size
-	if(len_in!=sizeof(hdlc_slave)){
-		__ERROR("invalid RX data size = %d, expected = %d\n", len_in, sizeof(hdlc_slave));
-		return -2;
-	}
+			return -1;
+		}
 
-	__TRACE("rx data size OK = %d\n", len_in);
+		rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+		if(rc){
+			__ERROR("rx rc = %d\n", rc);
+			//return -1;
+			continue;
+		}
 
-	memcpy(&_device, _buff, sizeof(hdlc_slave));
+		__TRACE("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
+		__TRACE("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
+		__TRACE("rx header protocol  = 0x%02X\n", header_rx.protocol);
+		__TRACE("rx header control   = 0x%02X\n", header_rx.control);
 
-	__DEBUG("found device:\n");
-	__DEBUG("addr = 0x%02X\n", _device.addr);
-	__DEBUG("slot = 0x%02X\n", _device.slot);
+		// there must be "CONTROL_UI" in header_rx.control with FBIT enabled
+		if(header_rx.control != CONTROL_UI){
+			__ERROR("There is no CONTROL_UI in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UI, header_rx.control);
+			//return -11;
+			continue;
+		}
 
-	for(uint32_t i = 0; i<sizeof(_device.lmn_subsc); i++){
-		__TRACE("lmn_subs[%d] = 0x%02X\n", i, _device.lmn_subsc[i]);
-	}
+		__DEBUG("response with CONTROL_UI found -> OK\n");
 
-	for(uint32_t i = 0; i<sizeof(_device.sensor_id); i++){
-		__TRACE("sensor_id[%d] = 0x%02X\n", i, _device.sensor_id[i]);
-	}
+		//invalid size
+		if(len_in!=sizeof(hdlc_slave)){
+			__ERROR("invalid RX data size = %d, expected = %d\n", len_in, sizeof(hdlc_slave));
+			//return -2;
+			continue;
+		}
 
-	for(uint32_t i = 0; i<sizeof(_device.reserved); i++){
-		__TRACE("reserved[%d] = 0x%02X\n", i, _device.reserved[i]);
-	}
+		__TRACE("rx data size OK = %d\n", len_in);
 
-	// check if packet source addr == _device.addr
-	if(header_rx.addr_src!=_device.addr){
-		__ERROR("receive struct contains different address than specified in source of msg\n");
-		return -3;
+		hdlc_slave * tmp_dev;
+
+		tmp_dev =  (hdlc_slave*)_buff;
+
+		__DEBUG("found device:\n");
+		__DEBUG("addr = 0x%02X\n", tmp_dev->addr);
+		__DEBUG("slot = 0x%02X\n", tmp_dev->slot);
+
+		for(uint32_t i = 0; i<sizeof(tmp_dev->lmn_subsc); i++){
+			__TRACE("lmn_subs[%d] = 0x%02X\n", i, tmp_dev->lmn_subsc[i]);
+		}
+
+		for(uint32_t i = 0; i<sizeof(tmp_dev->sensor_id); i++){
+			__TRACE("sensor_id[%d] = 0x%02X\n", i, tmp_dev->sensor_id[i]);
+		}
+
+		for(uint32_t i = 0; i<sizeof(tmp_dev->reserved); i++){
+			__TRACE("reserved[%d] = 0x%02X\n", i, tmp_dev->reserved[i]);
+		}
+
+		// check if packet source addr == _device.addr
+		if(header_rx.addr_src!=tmp_dev->addr){
+			__ERROR("receive struct contains different address than specified in source of msg\n");
+			//return -3;
+			continue;
+		}
+
+		// add device to list
+
+		memcpy(&_device_list[_device_counter], tmp_dev, sizeof(hdlc_slave));
+
+		_device_counter++;
 	}
 
 	return 0;
 
 }
 
-int Logarex::send_request(cosem_obj* req){
+int Logarex::send_request(cosem_obj* req, void* response, int* len, uint8_t* type){
 
-	int len_in = 0;
+	uint32_t len_in = 0;
 	int rc = 0;
 
 	hdlc_header header;
 	hdlc_header	header_rx;
 
+	*len = 0;
+
 	/*
 	 * SEND DISC -> RECEIVE DM
 	 */
-	header.addr_dest	= _device.addr;
+	header.addr_dest	= _device_list[0].addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SYM_HDLC;
 	header.control		= CONTROL_DISC; 	// disconnect
@@ -129,8 +163,8 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_DM" in header_rx.control
-	if((header_rx.control != CONTROL_DM) && (header_rx.control != CONTROL_RNR)){
-		__ERROR("There is no CONTROL_DM or CONTROL_RNR in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, header_rx.control);
+	if((header_rx.control != CONTROL_DM) && (header_rx.control != CONTROL_RNR) && (header_rx.control != CONTROL_I) && (header_rx.control != CONTROL_UA) && (header_rx.control != CONTROL_RR)){
+		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, header_rx.control);
 		return -11;
 	}
 
@@ -139,7 +173,7 @@ int Logarex::send_request(cosem_obj* req){
 	/*
 	 * SEND SNRM -> RECEIVE UA
 	 */
-	header.addr_dest	= _device.addr;
+	header.addr_dest	= _device_list[0].addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_SNRM;
@@ -170,11 +204,9 @@ int Logarex::send_request(cosem_obj* req){
 	 * SEND I-FRAME -> RECEIVE RNR
 	 */
 
-	//SML_Encode_Binary_Result res;
+	create_request(req, (char*)_device_list[0].lmn_subsc, 10, &_res);
 
-	create_request(req, (char*)_device.lmn_subsc, 10, &_res);
-
-	header.addr_dest	= _device.addr;
+	header.addr_dest	= _device_list[0].addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
@@ -195,8 +227,8 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_RNR" in header_rx.control. N(R), which means 3 highest bits are ignored here
-	if(((header_rx.control) != CONTROL_RNR) && (header_rx.control!=CONTROL_UI) && (header_rx.control!=CONTROL_UA)){
-		__ERROR("There is no CONTROL_RNR in response (expected 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, header_rx.control);
+	if(((header_rx.control) != CONTROL_RNR) && (header_rx.control!=CONTROL_UI) && (header_rx.control!=CONTROL_UA) && (header_rx.control!=CONTROL_DM)){
+		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, header_rx.control);
 		return -12;
 	}
 
@@ -206,7 +238,7 @@ int Logarex::send_request(cosem_obj* req){
 	 * SEND RR, receive I-frame with SML
 	 */
 
-	header.addr_dest	= _device.addr;
+	header.addr_dest	= _device_list[0].addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//
@@ -226,107 +258,14 @@ int Logarex::send_request(cosem_obj* req){
 	__TRACE("control	= 0x%02X\n", header_rx.control);
 
 	// there must be "CONTROL_I" in header_rx.control. N(R) and N(S) are ignored here
-	if((header_rx.control) != CONTROL_I){
-		__ERROR("There is no CONTROL_I in response (expected 0x%02X, found 0x%02X)\n", CONTROL_I, header_rx.control);
+	if((header_rx.control != CONTROL_I) && (header_rx.control != CONTROL_RNR) && (header_rx.control != CONTROL_UA) && (header_rx.control != CONTROL_RR)){
+		__ERROR("There is no CONTROL_I or CONTROL_RNR or CONTROL_UA or CONTROL_RNR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_I, CONTROL_RNR, CONTROL_UA, CONTROL_RR, header_rx.control);
 		return -12;
 	}
 
 	__ERROR("CONTROL_I with SML found in response (len = %d) -> OK\n", len_in);
 
-	SML_File refFile;
-	SMLParser parser;
-
-	// the first 8 bytes is header + SML version info
-	// we expect 3 messages in the response
-	if(parser.sml_parse_file_binary(_buff+8, 3, &refFile) == SML_PARSE_OK){
-		__DEBUG("parsing OK\n");
-
-		if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){
-			__TRACE("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");
-
-			SML_GetProcParameter_Res* resp = refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse;
-
-			__TRACE("TreePath.listSize = %d\n", resp->parameterTreePath.listSize); //2
-
-			SML_Tree* resp_data = resp->parameterTree.child_List->tree_Entry;
-
-			__TRACE("data len = %d\n", resp_data->parameterName.len);
-			for(uint32_t i = 0; i<resp_data->parameterName.len; i++){
-				__TRACE("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
-			}
-
-			uint8_t tag_data = resp_data->parameterValue->choiceValue.smlValue->choiceTag;
-
-			__TRACE("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
-			__TRACE("tag_data = 0x%02X\n", tag_data); // 0x02 - second field of SMLValue is byte-list (=string)
-
-			switch(tag_data){
-			case SML_VALUE_STRING:
-				{
-				SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
-
-				__DEBUG("content len = %d\n", content->len);
-				for(uint32_t i = 0; i<content->len; i++){
-					__DEBUG("content[%d] = 0x%02X\n", i, content->data[i]);
-				}
-				}
-
-				break;
-
-			case SML_VALUE_UINT64:
-				{
-				uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
-				__TRACE("content data = 0x%08X\n", *content);
-
-				uint8_t array[8];
-				float result = 0;
-
-				// recalc from uint64_t to float
-				memcpy(array, content, 8);
-				for(uint32_t i = 0; i<8; i++){
-					__TRACE("data[%d] = 0x%02X\n", i, array[i]);
-					result+=(float)(array[i])*(pow(2,i*8));
-				}
-
-				result /= 10000.0;
-
-				__DEBUG("result = %f\n", result);
-
-				}
-				break;
-
-			}
-
-
-		} else if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_ATTENTION_RESPONSE){
-			__ERROR("SML_MESSAGEBODY_ATTENTION_RESPONSE found\n");
-
-			SML_Attention_Res* resp = refFile.messages[1]->messageBody.choiceValue.attentionResponse;
-
-			__ERROR("assign ok\n");
-
-			__ERROR("msg	= %d\n", resp->attentionMsg.len);
-			__ERROR("no		= %d\n", resp->attentionNo.len);
-
-			for(uint32_t i = 0; i<resp->attentionNo.len; i++){
-				__ERROR("no.data[%d] = 0x%02X\n", i, resp->attentionNo.data[i]);
-			}
-
-			__ERROR("len	= %d\n", resp->serverId.len);
-			for(uint32_t i = 0; i<resp->serverId.len; i++){
-				__ERROR("no.Id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
-			}
-
-			__ERROR("finished\n");
-
-		} else{
-
-			__ERROR("Unknown type of response\n");
-		}
-
-	} else {
-		__ERROR("***********************PARSING FAILED\n");
-	}
+	parse_response(_buff + 8, response, len, type);
 
 	return 0;
 
@@ -384,8 +323,8 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
 
 	getProcParameterReq.parameterTreePath.listSize		= 2;
 	getProcParameterReq.parameterTreePath.path_Entry	= entries;
-	getProcParameterReq.serverId.data	= (char*)_device.lmn_subsc;
-	getProcParameterReq.serverId.len	= 10;
+	getProcParameterReq.serverId.data	= server_id;
+	getProcParameterReq.serverId.len	= server_id_len;
 	getProcParameterReq.username.data	= username;
 	getProcParameterReq.username.len	= strlen(username);
 	getProcParameterReq.password.data	= password;
@@ -435,5 +374,117 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
 
 	return 0;
 
+}
+
+int Logarex::parse_response(uint8_t* buff_in, void* response, int* len, uint8_t* type){
+
+	SML_File refFile;
+	SMLParser parser;
+
+	// the first 8 bytes is header + SML version info
+	// we expect 3 messages in the response
+	if(parser.sml_parse_file_binary(buff_in, 3, &refFile) != SML_PARSE_OK){
+		__ERROR("***********************PARSING FAILED\n");
+		return -1;
+	}
+
+	__DEBUG("parsing OK\n");
+
+	if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE){
+		__TRACE("SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE found\n");
+
+		SML_GetProcParameter_Res* resp = refFile.messages[1]->messageBody.choiceValue.getProcParameterResponse;
+
+		__TRACE("TreePath.listSize = %d\n", resp->parameterTreePath.listSize); //2
+
+		SML_Tree* resp_data = resp->parameterTree.child_List->tree_Entry;
+
+		__TRACE("data len = %d\n", resp_data->parameterName.len);
+		for(uint32_t i = 0; i<resp_data->parameterName.len; i++){
+			__TRACE("data[%d] = 0x%02X\n", i, resp_data->parameterName.data[i]);
+		}
+
+		uint8_t tag_data = resp_data->parameterValue->choiceValue.smlValue->choiceTag;
+
+		__TRACE("val = 0x%02X\n", resp_data->parameterValue->choiceTag);  // 0x01 - > data are SML_Value type
+		__TRACE("tag_data = 0x%02X\n", tag_data); // 0x02 - second field of SMLValue is byte-list (=string)
+
+		*type = tag_data;
+
+		switch(tag_data){
+		case SML_VALUE_STRING:
+			{
+			SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
+
+			/*
+			__DEBUG("content len = %d\n", content->len);
+			for(uint32_t i = 0; i<content->len; i++){
+				__DEBUG("content[%d] = 0x%02X\n", i, content->data[i]);
+			}
+
+			*/
+			memcpy(response, content->data, content->len);
+			*len = content->len;
+			}
+
+			break;
+
+		case SML_VALUE_UINT64:
+			{
+			uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
+			__TRACE("content data = 0x%08X\n", *content);
+
+			/*
+			uint8_t array[8];
+			float result = 0;
+
+			// recalc from uint64_t to float
+			memcpy(array, content, 8);
+			for(uint32_t i = 0; i<8; i++){
+				__TRACE("data[%d] = 0x%02X\n", i, array[i]);
+				result+=(float)(array[i])*(pow(2,i*8));
+			}
+
+			result /= 10000.0;
+
+			__DEBUG("result = %f\n", result);
+			*/
+			memcpy(response, content, 8);
+			*len = 8;
+
+			}
+			break;
+
+		}
+
+
+	} else if(refFile.messages[1]->messageBody.choiceTag == SML_MESSAGEBODY_ATTENTION_RESPONSE){
+		__ERROR("SML_MESSAGEBODY_ATTENTION_RESPONSE found\n");
+
+		SML_Attention_Res* resp = refFile.messages[1]->messageBody.choiceValue.attentionResponse;
+
+		__ERROR("assign ok\n");
+
+		__ERROR("msg	= %d\n", resp->attentionMsg.len);
+		__ERROR("no		= %d\n", resp->attentionNo.len);
+
+		for(uint32_t i = 0; i<resp->attentionNo.len; i++){
+			__ERROR("no.data[%d] = 0x%02X\n", i, resp->attentionNo.data[i]);
+		}
+
+		__ERROR("len	= %d\n", resp->serverId.len);
+		for(uint32_t i = 0; i<resp->serverId.len; i++){
+			__ERROR("no.Id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
+		}
+
+		__ERROR("finished\n");
+
+	} else{
+
+		__ERROR("Unknown type of response\n");
+	}
+
+
+	return 0;
 }
 

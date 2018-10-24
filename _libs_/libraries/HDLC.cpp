@@ -38,7 +38,7 @@ void HDLC::baud(int baud){
 }
 
 /* Wrap given data in HDLC frame and send it out byte at a time*/
-int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
+int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 
 	int tx_len = 0;
 
@@ -48,8 +48,8 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	}
 
 	// create header
-	uint8_t head_buff[32];
-	int head_len = 0;
+	uint8_t		head_buff[32];
+	uint32_t	head_len = 0;
 
 	// enable PFBIT by default (pass communication token to device)
 	header->control |= PFBIT;
@@ -120,141 +120,155 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, int len) {
 	return true;
 }
 
-int HDLC::rx(hdlc_header* header, uint8_t* data, int *len, uint32_t timeout){
+int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout){
 
 	osEvent evt = _mail_box.get(timeout);
-	if (evt.status == osEventMail) {
-		hdlc_rx* rx = (hdlc_rx*)evt.value.p;
-
-		// NOTE: start and end bytes are already removed from received frame
-
-		__INFO("new rx data, len = %d B\n", rx->len);
-
-    	for(int i = 0; i<rx->len; i++){
-    		__TRACE("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
-    	}
-
-    	// minimum header len is 7 bytes + 2 bytes of HCS (header checksum)
-    	if(rx->len<9){
-    		*len = 0;
-    		data = NULL;
-    		_mail_box.free(rx);
-
-       		__ERROR("invalid header frame, minimum size is 9 bytes, this takes %d B\n", rx->len);
-
-			for(int i = 0; i<rx->len; i++){
-				__ERROR("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
-			}
-
-    		return -1;
-    	}
-
-    	// frame consisting of head + data + FCS (frame checksum) must be 9 + 1 + 2 bytes long
-    	if((rx->len>9) && (rx->len<12)){
-    		__ERROR("invalid data frame, minimum size is 12 bytes\n");
-    		*len = 0;
-    		data = NULL;
-    		_mail_box.free(rx);
-    		return -2;
-    	}
-
-    	// calculate HCS
-    	uint32_t hcs_calc = 0;
-    	MbedCRC<POLY_16BIT_CCITT, 16> ct(CRC16_CCITT_INIT_VAL, CRC16_CCITT_FINAL_VAL, true, true);
-    	ct.compute((void *)rx->data, 7, &hcs_calc);
-
-    	uint16_t hcs_rcvd = (rx->data[8]<<8)|(rx->data[7]);
-    	__TRACE("hcs_rx   = 0x%04X\n", hcs_rcvd);
-    	__TRACE("hcs_calc = 0x%04X\n", hcs_calc);
-
-    	// check HCS
-    	if(hcs_rcvd != hcs_calc){
-    		__ERROR("HCS error (rcvd = 0x%04X, calc = 0x%04X)\n", hcs_rcvd, hcs_calc);
-    		*len = 0;
-    		data = NULL;
-    		_mail_box.free(rx);
-    		return -3;
-    	}
-
-    	rx->len-=9;
-		*len = rx->len;
-
-		/*
-		 * Header verified -> prepare header data
-		 */
-		header->addr_dest	= rx->data[2]>>1;
-		header->addr_src	= rx->data[4]>>1;
-		header->protocol	= (DST_SAP_t)(rx->data[3]>>1);
-		header->control		= rx->data[6]; // control isn't shifted
-
-		// show debug info
-		parse_control(header->control);
-
-		// disable PFBIT in rcvd header
-		header->control &= ~PFBIT;
-
-		/*
-		 *  clear N(R) and/or N(s)
-		 */
-
-		// lowest bit = 0b0 -> I-frame
-		if((header->control&0x01) == 0x00){
-
-			// clear both, nothing remains
-			header->control = 0x00;
-
-		// lowest two bits = 0b01 -> S-frame
-		} else if((header->control&0x03) == 0x01){
-
-			// clear both, nothing remains
-			header->control &= 0b00001111;
-
-		// lowest two bits = 0b01 -> U-frame
-		} else if((header->control&0x03) == 0x03){
-
-			__DEBUG("U-frame\n");
-
-			header->control &= 0b11101111;
-
-
-		}
-
-		// there are at least 3 bytes remaining (1 byte of data + 2 bytes of FCS) -> frame contains data
-		if(rx->len>=3){
-
-			uint16_t fcs_rcvd = (rx->data[rx->len+9-1]<<8)|(rx->data[rx->len+9-2]);
-			uint32_t fcs_calc = 0;
-
-	    	MbedCRC<POLY_16BIT_CCITT, 16> poly_fcs(CRC16_CCITT_INIT_VAL, CRC16_CCITT_FINAL_VAL, true, true);
-	    	poly_fcs.compute((void *)rx->data, rx->len+9-2, &fcs_calc);
-
-	    	__TRACE("fcs_rcvd = 0x%04X\n", fcs_rcvd);
-	    	__TRACE("fcs_calc = 0x%04X\n", fcs_calc);
-
-	    	// check FCS
-	    	if(fcs_rcvd != fcs_calc){
-	    		__ERROR("FCS error (rcvd = 0x%04X, calc = 0x%04X)\n", fcs_rcvd, fcs_calc);
-	    		*len = 0;
-	    		data = NULL;
-	    		_mail_box.free(rx);
-	    		return -4;
-	    	}
-		}
-
-		// remove FCS from len
-		rx->len-=2;
-		*len = rx->len;
-
-		// copy data from end of header to begin of FCS
-		memcpy(data, rx->data + 9, rx->len);
-
-    	// receive OK
-    	_mail_box.free(rx);
-    	return 0;
-	}
 
 	// no msg to read
-	return -10;
+	if (evt.status != osEventMail) {
+		__ERROR("no msg to read\n");
+		return -10;
+	}
+
+	hdlc_rx* rx = (hdlc_rx*)evt.value.p;
+
+	// NOTE: start and end bytes are already removed from received frame
+
+	__INFO("new rx data, len = %d B\n", rx->len);
+
+	for(uint32_t i = 0; i<rx->len; i++){
+		__TRACE("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
+	}
+
+	// minimum header len is 7 bytes + 2 bytes of HCS (header checksum)
+	if(rx->len<9){
+		*len = 0;
+		data = NULL;
+		_mail_box.free(rx);
+
+		__WARNING("invalid header frame, minimum size is 9 bytes, this takes %d B\n", rx->len);
+
+		return -1;
+	}
+
+	// frame consisting of head + data + FCS (frame checksum) must be 9 + 1 + 2 bytes long
+	if((rx->len>9) && (rx->len<12)){
+		__ERROR("invalid data frame, minimum size is 12 bytes\n");
+		*len = 0;
+		data = NULL;
+		_mail_box.free(rx);
+		return -2;
+	}
+
+	// calculate HCS
+	uint32_t hcs_calc = 0;
+	MbedCRC<POLY_16BIT_CCITT, 16> ct(CRC16_CCITT_INIT_VAL, CRC16_CCITT_FINAL_VAL, true, true);
+	ct.compute((void *)rx->data, 7, &hcs_calc);
+
+	uint16_t hcs_rcvd = (rx->data[8]<<8)|(rx->data[7]);
+	__TRACE("hcs_rx   = 0x%04X\n", hcs_rcvd);
+	__TRACE("hcs_calc = 0x%04X\n", hcs_calc);
+
+	// check HCS
+	if(hcs_rcvd != hcs_calc){
+		__ERROR("HCS error (rcvd = 0x%04X, calc = 0x%04X)\n", hcs_rcvd, hcs_calc);
+		*len = 0;
+		data = NULL;
+		_mail_box.free(rx);
+		return -3;
+	}
+
+	rx->len-=9;
+	*len = rx->len;
+
+	/*
+	 * Header verified -> prepare header data
+	 */
+	header->addr_dest	= rx->data[2]>>1;
+	header->addr_src	= rx->data[4]>>1;
+	header->protocol	= (DST_SAP_t)(rx->data[3]>>1);
+	header->control		= rx->data[6]; // control isn't shifted
+
+	// show debug info
+	parse_control(header->control);
+
+	// disable PFBIT in rcvd header
+	header->control &= ~PFBIT;
+
+	/*
+	 *  clear N(R) and/or N(s)
+	 */
+
+	// lowest bit = 0b0 -> I-frame
+	if((header->control&0x01) == 0x00){
+
+		// clear both, nothing remains
+		header->control = 0x00;
+
+	// lowest two bits = 0b01 -> S-frame
+	} else if((header->control&0x03) == 0x01){
+
+		// clear both, nothing remains
+		header->control &= 0b00001111;
+
+	// lowest two bits = 0b01 -> U-frame
+	} else if((header->control&0x03) == 0x03){
+
+		__DEBUG("U-frame\n");
+
+		header->control &= 0b11101111;
+
+	}
+
+	__TRACE("control field resolved\n");
+
+	// there are at least 3 bytes remaining (1 byte of data + 2 bytes of FCS) -> frame contains data
+	if(rx->len<3){
+
+		__TRACE("no data rcvd (data len = %d)\n", rx->len);
+
+		*len = 0;
+		data = NULL;
+		_mail_box.free(rx);
+		return 0;
+	}
+
+	uint16_t fcs_rcvd = (rx->data[rx->len+9-1]<<8)|(rx->data[rx->len+9-2]);
+	uint32_t fcs_calc = 0;
+
+	MbedCRC<POLY_16BIT_CCITT, 16> poly_fcs(CRC16_CCITT_INIT_VAL, CRC16_CCITT_FINAL_VAL, true, true);
+	poly_fcs.compute((void *)rx->data, rx->len+9-2, &fcs_calc);
+
+	__TRACE("fcs_rcvd = 0x%04X\n", fcs_rcvd);
+	__TRACE("fcs_calc = 0x%04X\n", fcs_calc);
+
+	// check FCS
+	if(fcs_rcvd != fcs_calc){
+		__ERROR("FCS error (rcvd = 0x%04X, calc = 0x%04X)\n", fcs_rcvd, fcs_calc);
+		*len = 0;
+		data = NULL;
+		_mail_box.free(rx);
+		return -4;
+	}
+
+	__TRACE("data packet found\n");
+
+	// remove FCS from len
+	rx->len-=2;
+	*len = rx->len;
+
+	__ERROR("data len = %d\n", rx->len);
+
+	// copy data from end of header to begin of FCS
+	memcpy(data, rx->data + 9, rx->len);
+
+	// receive OK
+	_mail_box.free(rx);
+
+	__ERROR("returning 0\n");
+
+	return 0;
+
 }
 
 void HDLC::sendChar(uint8_t data){
@@ -274,7 +288,7 @@ void HDLC::received_char(){
 
 }
 
-int HDLC::create_hdlc_header(const hdlc_header* header, int data_len, uint8_t* head_out, int* len_out){
+int HDLC::create_hdlc_header(const hdlc_header* header, uint32_t data_len, uint8_t* head_out, uint32_t* len_out){
 
 	// frame format
 	head_out[0] = 0xA0;				// not implemented properly yet
@@ -315,7 +329,7 @@ int HDLC::create_hdlc_header(const hdlc_header* header, int data_len, uint8_t* h
 /* Function to find valid HDLC frame from incoming data */
 void HDLC::inputReceivedChar(uint8_t data){
 
-    static size_t	_frame_position;
+    static uint32_t	_frame_position;
 
 	// end of flag
 	if (data == FRAME_BOUNDARY_OCTET) {

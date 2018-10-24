@@ -22,6 +22,10 @@ uint32_t tmp32 = 0;
 
 cosem_obj request;
 
+char	response[32];
+int		len = 0;
+uint8_t	type = 0;
+
 void pre_init(){
 
 	#if BYZANCE_OVER_USB
@@ -60,7 +64,19 @@ void loop() {
 	} else {
 
 		request = COSEM_DEVICE_FIRMWARE_VER_1_0_0_2_0_0;
-		electrometer.send_request(&request);
+		rc = electrometer.send_request(&request, response, &len, &type);
+		if(rc){
+			to_computer("device request failed\n");
+		} else {
+			to_computer("request successful; type = %d\n", type);
+
+			to_computer("content len = %d\n", len);
+			for(uint32_t i = 0; i<len; i++){
+				to_computer("content[%d] = 0x%02X\n", i, response[i]);
+			}
+
+
+		}
 
 	}
 

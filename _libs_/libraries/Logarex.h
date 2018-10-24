@@ -43,13 +43,16 @@ class Logarex{
 
 		int search_device();
 
-		int send_request(cosem_obj* req);
+		int send_request(cosem_obj* req, void* response, int* len, uint8_t *type);
 
 	private:
 
 		int create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res);
 
-		hdlc_slave _device;
+		int parse_response(uint8_t* buff_in, void* response, int* len, uint8_t* type);
+
+		hdlc_slave _device_list[8];
+		int _device_counter;
   
 		HDLC _hdlc_ll;
 

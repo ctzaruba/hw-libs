@@ -70,8 +70,8 @@ struct hdlc_header {
 */
 
 struct hdlc_rx {
-	uint8_t data[HDLC_FRAME_LENGTH];
-	uint8_t len;
+	uint8_t		data[HDLC_FRAME_LENGTH];
+	uint32_t	len;
 };
 
 /**
@@ -96,9 +96,9 @@ class HDLC{
 		const static uint16_t CRC16_CCITT_INIT_VAL = 0xFFFF;
 		const static uint16_t CRC16_CCITT_FINAL_VAL = 0xFFFF;
 
-		int	tx(hdlc_header* header, const uint8_t* buff, int len);
+		int	tx(hdlc_header* header, const uint8_t* buff, uint32_t len);
 
-		int	rx(hdlc_header* header, uint8_t* buff, int *len, uint32_t timeout = 200);
+		int	rx(hdlc_header* header, uint8_t* buff, uint32_t *len, uint32_t timeout = 200);
 
 		HDLC(PinName TX, PinName RX, PinName dir);
 
@@ -117,7 +117,7 @@ class HDLC{
 
 		void sendChar(uint8_t data);
 
-		int create_hdlc_header(const hdlc_header* header, int data_len, uint8_t * head_out, int* len_out);
+		int create_hdlc_header(const hdlc_header* header, uint32_t data_len, uint8_t * head_out, uint32_t* len_out);
 
 		void inputReceivedChar(uint8_t data);
 
