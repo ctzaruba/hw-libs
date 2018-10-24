@@ -105,12 +105,13 @@ int SMLEncoder::sml_encode_logarex(SML_File* smlFile, SML_Encode_Binary_Result* 
 	uint8_t paddingBytes;
 
 	result = sml_encode_file_binary(smlFile);
-	memcpy(msg_out->resultBinary+8, result.resultBinary, result.length);
-
 	// copy all the fields from tmp generaged smlFile
-	msg_out->resultCode		= result.resultCode;
-	msg_out->errorMessage	= result.errorMessage;
-	msg_out->length			= result.length;
+	memcpy(msg_out->resultBinary+8, result.resultBinary, result.length);
+	msg_out->resultCode	= result.resultCode;
+	strcpy(msg_out->errorMessage, result.errorMessage);
+	msg_out->length	= result.length;
+
+	free(result.resultBinary); // necessarry
 
 	// add header and version header
 	*((uint32_t*)(msg_out->resultBinary + 0)) = 0x1B1B1B1B; // header
@@ -120,7 +121,7 @@ int SMLEncoder::sml_encode_logarex(SML_File* smlFile, SML_Encode_Binary_Result* 
 	msg_out->length+=8;
 
 	// calculate number of padding zeroes
-	paddingBytes = (uint8_t)(result.length % 4 != 0 ? (4 - result.length % 4) : 0);
+	paddingBytes = (uint8_t)(msg_out->length % 4 != 0 ? (4 - msg_out->length % 4) : 0);
 	__TRACE("padding bytes = %d\n", paddingBytes);
 
 	// add padding zeroes

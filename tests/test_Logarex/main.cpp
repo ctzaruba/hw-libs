@@ -22,9 +22,9 @@ uint32_t tmp32 = 0;
 
 cosem_obj request;
 
-char	response[32];
-int		len = 0;
-uint8_t	type = 0;
+char		response[32];
+uint32_t	len = 0;
+uint8_t		type = 0;
 
 void pre_init(){
 

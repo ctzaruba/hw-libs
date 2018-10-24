@@ -129,7 +129,7 @@ int Logarex::search_device(){
 
 }
 
-int Logarex::send_request(cosem_obj* req, void* response, int* len, uint8_t* type){
+int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
 
 	uint32_t len_in = 0;
 	int rc = 0;
@@ -263,9 +263,13 @@ int Logarex::send_request(cosem_obj* req, void* response, int* len, uint8_t* typ
 		return -12;
 	}
 
-	__ERROR("CONTROL_I with SML found in response (len = %d) -> OK\n", len_in);
+	__DEBUG("CONTROL_I with SML found in response (len = %d) -> OK\n", len_in);
 
-	parse_response(_buff + 8, response, len, type);
+	rc = parse_response(_buff + 8, response, len, type);
+	if(rc){
+		__ERROR("response parsing failed (err = %d)\n", rc);
+		return -42;
+	}
 
 	return 0;
 
@@ -283,12 +287,10 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
 	SML_File smlFile;
 	SML_Message* msgList[3];
 
-	//SML_Encode_Binary_Result res;
+	int rc = 0;
 
 	char transactionId[] = {0x01, 0x02, 0x03, 0x04};
 	char clientId[]		= {"ES-HDLC-Br"};
-	//char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6C};
-	//char serverId[]		= {0x0A, 0x01, 0x4C, 0x4F, 0x47, 0x00, 0x04, 0x4A, 0xA2, 0x6D};
 	char username[] 	= {0x00};
 	char password[] 	= {0x00};
 	char codepage[]		= {0x00};
@@ -309,14 +311,10 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
 	openReq.smlVersion		= NULL;
 
 	SML_OctetString entries[2];
-	//char entry0[] 	= {0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // fw version
-	//char entry0[] 	= {0x01, 0x00, 0x01, 0x08, 0x00, 0xFF, 0x80, 0x02, 0x00}; // Meter reading for active energy in the direction +A
-	//char entry0[] 	= {0x01, 0x00, 0x96, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00}; // Device firmware version
 	char entry1[] 	= {0x00, 0x02};
 	char attribute[] = {0x00};
 
 	entries[0].data = (char*)req;
-	//entries[0].data = entry0;
 	entries[0].len	= 9;
 	entries[1].data = entry1;
 	entries[1].len	= 2;
@@ -365,18 +363,24 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
 	closeReq.globalSignature = NULL;
 
 	SMLEncoder encoder;
-	int rc = 0;
-	rc = encoder.sml_encode_logarex(&smlFile, res);
 
-	/*
-	 * TODO: return the real parsing result
-	 */
+	rc = encoder.sml_encode_logarex(&smlFile, res);
+	if(rc){
+		__ERROR("SML encoding failed\n");
+		return -15;
+	}
 
 	return 0;
 
 }
 
-int Logarex::parse_response(uint8_t* buff_in, void* response, int* len, uint8_t* type){
+/*
+ * @return  0 ok
+ * @return -1 SML parsing failed
+ * @return -2 ATTENTION response (probably invalid OBIS in COSEM object)
+ * @return -3 Unknown response type
+ */
+int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type){
 
 	SML_File refFile;
 	SMLParser parser;
@@ -384,7 +388,7 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, int* len, uint8_t*
 	// the first 8 bytes is header + SML version info
 	// we expect 3 messages in the response
 	if(parser.sml_parse_file_binary(buff_in, 3, &refFile) != SML_PARSE_OK){
-		__ERROR("***********************PARSING FAILED\n");
+		__ERROR("SML parsing failed\n");
 		return -1;
 	}
 
@@ -479,9 +483,12 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, int* len, uint8_t*
 
 		__ERROR("finished\n");
 
+		return -2;
+
 	} else{
 
 		__ERROR("Unknown type of response\n");
+		return -3;
 	}
 
 

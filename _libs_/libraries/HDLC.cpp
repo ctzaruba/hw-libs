@@ -153,7 +153,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	// frame consisting of head + data + FCS (frame checksum) must be 9 + 1 + 2 bytes long
 	if((rx->len>9) && (rx->len<12)){
-		__ERROR("invalid data frame, minimum size is 12 bytes\n");
+		__ERROR("invalid data frame, minimum size is 12 bytes, received = %d\n", rx->len);
 		*len = 0;
 		data = NULL;
 		_mail_box.free(rx);
