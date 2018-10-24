@@ -63,7 +63,7 @@ void loop() {
 	// device(s) present -> communicate
 	} else {
 
-		request = COSEM_DEVICE_FIRMWARE_VER_1_0_0_2_0_0;
+		request = COSEM_1_0_00_02_0_000_DEVICE_FIRMWARE_VER;
 		rc = electrometer.send_request(&request, response, &len, &type);
 		if(rc){
 			to_computer("device request failed\n");
