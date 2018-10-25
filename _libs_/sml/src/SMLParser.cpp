@@ -43,6 +43,11 @@ uint8_t SMLParser::sml_parse_file_binary(const unsigned char* smlBinary, uint32_
 	uint32_t offset = 0;
 	smlFile->msgCount = msgCount;
 	smlFile->messages = (SML_Message**)calloc(msgCount, sizeof(SML_Message*));
+	if(smlFile->messages == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
+
 	p_sml_add_pointer(smlFile->messages);
 
 	for(i=0; i<msgCount; i++) {
@@ -50,6 +55,11 @@ uint8_t SMLParser::sml_parse_file_binary(const unsigned char* smlBinary, uint32_
 		__TRACE("offset = %u\n", offset);
 
 		smlFile->messages[i] = (SML_Message*)calloc(1, sizeof(SML_Message));
+		if(smlFile->messages[i] == NULL){
+			__ERROR("calloc failed\n");
+			return SML_PARSE_ERROR;
+		}
+
 		p_sml_add_pointer(smlFile->messages[i]);
 		if(sml_parse_message_binary(smlBinary, &offset, smlFile->messages[i]) == SML_PARSE_ERROR) {
 			__ERROR("parsing failed on message %u\n", i);
@@ -114,11 +124,21 @@ uint8_t SMLParser::sml_transport_parse_file(const unsigned char* smlBinary, uint
 	uint32_t offset = 0;
 	file->msgCount = msgCount;
 	file->messages = (SML_Message**)calloc(msgCount, sizeof(SML_Message*));
+	if(file->messages == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	__TRACE("msgCount = %u\n", msgCount);
+
 	p_sml_add_pointer(file->messages);
 	for(i=0; i<msgCount; i++) {
 		__TRACE("offset = %u\n", offset);
 		file->messages[i] = (SML_Message*)calloc(1, sizeof(SML_Message));
+		if(file->messages[i] == NULL){
+			__ERROR("calloc failed\n");
+			return SML_PARSE_ERROR;
+		}
+
 		p_sml_add_pointer(file->messages[i]);
 		if(sml_transport_parse_message(smlBinary, &offset, file->messages[i]) == SML_PARSE_ERROR) {
 			__ERROR("parsing failed on message %u\n", i);
@@ -149,6 +169,12 @@ uint8_t SMLParser::sml_transport_parse_message(const unsigned char* smlBinary, u
 	}
 
 	smlMessageBinary = (unsigned char*)calloc(msgSpace, sizeof(unsigned char*));
+	if(smlMessageBinary == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
+
+
 	p_sml_add_pointer(smlMessageBinary);
 
 	outPtr = smlMessageBinary;
@@ -425,6 +451,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 	switch(messageBody->choiceTag) {
 		case SML_MESSAGEBODY_OPEN_REQUEST:
 			messageBody->choiceValue.openRequest = (SML_PublicOpen_Req*)calloc(1, sizeof(SML_PublicOpen_Req));
+			if(messageBody->choiceValue.openRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.openRequest);
 			retValue = p_sml_parse_open_request(
 				smlBinary, offset, messageBody->choiceValue.openRequest
@@ -432,6 +463,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_OPEN_RESPONSE:
 			messageBody->choiceValue.openResponse = (SML_PublicOpen_Res*)calloc(1, sizeof(SML_PublicOpen_Res));
+			if(messageBody->choiceValue.openResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.openResponse);
 			retValue = p_sml_parse_open_response(
 				smlBinary, offset, messageBody->choiceValue.openResponse
@@ -439,6 +475,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_CLOSE_REQUEST:
 			messageBody->choiceValue.closeRequest = (SML_PublicClose_Req*)calloc(1, sizeof(SML_PublicClose_Req));
+			if(messageBody->choiceValue.closeRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.closeRequest);
 			retValue = p_sml_parse_close_request(
 				smlBinary, offset, messageBody->choiceValue.closeRequest
@@ -446,6 +487,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_CLOSE_RESPONSE:
 			messageBody->choiceValue.closeResponse = (SML_PublicClose_Res*)calloc(1, sizeof(SML_PublicClose_Res));
+			if(messageBody->choiceValue.closeResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.closeResponse);
 			retValue = p_sml_parse_close_response(
 				smlBinary, offset, messageBody->choiceValue.closeResponse
@@ -453,6 +499,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETPROFILEPACK_REQUEST:
 			messageBody->choiceValue.getProfilePackRequest = (SML_GetProfilePack_Req*)calloc(1, sizeof(SML_GetProfilePack_Req));
+			if(messageBody->choiceValue.getProfilePackRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getProfilePackRequest);
 			retValue = p_sml_parse_getprofilepack_request(
 				smlBinary, offset, messageBody->choiceValue.getProfilePackRequest
@@ -460,6 +511,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETPROFILEPACK_RESPONSE:
 			messageBody->choiceValue.getProfilePackResponse = (SML_GetProfilePack_Res*)calloc(1, sizeof(SML_GetProfilePack_Res));
+			if(messageBody->choiceValue.getProfilePackResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getProfilePackResponse);
 			retValue = p_sml_parse_getprofilepack_response(
 				smlBinary, offset, messageBody->choiceValue.getProfilePackResponse
@@ -467,6 +523,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETPROFILELIST_REQUEST:
 			messageBody->choiceValue.getProfileListRequest = (SML_GetProfileList_Req*)calloc(1, sizeof(SML_GetProfileList_Req));
+			if(messageBody->choiceValue.getProfileListRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getProfileListRequest);
 			retValue = p_sml_parse_getprofilelist_request(
 				smlBinary, offset, messageBody->choiceValue.getProfileListRequest
@@ -474,6 +535,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETPROFILELIST_RESPONSE:
 			messageBody->choiceValue.getProfileListResponse = (SML_GetProfileList_Res*)calloc(1, sizeof(SML_GetProfileList_Res));
+			if(messageBody->choiceValue.getProfileListResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getProfileListResponse);
 			retValue = p_sml_parse_getprofilelist_response(
 				smlBinary, offset, messageBody->choiceValue.getProfileListResponse
@@ -481,6 +547,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETPROCPARAMETER_REQUEST:
 			messageBody->choiceValue.getProcParameterRequest = (SML_GetProcParameter_Req*)calloc(1, sizeof(SML_GetProcParameter_Req));
+			if(messageBody->choiceValue.getProcParameterRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getProcParameterRequest);
 			retValue = p_sml_parse_getprocparameter_request(
 				smlBinary, offset, messageBody->choiceValue.getProcParameterRequest
@@ -488,6 +559,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETPROCPARAMETER_RESPONSE:
 			messageBody->choiceValue.getProcParameterResponse = (SML_GetProcParameter_Res*)calloc(1, sizeof(SML_GetProcParameter_Res));
+			if(messageBody->choiceValue.getProcParameterResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getProcParameterResponse);
 			retValue = p_sml_parse_getprocparameter_response(
 				smlBinary, offset, messageBody->choiceValue.getProcParameterResponse
@@ -495,6 +571,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_SETPROCPARAMETER_REQUEST:
 			messageBody->choiceValue.setProcParameterRequest = (SML_SetProcParameter_Req*)calloc(1, sizeof(SML_SetProcParameter_Req));
+			if(messageBody->choiceValue.setProcParameterRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.setProcParameterRequest);
 			retValue = p_sml_parse_setprocparameter_request(
 				smlBinary, offset, messageBody->choiceValue.setProcParameterRequest
@@ -502,6 +583,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETLIST_REQUEST:
 			messageBody->choiceValue.getListRequest = (SML_GetList_Req*)calloc(1, sizeof(SML_GetList_Req));
+			if(messageBody->choiceValue.getListRequest == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getListRequest);
 			retValue = p_sml_parse_getlist_request(
 				smlBinary, offset, messageBody->choiceValue.getListRequest
@@ -509,6 +595,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_GETLIST_RESPONSE:
 			messageBody->choiceValue.getListResponse = (SML_GetList_Res*)calloc(1, sizeof(SML_GetList_Res));
+			if(messageBody->choiceValue.getListResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.getListResponse);
 			retValue = p_sml_parse_getlist_response(
 				smlBinary, offset, messageBody->choiceValue.getListResponse
@@ -516,6 +607,11 @@ uint8_t SMLParser::p_sml_parse_messagebody(const unsigned char* smlBinary, uint3
 		break;
 		case SML_MESSAGEBODY_ATTENTION_RESPONSE:
 			messageBody->choiceValue.attentionResponse = (SML_Attention_Res*)calloc(1, sizeof(SML_Attention_Res));
+			if(messageBody->choiceValue.attentionResponse == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
+
 			p_sml_add_pointer(messageBody->choiceValue.attentionResponse);
 			retValue = p_sml_parse_attention_response(
 				smlBinary, offset, messageBody->choiceValue.attentionResponse
@@ -544,7 +640,12 @@ uint8_t SMLParser::p_sml_parse_treepath(const unsigned char* smlBinary, uint32_t
 	treepath->listSize = tl_value;
 	__TRACE("treepath listsize = %d\n", treepath->listSize);
 	treepath->path_Entry = (SML_OctetString*)calloc(tl_value, sizeof(SML_OctetString));
-	p_sml_add_pointer(treepath->path_Entry->data);
+	if(treepath->path_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
+
+	p_sml_add_pointer(treepath->path_Entry);
 	for(i=0; i<tl_value; i++) {
 		__TRACE("treepath iteration = %d\n", i);
 		if(p_sml_parse_octet_string(smlBinary, offset, &treepath->path_Entry[i].data, &treepath->path_Entry[i].len) == SML_PARSE_ERROR) {
@@ -585,6 +686,11 @@ uint8_t SMLParser::p_sml_parse_tree_optional(const unsigned char* smlBinary, uin
 	}
 
 	*tree = (SML_Tree*)calloc(1, sizeof(SML_Tree));
+	if(*tree == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
+
 	p_sml_add_pointer(*tree);
 
 	if(	SML_PARSE_ERROR == p_sml_parse_octet_string(smlBinary, offset, &((*tree)->parameterName.data), &((*tree)->parameterName.len)) ||
@@ -613,10 +719,19 @@ uint8_t SMLParser::p_sml_parse_list_of_tree_optional(const unsigned char* smlBin
 	}
 
 	*list = (List_of_SML_Tree*)calloc(1, sizeof(List_of_SML_Tree));
+	if(*list == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
+
 	p_sml_add_pointer(*list);
 
 	(*list)->listSize = tl_value;
 	(*list)->tree_Entry = (SML_Tree*)calloc(tl_value, sizeof(SML_Tree));
+	if((*list)->tree_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer((*list)->tree_Entry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_tree(smlBinary, offset, (*list)->tree_Entry+i) == SML_PARSE_ERROR) {
@@ -644,10 +759,18 @@ uint8_t SMLParser::p_sml_parse_list_of_objreqentry_optional(const unsigned char*
 	}
 
 	*list = (List_of_SML_ObjReqEntry*)calloc(1, sizeof(List_of_SML_ObjReqEntry));
+	if(*list == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*list);
 
 	(*list)->listSize = tl_value;
 	(*list)->object_List_Entry = (SML_ObjReqEntry*)calloc(tl_value, sizeof(SML_ObjReqEntry));
+	if((*list)->object_List_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer((*list)->object_List_Entry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_string(smlBinary, offset, (*list)->object_List_Entry+i) == SML_PARSE_ERROR) {
@@ -671,6 +794,10 @@ uint8_t SMLParser::p_sml_parse_list_of_periodentry(const unsigned char* smlBinar
 	}
 	list->listSize = tl_value;
 	list->period_List_Entry = (SML_PeriodEntry*)calloc(tl_value, sizeof(SML_PeriodEntry));
+	if(list->period_List_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(list->period_List_Entry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_periodentry(smlBinary, offset, list->period_List_Entry+i) == SML_PARSE_ERROR) {
@@ -694,6 +821,10 @@ uint8_t SMLParser::p_sml_parse_list_of_objheaderentry(const unsigned char* smlBi
 	}
 	list->listSize = tl_value;
 	list->header_List_Entry = (SML_ProfObjHeaderEntry*)calloc(tl_value, sizeof(SML_ProfObjHeaderEntry));
+	if(list->header_List_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(list->header_List_Entry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_objheaderentry(smlBinary, offset, list->header_List_Entry+i) == SML_PARSE_ERROR) {
@@ -717,6 +848,10 @@ uint8_t SMLParser::p_sml_parse_list_of_objperiodentry(const unsigned char* smlBi
 	}
 	list->listSize = tl_value;
 	list->period_List_Entry = (SML_ProfObjPeriodEntry*)calloc(tl_value, sizeof(SML_ProfObjPeriodEntry));
+	if(list->period_List_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(list->period_List_Entry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_objperiodentry(smlBinary, offset, list->period_List_Entry+i) == SML_PARSE_ERROR) {
@@ -740,6 +875,10 @@ uint8_t SMLParser::p_sml_parse_list_of_valueentry(const unsigned char* smlBinary
 	}
 	list->listSize = tl_value;
 	list->value_List_Entry = (SML_ValueEntry*)calloc(tl_value, sizeof(SML_ValueEntry));
+	if(list->value_List_Entry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(list->value_List_Entry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_valueentry(smlBinary, offset, list->value_List_Entry+i) == SML_PARSE_ERROR) {
@@ -799,6 +938,10 @@ uint8_t SMLParser::p_sml_parse_procparvalue_optional(const unsigned char* smlBin
 	}
 
 	*value = (SML_ProcParValue*)calloc(1, sizeof(SML_ProcParValue));
+	if(*value == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*value);
 
 	if(p_sml_parse_unsigned8(smlBinary, offset, &((*value)->choiceTag)) == SML_PARSE_ERROR) {
@@ -808,21 +951,37 @@ uint8_t SMLParser::p_sml_parse_procparvalue_optional(const unsigned char* smlBin
 	switch((*value)->choiceTag) {
 		case SML_PROCPAR_VALUE:
 			(*value)->choiceValue.smlValue = (SML_Value*)calloc(1, sizeof(SML_Value));
+			if((*value)->choiceValue.smlValue == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
 			p_sml_add_pointer((*value)->choiceValue.smlValue);
 		return p_sml_parse_value(smlBinary, offset, (*value)->choiceValue.smlValue);
 
 		case SML_PROCPAR_PERIOD:
 			(*value)->choiceValue.smlPeriodEntry = (SML_PeriodEntry*)calloc(1, sizeof(SML_PeriodEntry));
+			if((*value)->choiceValue.smlPeriodEntry == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
 			p_sml_add_pointer((*value)->choiceValue.smlPeriodEntry);
 		return p_sml_parse_periodentry(smlBinary, offset, (*value)->choiceValue.smlPeriodEntry);
 
 		case SML_PROCPAR_TUPEL:
 			(*value)->choiceValue.smlTupelEntry = (SML_TupelEntry*)calloc(1, sizeof(SML_TupelEntry));
+			if((*value)->choiceValue.smlTupelEntry == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
 			p_sml_add_pointer((*value)->choiceValue.smlTupelEntry);
 		return p_sml_parse_tupelentry(smlBinary, offset, (*value)->choiceValue.smlTupelEntry);
 
 		case SML_PROCPAR_TIME:
 			(*value)->choiceValue.smlTime = (SML_Time*)calloc(1, sizeof(SML_Time));
+			if((*value)->choiceValue.smlTime == NULL){
+				__ERROR("calloc failed\n");
+				return SML_PARSE_ERROR;
+			}
 			p_sml_add_pointer((*value)->choiceValue.smlTime);
 		return p_sml_parse_time(smlBinary, offset, (*value)->choiceValue.smlTime);
 
@@ -895,6 +1054,10 @@ uint8_t SMLParser::p_sml_parse_list(const unsigned char* smlBinary, uint32_t* of
 	}
 	list->listSize = tl_value;
 	list->valListEntry = (SML_ListEntry*)calloc(tl_value, sizeof(SML_ListEntry));
+	if(list->valListEntry == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(list->valListEntry);
 	for(i=0; i<tl_value; i++) {
 		if(p_sml_parse_listentry(smlBinary, offset, list->valListEntry+i) == SML_PARSE_ERROR) {
@@ -1004,6 +1167,10 @@ uint8_t SMLParser::p_sml_parse_status_optional(const unsigned char* smlBinary, u
 	}
 	*offset = offsetRef;
 	*status = (SML_Status*)calloc(1, sizeof(SML_Status));
+	if(*status == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*status);
 	if(tl_value == 1) {
 		(*status)->choiceTag = SML_STATUS_UINT8;
@@ -1058,6 +1225,10 @@ uint8_t SMLParser::p_sml_parse_time_optional(const unsigned char* smlBinary, uin
 	}
 
 	*time = (SML_Time*)calloc(1, sizeof(SML_Time));
+	if(*time == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*time);
 
 	if(p_sml_parse_unsigned8(smlBinary, offset, &((*time)->choiceTag)) == SML_PARSE_ERROR) {
@@ -1099,6 +1270,10 @@ uint8_t SMLParser::p_sml_parse_string(const unsigned char* smlBinary, uint32_t* 
 	}
 	/* Allocate memory */
 	*value = (char*)calloc(tl_value+1, sizeof(char));
+	if(*value == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*value);
 	/* Read value */
 	memmove(
@@ -1145,6 +1320,10 @@ uint8_t SMLParser::p_sml_parse_octet_string(const unsigned char* smlBinary, uint
 	}
 	/* Allocate memory */
 	*value = (char*)calloc(tl_value+1, sizeof(char));
+	if(*value == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*value);
 	/* Read value */
 	memmove(
@@ -1204,6 +1383,10 @@ uint8_t SMLParser::p_sml_parse_boolean_optional(const unsigned char* smlBinary, 
 	}
 	/* Read value */
 	*value = (SML_Boolean*)calloc(1, sizeof(SML_Boolean));
+	if(*value == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*value);
 	**value = *((SML_Boolean*)(smlBinary+*offset));
 	*offset += 1;
@@ -1361,6 +1544,10 @@ uint8_t SMLParser::p_sml_parse_integer_optional(const unsigned char* smlBinary, 
 	}
 	/* Read value */
 	*value = calloc(size, sizeof(int8_t));
+	if(*value == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*value);
 	if(tl_value == 1) {
 		**((int8_t**)value) = *((int8_t*)(smlBinary+*offset));
@@ -1426,6 +1613,10 @@ uint8_t SMLParser::p_sml_parse_unsigned_optional(const unsigned char* smlBinary,
 	}
 	/* Read value */
 	*value = calloc(size, sizeof(uint8_t));
+	if(*value == NULL){
+		__ERROR("calloc failed\n");
+		return SML_PARSE_ERROR;
+	}
 	p_sml_add_pointer(*value);
 	if(tl_value == 1) {
 		**((uint8_t**)value) = *((uint8_t*)(smlBinary+*offset));
@@ -1536,10 +1727,18 @@ uint8_t SMLParser::p_sml_parse_listsize(const unsigned char* smlBinary, uint32_t
 void SMLParser::p_sml_add_pointer(void* ptr) {
 	if(p_sml_pointer_list == NULL) {
 		p_sml_pointer_list = (void**)calloc(20, sizeof(void*));
+		if(p_sml_pointer_list == NULL){
+			__ERROR("calloc failed\n");
+			return;
+		}
 		p_sml_pointer_max  = 20;
 	}
 	if((p_sml_pointer_count+1) > p_sml_pointer_max) {
 		p_sml_pointer_list = (void**)realloc(p_sml_pointer_list, (p_sml_pointer_count+5)*sizeof(void*));
+		if(p_sml_pointer_list == NULL){
+			__ERROR("realloc failed\n");
+			return;
+		}
 		p_sml_pointer_max  = p_sml_pointer_count+5;
 	}
 	p_sml_pointer_list[p_sml_pointer_count] = ptr;
