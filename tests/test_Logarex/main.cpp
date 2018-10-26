@@ -68,6 +68,8 @@ const cosem_obj cosem_obj_array[]{
 
 const int cosem_obj_size = sizeof(cosem_obj_array) / sizeof(cosem_obj);
 
+hdlc_slave	device_list[8];
+uint32_t	device_counter;
 
 void pre_init(){
 
@@ -94,7 +96,7 @@ void loop() {
 
 		to_computer("searching device(s)...\n");
 
-		rc = electrometer.search_device();
+		rc = electrometer.search_device(device_list, &device_counter);
 		if(rc){
 			to_computer("device search error\n");
 		} else {
@@ -106,9 +108,9 @@ void loop() {
 	// device(s) present -> communicate
 	} else {
 
-		uint16_t tmpu16;
-		uint32_t tmpu32;
-		float	tmpf;
+		uint16_t tmpu16 = 0;
+		uint32_t tmpu32 = 0;
+		float	tmpf = 0.0;
 
 		to_computer("Number of cosem objects = %d\n", cosem_obj_size);
 
@@ -119,7 +121,7 @@ void loop() {
 			to_computer("**************************************************\n");
 
 			request = cosem_obj_array[j];
-			rc = electrometer.send_request(&request, response, &len, &type);
+			rc = electrometer.send_request(device_list[0], &request, response, &len, &type);
 			if(rc){
 				to_computer("device request failed (error = %d)\n", rc);
 				request_err++;

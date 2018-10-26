@@ -25,11 +25,13 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
 Logarex::~Logarex(){
 }
 
-int Logarex::search_device(){
+int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 
 	uint32_t len_in = 0;
 
 	_device_counter = 0;
+
+	*len = 0;
 
 	hdlc_header header;
 	header.addr_dest	= HDLC_ADDR_BROADCAST;
@@ -54,14 +56,17 @@ int Logarex::search_device(){
 
 		if(count.expired()){
 
-			__ERROR("search is finished, found %d devices\n", _device_counter);
+			__DEBUG("search is finished, found %d devices\n", _device_counter);
 
 			// device(s) found
 			if(_device_counter){
 
+				/*
 				for(uint32_t i = 0; i<_device_counter; i++){
 					__ERROR("dev %d addr = 0x%02X\n", i, _device_list[i].addr);
 				}
+				*/
+				*len = _device_counter;
 
 				return 0;
 			}
@@ -129,7 +134,7 @@ int Logarex::search_device(){
 
 		// add device to list
 
-		memcpy(&_device_list[_device_counter], tmp_dev, sizeof(hdlc_slave));
+		memcpy(&list[_device_counter], tmp_dev, sizeof(hdlc_slave));
 
 		_device_counter++;
 	}
@@ -138,7 +143,7 @@ int Logarex::search_device(){
 
 }
 
-int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
+int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
 
 	uint32_t len_in = 0;
 	int rc = 0;
@@ -154,7 +159,7 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	/*
 	 * SEND DISC -> RECEIVE DM
 	 */
-	header.addr_dest	= _device_list[0].addr;
+	header.addr_dest	= device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SYM_HDLC;
 	header.control		= CONTROL_DISC; 	// disconnect
@@ -186,7 +191,7 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	/*
 	 * SEND SNRM -> RECEIVE UA
 	 */
-	header.addr_dest	= _device_list[0].addr;
+	header.addr_dest	= device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_SNRM;
@@ -217,9 +222,9 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	/*
 	 * SEND I-FRAME -> RECEIVE RNR
 	 */
-	create_request(req, (char*)_device_list[0].lmn_subsc, 10, &_res);
+	create_request(req, (char*)device.lmn_subsc, 10, &_res);
 
-	header.addr_dest	= _device_list[0].addr;
+	header.addr_dest	= device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
@@ -252,7 +257,7 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	 * SEND RR, receive I-frame with SML
 	 */
 
-	header.addr_dest	= _device_list[0].addr;
+	header.addr_dest	= device.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//
@@ -291,7 +296,6 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	return 0;
 
 }
-
 
 int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res){
 
