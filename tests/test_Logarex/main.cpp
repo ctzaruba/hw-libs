@@ -1,6 +1,6 @@
 #include "byzance.h"
 #include "Logarex.h"
-#include "cosem_objects.h"
+#include "Logarex_cosem_objects.h"
 
 void to_computer(const char* format, ...);
 
