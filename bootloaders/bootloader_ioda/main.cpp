@@ -253,9 +253,9 @@ void settings(int baud, int bits, int parity, int stop){
 
 int main() {
 
-	ledRed	= BOOTLOADER_LED_ON;
-	ledGrn	= BOOTLOADER_LED_ON;
-	ledBlu	= BOOTLOADER_LED_OFF;
+	ledRed	= BOOTLOADER_LED_OFF;
+	ledGrn	= BOOTLOADER_LED_OFF;
+	ledBlu	= BOOTLOADER_LED_ON;
 
 	Timer t;
 	t.start();
@@ -721,8 +721,8 @@ void command_mode(){
 
 		if(data_flag){
 
-			ledRed = BOOTLOADER_LED_ON;
-			ledGrn = BOOTLOADER_LED_ON;
+			ledRed = BOOTLOADER_LED_OFF;
+			ledGrn = BOOTLOADER_LED_OFF;
 			ledBlu = BOOTLOADER_LED_OFF;
 
 			/*
@@ -779,17 +779,9 @@ void command_mode(){
 
 void led_blink(){
 
-	if(blink_on){
-		ledRed	= BOOTLOADER_LED_ON;
-		ledGrn	= BOOTLOADER_LED_ON;
-	} else {
-		ledRed	= BOOTLOADER_LED_OFF;
-		ledGrn	= BOOTLOADER_LED_OFF;
-	}
-
 	blink_on=!blink_on;
 
-	ledBlu	=  BOOTLOADER_LED_OFF;
+	ledBlu	=  blink_on;
 }
 
 void catastrophic_failure(){
