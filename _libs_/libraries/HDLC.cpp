@@ -94,7 +94,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 	if(!len){
 
 		// send header
-		for(int i = 0; i<head_len; i++){
+		for(uint32_t i = 0; i<head_len; i++){
 			sendChar(head_buff[i]);
 		}
 

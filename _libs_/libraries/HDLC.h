@@ -96,7 +96,7 @@ class HDLC{
 
 		int	tx(hdlc_header* header, const uint8_t* buff, uint32_t len);
 
-		int	rx(hdlc_header* header, uint8_t* buff, uint32_t *len, uint32_t timeout = 200);
+		int	rx(hdlc_header* header, uint8_t* buff, uint32_t *len, uint32_t timeout = 1000);
 
 		HDLC(PinName TX, PinName RX, PinName dir);
 
