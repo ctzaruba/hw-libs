@@ -1169,6 +1169,8 @@ void Byzance::_update_rgb_module(){
 			_rgb_module->set(LED_COLOR_GREEN,0b1000000000000);
 		}else if(_client_status == CLIENT_CONNECTION_STATUS_REFUSED){
 			_rgb_module->set(LED_COLOR_ORANGE,0b1001000000000);
+		}else if(_client_status == CLIENT_CONNECTION_STATUS_CONNECTING){
+			//do not change blinking state while connecting
 		}else{
 			_rgb_module->set(LED_COLOR_GREEN,0b1001000000000);
 		}
