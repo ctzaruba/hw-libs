@@ -63,24 +63,73 @@ void loop() {
 	// device(s) present -> communicate
 	} else {
 
-		request = COSEM_1_0_00_02_0_000_DEVICE_FIRMWARE_VER;
+		uint16_t tmpu16;
+		uint32_t tmpu32;
+		float	tmpf;
+
+		request = COSEM_1_0_01_08_00_255_METER_READING_PA;
 		rc = electrometer.send_request(&request, response, &len, &type);
 		if(rc){
-			to_computer("device request failed\n");
+			to_computer("device request failed (error = %d)\n", rc);
 		} else {
 			to_computer("request successful; type = %d\n", type);
 
 			to_computer("content len = %d\n", len);
+
+			switch(type){
+			case SML_VALUE_BOOLEAN:
+				break;
+			case SML_VALUE_STRING:
+				break;
+			case SML_VALUE_UINT8:
+				break;
+			case SML_VALUE_UINT16:
+				memcpy(&tmpu16, response, 2);
+				to_computer("result = %d\n", tmpu16);
+				break;
+			case SML_VALUE_UINT32:
+				memcpy(&tmpu32, response, 4);
+
+				to_computer("result = %d\n", tmpu32);
+				break;
+
+			case SML_VALUE_UINT64:
+
+				// recalc to float
+				for(uint32_t i = 0; i<4; i++){
+					to_computer("data[%d] = 0x%02X\n", i, response[i]);
+					tmpf+=(float)(response[i])*(pow(2,i*8));
+				}
+
+				tmpf /= 10000.0;
+
+				to_computer("result = %f\n", tmpf);
+
+				break;
+
+			case SML_VALUE_INT8:
+				break;
+
+			case SML_VALUE_INT16:
+				break;
+
+			case SML_VALUE_INT32:
+				break;
+
+			case SML_VALUE_INT64:
+				break;
+
+			}
+
 			for(uint32_t i = 0; i<len; i++){
 				to_computer("content[%d] = 0x%02X\n", i, response[i]);
 			}
-
 
 		}
 
 	}
 
-	Thread::wait(1000);
+	Thread::wait(100);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);

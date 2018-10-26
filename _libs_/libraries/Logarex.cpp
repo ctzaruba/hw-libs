@@ -53,15 +53,24 @@ int Logarex::search_device(){
 	while(1){
 
 		if(count.expired()){
+
 			__ERROR("search is finished, found %d devices\n", _device_counter);
+
+			// device(s) found
 			if(_device_counter){
+
+				for(uint32_t i = 0; i<_device_counter; i++){
+					__ERROR("dev %d addr = 0x%02X\n", i, _device_list[i].addr);
+				}
+
 				return 0;
 			}
 
+			// no devices found
 			return -1;
 		}
 
-		rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+		rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
 		if(rc){
 			__ERROR("rx rc = %d\n", rc);
 			//return -1;
@@ -137,6 +146,9 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	hdlc_header header;
 	hdlc_header	header_rx;
 
+	Timer t;
+	t.start();
+
 	*len = 0;
 
 	/*
@@ -151,7 +163,7 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 
 	__DEBUG("CONTROL_DISC sent\n");
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -168,7 +180,8 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 		return -11;
 	}
 
-	__DEBUG("CONTROL_DM found in response -> OK\n");
+	__DEBUG("CONTROL_DM found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
+	t.reset();
 
 	/*
 	 * SEND SNRM -> RECEIVE UA
@@ -181,7 +194,7 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	_hdlc_ll.tx(&header, NULL, 0);
 	__DEBUG("CONTROL_SNRM sent\n");
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -198,12 +211,12 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 		return -12;
 	}
 
-	__DEBUG("CONTROL_UA found in response -> OK\n");
+	__DEBUG("CONTROL_UA found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
+	t.reset();
 
 	/*
 	 * SEND I-FRAME -> RECEIVE RNR
 	 */
-
 	create_request(req, (char*)_device_list[0].lmn_subsc, 10, &_res);
 
 	header.addr_dest	= _device_list[0].addr;
@@ -215,7 +228,7 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 
 	__DEBUG("CONTROL_I with SML sent, len = %d\n", _res.length);
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -232,7 +245,8 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 		return -12;
 	}
 
-	__DEBUG("CONTROL_RNR found in response -> OK\n");
+	__DEBUG("CONTROL_RNR found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
+	t.reset();
 
 	/*
 	 * SEND RR, receive I-frame with SML
@@ -243,10 +257,12 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//
 
+	Thread::wait(10);
 	_hdlc_ll.tx(&header, _res.resultBinary, _res.length);
 	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
+	Thread::wait(10);
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in, 2000);
+	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -263,7 +279,8 @@ int Logarex::send_request(cosem_obj* req, void* response, uint32_t* len, uint8_t
 		return -12;
 	}
 
-	__DEBUG("CONTROL_I with SML found in response (len = %d) -> OK\n", len_in);
+	__DEBUG("CONTROL_I with SML found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
+	t.reset();
 
 	rc = parse_response(_buff + 8, response, len, type);
 	if(rc){
@@ -289,12 +306,12 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
 
 	int rc = 0;
 
-	char transactionId[] = {0x01, 0x02, 0x03, 0x04};
-	char clientId[]		= {"ES-HDLC-Br"};
-	char username[] 	= {0x00};
-	char password[] 	= {0x00};
-	char codepage[]		= {0x00};
-	char reqFileId[]	= {0x01, 0x02, 0x03, 0x04};
+	char transactionId[]	= {0x01, 0x02, 0x03, 0x04};
+	char clientId[]			= {"ES-HDLC-Br"};
+	char username[] 		= {0x00};
+	char password[] 		= {0x00};
+	char codepage[]			= {0x00};
+	char reqFileId[]		= {0x01, 0x02, 0x03, 0x04};
 
 	openReq.clientId.data	= clientId;
 	openReq.clientId.len	= 10;
@@ -416,46 +433,105 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 		*type = tag_data;
 
 		switch(tag_data){
+		case SML_VALUE_BOOLEAN:
+			{
+				SML_Boolean* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.boolean;
+				memcpy(response, content, 1);
+				*len = 1;
+			}
+			break;
 		case SML_VALUE_STRING:
 			{
-			SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
-
-			/*
-			__DEBUG("content len = %d\n", content->len);
-			for(uint32_t i = 0; i<content->len; i++){
-				__DEBUG("content[%d] = 0x%02X\n", i, content->data[i]);
-			}
-
-			*/
-			memcpy(response, content->data, content->len);
-			*len = content->len;
+				SML_OctetString* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.string;
+				memcpy(response, content->data, content->len);
+				*len = content->len;
 			}
 
 			break;
 
+		case SML_VALUE_UINT8:
+			{
+				uint8_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint8;
+				memcpy(response, content, 1);
+				*len = 1;
+
+			}
+			break;
+
+		case SML_VALUE_UINT16:
+			{
+
+				uint16_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint16;
+				memcpy(response, content, 2);
+				*len = 2;
+
+			}
+			break;
+
+		case SML_VALUE_UINT32:
+			{
+
+				uint32_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint32;
+				memcpy(response, content, 4);
+				*len = 4;
+
+			}
+			break;
+
 		case SML_VALUE_UINT64:
 			{
-			uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
-			__TRACE("content data = 0x%08X\n", *content);
+				uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
 
-			/*
-			uint8_t array[8];
-			float result = 0;
+				/*
+				uint8_t array[8];
+				float result = 0;
 
-			// recalc from uint64_t to float
-			memcpy(array, content, 8);
-			for(uint32_t i = 0; i<8; i++){
-				__TRACE("data[%d] = 0x%02X\n", i, array[i]);
-				result+=(float)(array[i])*(pow(2,i*8));
+				// recalc from uint64_t to float
+				memcpy(array, content, 8);
+				for(uint32_t i = 0; i<8; i++){
+					__TRACE("data[%d] = 0x%02X\n", i, array[i]);
+					result+=(float)(array[i])*(pow(2,i*8));
+				}
+
+				result /= 10000.0;
+
+				__DEBUG("result = %f\n", result);
+				*/
+				memcpy(response, content, 8);
+				*len = 8;
+
 			}
+			break;
 
-			result /= 10000.0;
+		case SML_VALUE_INT8:
+			{
+				int8_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.int8;
+				memcpy(response, content, 1);
+				*len = 1;
+			}
+			break;
 
-			__DEBUG("result = %f\n", result);
-			*/
-			memcpy(response, content, 8);
-			*len = 8;
+		case SML_VALUE_INT16:
+			{
+				int16_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.int16;
+				memcpy(response, content, 2);
+				*len = 2;
+			}
+			break;
 
+		case SML_VALUE_INT32:
+			{
+				int32_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.int32;
+				memcpy(response, content, 4);
+				*len = 4;
+			}
+			break;
+
+		case SML_VALUE_INT64:
+			{
+				int64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.int64;
+				memcpy(response, content, 8);
+				*len = 8;
 			}
 			break;
 
@@ -478,7 +554,7 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 
 		__ERROR("len	= %d\n", resp->serverId.len);
 		for(uint32_t i = 0; i<resp->serverId.len; i++){
-			__ERROR("no.Id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
+			__ERROR("server.Id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
 		}
 
 		__ERROR("finished\n");

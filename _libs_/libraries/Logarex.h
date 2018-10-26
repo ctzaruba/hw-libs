@@ -51,8 +51,8 @@ class Logarex{
 
 		int parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type);
 
-		hdlc_slave _device_list[8];
-		int _device_counter;
+		hdlc_slave	_device_list[8];
+		uint32_t	_device_counter;
   
 		HDLC _hdlc_ll;
 
