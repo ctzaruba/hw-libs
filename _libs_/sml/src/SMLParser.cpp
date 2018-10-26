@@ -103,20 +103,22 @@ uint8_t SMLParser::sml_parse_message_binary(const unsigned char* smlBinary, uint
 		__ERROR("CRC parsing failed\n");
 		return SML_PARSE_ERROR;
 	}
-	else if(smlMessage->crc16 != crc16) {
+
+	if(smlMessage->crc16 != crc16) {
 		__ERROR("CRC mismatch (rcvd = 0x%04X, calc = 0x%04X)\n", smlMessage->crc16, crc16);
 		return SML_PARSE_ERROR;
 	}
+
 	/* Check last byte */
-	else if(smlBinary[*offset] != 0x00) {
+	if(smlBinary[*offset] != 0x00) {
 		__ERROR("last byte check failed\n");
 		return SML_PARSE_ERROR;
 	}
-	else {
-		(*offset)++;
-		__TRACE("message binary OK\n");
-		return SML_PARSE_OK;
-	}
+
+	(*offset)++;
+	__TRACE("message binary OK\n");
+
+	return SML_PARSE_OK;
 }
 
 uint8_t SMLParser::sml_transport_parse_file(const unsigned char* smlBinary, uint32_t msgCount, SML_File* file) {
@@ -1423,7 +1425,12 @@ uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t 
 			}
 		}
 		else if(tl_value == 8) {
-			*((int64_t*)value) = *((int64_t*)(smlBinary+*offset));
+
+			// following statement causes MCU freeze because there is a problem with uint64_t data types
+			//	*((int64_t*)value) = *((int64_t*)(smlBinary+*offset));
+			// this is correct
+			memcpy(value, smlBinary+*offset, 8);
+
 			if(bigendian_check() == FALSE) {
 				endian_swap64((uint64_t*)value);
 			}
@@ -1565,7 +1572,12 @@ uint8_t SMLParser::p_sml_parse_integer_optional(const unsigned char* smlBinary, 
 		}
 	}
 	else if(tl_value == 8) {
-		**((int64_t**)value) = *((int64_t*)(smlBinary+*offset));
+
+		// following statement causes MCU freeze because there is a problem with uint64_t data types
+		//**((int64_t**)value) = *((int64_t*)(smlBinary+*offset));
+		// this is correct
+		memcpy(*value, smlBinary+*offset, 8);
+
 		if(bigendian_check() == FALSE) {
 			endian_swap64(*((uint64_t**)value));
 		}
@@ -1634,7 +1646,10 @@ uint8_t SMLParser::p_sml_parse_unsigned_optional(const unsigned char* smlBinary,
 		}
 	}
 	else if(tl_value == 8) {
-		**((uint64_t**)value) = *((uint64_t*)(smlBinary+*offset));
+		// following statement causes MCU freeze because there is a problem with uint64_t data types
+		//**((uint64_t**)value) = *((uint64_t*)(smlBinary+*offset));
+		// this is correct
+		memcpy(*value, smlBinary+*offset, 8);
 		if(bigendian_check() == FALSE) {
 			endian_swap64(*((uint64_t**)value));
 		}
