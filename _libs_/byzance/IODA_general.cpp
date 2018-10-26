@@ -1167,6 +1167,8 @@ void Byzance::_update_rgb_module(){
 	if(_link_status == NSAPI_STATUS_LOCAL_UP || _link_status == NSAPI_STATUS_GLOBAL_UP){
 		if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 			_rgb_module->set(LED_COLOR_GREEN,0b1000000000000);
+		}else if(_client_status == CLIENT_CONNECTION_STATUS_REFUSED){
+			_rgb_module->set(LED_COLOR_ORANGE,0b1001000000000);
 		}else{
 			_rgb_module->set(LED_COLOR_GREEN,0b1001000000000);
 		}
