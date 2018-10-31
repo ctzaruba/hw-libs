@@ -15,7 +15,8 @@ MESSAGE_OUTPUT(logarex_output, STRING, STRING, STRING, STRING);
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-Logarex electrometer(X11, X09, X12);
+//Logarex electrometer(X06, X07, X05); // gateway pinset
+Logarex electrometer(X11, X09, X12); // devkit pinset
 
 bool device_present = false;
 
@@ -59,13 +60,15 @@ void pre_init(){
 }
 
 void init(){
-
 }
 
 void loop() {
 
 	// no device(s) -> search
 	if(!device_present){
+
+		// wait to settle
+		Thread::wait(10000);
 
 		to_computer("searching device(s)...\n");
 
@@ -75,6 +78,8 @@ void loop() {
 		} else {
 			to_computer("%d device(s) found\n", device_counter);
 			for(uint32_t i = 0; i<device_counter; i++){
+
+				server_id[0] = 0x00;
 
 				// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
 				for(uint32_t j = 0; j<10; j++){
@@ -108,67 +113,80 @@ void loop() {
 
 		to_computer("reading COSEM = %s\n", cos_object);
 
-		rc = electrometer.send_request(device_list[0], &request, response, &len, &type);
-		if(rc){
-			to_computer("device request failed (error = %d)\n", rc);
+		for(uint32_t j = 0; j<device_counter; j++){
 
-		} else {
+			server_id[0] = 0x00;
 
-			to_computer("request successful; type = %d\n", type);
-
-			to_computer("content len = %d\n", len);
-
-			switch(type){
-			case SML_VALUE_BOOLEAN:
-				break;
-			case SML_VALUE_STRING:
-				break;
-			case SML_VALUE_UINT8:
-				break;
-			case SML_VALUE_UINT16:
-				memcpy(&tmpu16, response, 2);
-				to_computer("result = %d\n", tmpu16);
-				break;
-			case SML_VALUE_UINT32:
-				memcpy(&tmpu32, response, 4);
-
-				to_computer("result = %d\n", tmpu32);
-				break;
-
-			case SML_VALUE_UINT64:
-
-				// recalc to float
-				for(uint32_t i = 0; i<8; i++){
-					tmpf+=(float)(response[i])*(pow(2,i*8));
-				}
-
-				tmpf /= 10000.0;
-
-				to_computer("result = %f\n", tmpf);
-
-				sprintf(value_str, "%.7f", tmpf);
-
-				break;
-
-			case SML_VALUE_INT8:
-				break;
-
-			case SML_VALUE_INT16:
-				break;
-
-			case SML_VALUE_INT32:
-				break;
-
-			case SML_VALUE_INT64:
-				break;
-
+			// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
+			for(uint32_t k = 0; k<10; k++){
+				sprintf(buff8,"%02X", device_list[j].lmn_subsc[k]);
+				strcat(server_id, buff8);
 			}
 
-			to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
-			logarex_output(dev_addr, server_id, cos_object, value_str);
+			// convert addr to ASCjj
+			sprintf(dev_addr, "%02X", device_list[j].addr);
 
+			rc = electrometer.send_request(device_list[j], &request, response, &len, &type);
+			if(rc){
+				to_computer("device request failed (error = %d)\n", rc);
+
+			} else {
+
+				to_computer("request successful; type = %d\n", type);
+
+				to_computer("content len = %d\n", len);
+
+				switch(type){
+				case SML_VALUE_BOOLEAN:
+					break;
+				case SML_VALUE_STRING:
+					break;
+				case SML_VALUE_UINT8:
+					break;
+				case SML_VALUE_UINT16:
+					memcpy(&tmpu16, response, 2);
+					to_computer("result = %d\n", tmpu16);
+					break;
+				case SML_VALUE_UINT32:
+					memcpy(&tmpu32, response, 4);
+
+					to_computer("result = %d\n", tmpu32);
+					break;
+
+				case SML_VALUE_UINT64:
+
+					// recalc to float
+					for(uint32_t i = 0; i<8; i++){
+						tmpf+=(float)(response[i])*(pow(2,i*8));
+					}
+
+					tmpf /= 10000.0;
+
+					to_computer("result = %f\n", tmpf);
+
+					sprintf(value_str, "%.7f", tmpf);
+
+					break;
+
+				case SML_VALUE_INT8:
+					break;
+
+				case SML_VALUE_INT16:
+					break;
+
+				case SML_VALUE_INT32:
+					break;
+
+				case SML_VALUE_INT64:
+					break;
+
+				}
+
+				to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
+				logarex_output(dev_addr, server_id, cos_object, value_str);
+
+			}
 		}
-
 	}
 
 	Thread::wait(1000);
