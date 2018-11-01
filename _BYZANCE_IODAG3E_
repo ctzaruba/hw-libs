@@ -28,7 +28,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   TARGET_CC_SYMBOLS += -DDEVICE_STDIO_MESSAGES=1
   TARGET_CC_SYMBOLS += -DDEVICE_LOWPOWERTIMER=1
   
-  TARGET_CC_SYMBOLS += -DMBEDTLS_USER_CONFIG_FILE=/"mbedtls_entropy_config.h/"
+  TARGET_CC_SYMBOLS += -DMBEDTLS_USER_CONFIG_FILE=\"mbedtls_entropy_config.h\"
   TARGET_CC_SYMBOLS += -DMBEDTLS_ENTROPY_HARDWARE_ALT
 	  
   TARGET_CC_SYMBOLS += -DUSB_STM_HAL=1
@@ -137,6 +137,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP_CellularNetwork.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP_CellularPower.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/cellular/framework/targets/BYZANCE_UBLOX/PPP/BYZANCE_UBLOX_PPP_CellularSIM.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings/FEATURE_LWIP/feature_lwip_is_deprecated.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/deprecated_warnings/FEATURE_NANOSTACK/feature_nanostack_is_deprecated.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/mbed/features/device_key/source/DeviceKey.o

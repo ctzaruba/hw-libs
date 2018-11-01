@@ -3,7 +3,7 @@
         "inherits": ["Target"],
         "core": "Cortex-M4F",
         "progen": {"target": "Byzance-IodaG3E"},
-        "extra_labels_add": ["STM", "STM32F4", "STM32F437", "STM32F437II", "STM32F437xI", "STM_EMAC"],
+        "extra_labels": ["STM", "STM32F4", "STM32F437", "STM32F437II", "STM32F437xI", "STM_EMAC"],
         "supported_toolchains": ["GCC_ARM"],
         "default_toolchain": "GCC_ARM",
         "features": ["LWIP", "COMMON_PAL", "NANOSTACK"],
