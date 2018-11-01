@@ -44,10 +44,11 @@ public:
 	~SMLEncoder();
 
 	/* Public methods */
+
 	// There is no header at the begin and footer at the end
 	SML_Encode_Binary_Result sml_encode_file_binary(SML_File* smlFile);
 
-	// there is one header at the very begin and footer at the very end
+	// there is just one header at the begin and footer at the very end
 	int sml_encode_logarex(SML_File* smlFile, SML_Encode_Binary_Result* msg_out);
 
 	// There is no header at the begin and footer at the end

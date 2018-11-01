@@ -8,7 +8,7 @@ REGISTER_DEBUG(Logarex);
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
-Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc_ll(TX, RX, dir){
+Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc(TX, RX, dir){
 
 	_buff = (uint8_t*)malloc(512);
 
@@ -40,7 +40,7 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 	header.control		= CONTROL_UI;
 
 	// send broadcast header with no data
-	_hdlc_ll.tx(&header, NULL, 0);
+	_hdlc.tx(&header, NULL, 0);
 
 	__DEBUG("broadcast request sent to bus, data len = 0\n");
 
@@ -75,7 +75,7 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 			return -1;
 		}
 
-		rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
+		rc = _hdlc.rx(&header_rx, _buff, &len_in);
 		if(rc){
 			__ERROR("rx rc = %d\n", rc);
 			//return -1;
@@ -164,11 +164,11 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_SYM_HDLC;
 	header.control		= CONTROL_DISC; 	// disconnect
 
-	_hdlc_ll.tx(&header, NULL, 0);
+	_hdlc.tx(&header, NULL, 0);
 
 	__DEBUG("CONTROL_DISC sent\n");
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
+	rc = _hdlc.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -196,10 +196,10 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_SNRM;
 
-	_hdlc_ll.tx(&header, NULL, 0);
+	_hdlc.tx(&header, NULL, 0);
 	__DEBUG("CONTROL_SNRM sent\n");
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
+	rc = _hdlc.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -229,11 +229,11 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
 
-	_hdlc_ll.tx(&header, _res.resultBinary, _res.length);
+	_hdlc.tx(&header, _res.resultBinary, _res.length);
 
 	__DEBUG("CONTROL_I with SML sent, len = %d\n", _res.length);
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
+	rc = _hdlc.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -263,11 +263,11 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.control		= CONTROL_RR; 	//
 
 	Thread::wait(10);
-	_hdlc_ll.tx(&header, _res.resultBinary, _res.length);
+	_hdlc.tx(&header, _res.resultBinary, _res.length);
 	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
 	Thread::wait(10);
 
-	rc = _hdlc_ll.rx(&header_rx, _buff, &len_in);
+	rc = _hdlc.rx(&header_rx, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
@@ -486,21 +486,6 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 			{
 				uint64_t* content = &resp_data->parameterValue->choiceValue.smlValue->choiceValue.uint64;
 
-				/*
-				uint8_t array[8];
-				float result = 0;
-
-				// recalc from uint64_t to float
-				memcpy(array, content, 8);
-				for(uint32_t i = 0; i<8; i++){
-					__TRACE("data[%d] = 0x%02X\n", i, array[i]);
-					result+=(float)(array[i])*(pow(2,i*8));
-				}
-
-				result /= 10000.0;
-
-				__DEBUG("result = %f\n", result);
-				*/
 				memcpy(response, content, 8);
 				*len = 8;
 
