@@ -18,37 +18,6 @@
 
 // Pinout definition for each version
 #if CLV_HW_REVISION == CLV_180711
-	#define CLV_RM_ONOFF 			NC
-	#define CLV_RM_DOWN 			Y12
-	#define CLV_RM_UP 				Y11
-	#define CLV_RM_MAN 				Y14
-	#define CLV_RM_CONN 			NC
-	#define CLV_RM_XX 				Y13
-
-	#define CLV_MCU_M_PWM_1 		Y06
-	#define CLV_MCU_M_DIR_1 		Y22
-	#define CLV_MCU_M_PWR_1 		Y23
-	#define CLV_MCU_M_ERR_1 		Y18
-
-	#define CLV_MCU_M_PWM_2 		Y08
-	#define CLV_MCU_M_DIR_2 		Y21
-	#define CLV_MCU_M_PWR_2 		Y20
-	#define CLV_MCU_M_ERR_2 		Y19
-
-	#define CLV_EM1300_PIN_TX		Y10
-	#define CLV_EM1300_PIN_RX		Y09
-
-	#define CLV_REED_PIN			Y04
-
-	#define CLV_BACKLIGHT_PIN_RELAY	Y24
-	#define CLV_BACKLIGHT_PIN_SENSE	Y25
-
-	#define CLV_PIEZO_PIN			Y26
-
-	#define CLV_RFID_PIN_SDA		Y20
-	#define CLV_RFID_PIN_SCL		Y21
-
-#elif CLV_HW_REVISION == CLV_181018
 	#define CLV_RM_ONOFF 			Y19
 	#define CLV_RM_DOWN 			Y18
 	#define CLV_RM_UP 				Y17
@@ -70,6 +39,37 @@
 	#define CLV_EM1300_PIN_RX		Y09
 
 	#define CLV_REED_PIN			Y23
+
+	#define CLV_BACKLIGHT_PIN_RELAY	Y24
+	#define CLV_BACKLIGHT_PIN_SENSE	Y25
+
+	#define CLV_PIEZO_PIN			Y26
+
+	#define CLV_RFID_PIN_SDA		Y20
+	#define CLV_RFID_PIN_SCL		Y21
+
+#elif CLV_HW_REVISION == CLV_181018
+	#define CLV_RM_ONOFF 			NC
+	#define CLV_RM_DOWN 			Y12
+	#define CLV_RM_UP 				Y11
+	#define CLV_RM_MAN 				Y14
+	#define CLV_RM_CONN 			NC
+	#define CLV_RM_XX 				Y13
+
+	#define CLV_MCU_M_PWM_1 		Y06
+	#define CLV_MCU_M_DIR_1 		Y22
+	#define CLV_MCU_M_PWR_1 		Y23
+	#define CLV_MCU_M_ERR_1 		Y18
+
+	#define CLV_MCU_M_PWM_2 		Y08
+	#define CLV_MCU_M_DIR_2 		Y21
+	#define CLV_MCU_M_PWR_2 		Y20
+	#define CLV_MCU_M_ERR_2 		Y19
+
+	#define CLV_EM1300_PIN_TX		Y10
+	#define CLV_EM1300_PIN_RX		Y09
+
+	#define CLV_REED_PIN			Y04
 
 	#define CLV_BACKLIGHT_PIN_RELAY	Y24
 	#define CLV_BACKLIGHT_PIN_SENSE	Y25
