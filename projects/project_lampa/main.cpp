@@ -3,15 +3,15 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
-#define USE_DALI			1		// DALI interface
-#define USE_ANALOG			1		// Analog output 0-10V
-#define USE_RELAY			1		// 230V relay
-#define USE_METEO			1		// Meteo shield
-#define USE_PHOTO_DIODE		1
-#define USE_OFFLINE_MODE	1
+#define USE_DALI					1			// DALI interface
+#define USE_ANALOG				1			// Analog output 0-10V
+#define USE_RELAY					1			// 230V relay
+#define USE_METEO					1			// Meteo shield
+#define USE_PHOTO_DIODE		1			//LED module
+#define USE_OFFLINE_MODE	1			//Using the device offline
+#define BYZANCE_OVER_USB 	1			//Is it connected to usb?
 
-#define BYZANCE_OVER_USB 	1
-
+// Selecting the serial port
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
@@ -54,12 +54,23 @@ char 				text_array[32];
 	struct		tm * ptm;
 #endif
 
-// Prototyp, který bude vybírat, kam se konzole vypisuje
+/**
+*Function to write in the console
+*/
 void to_computer(const char* format, ...);
 
+/**
+*Funcions to change the analog and Dali values
+*/
 void set_val_analog(float val);
 void set_val_dali(float val);
 
+/**
+*Funcions to get the max and min values from Dali driver
+*/
+#if USE_DALI
+void get_dali_max_min();
+#endif
 
 /**
  * Dimming via analog voltage 0-10V interface.
@@ -75,12 +86,17 @@ ANALOG_INPUT(blocko_dimm_an, {
 /**
  * Dimming via digital DALI interface.
  * Input value from blocko to hardware.
- * Values 0.00 to 1.00 correspond to 0-100% of output power.
+ * Values Min val to Max val correspond to 0-100% of output power.
+ * Min and Max val can be different for different drivers, exaple: 100-250
  */
 #if USE_DALI
 ANALOG_INPUT(blocko_dimm_dali, {
 		set_val_dali(value);
 });
+
+DIGITAL_INPUT(blocko_get_dali_max_min,{get_dali_max_min();});
+ANALOG_OUTPUT(blocko_dali_max);
+ANALOG_OUTPUT(blocko_dali_min);
 #endif
 
 /**
@@ -101,7 +117,9 @@ DIGITAL_INPUT(blocko_rele, {
 #endif
 
 
-// Register output from hardware to blocko
+/**
+* Register output from hardware to blocko
+*/
 #if USE_PHOTO_DIODE
 ANALOG_OUTPUT(blocko_photo_diod);
 MESSAGE_OUTPUT(blocko_photo_diod_string, STRING);
@@ -116,7 +134,8 @@ ANALOG_OUTPUT(blocko_humidity);
 
 
 /**
- * Main PRE init function.
+ * pre init function.
+ * to start serial connection and set the debug  level
  */
 void pre_init(){
 	#if BYZANCE_OVER_USB
@@ -132,8 +151,10 @@ void pre_init(){
 
 
 /**
- * Main init function.
+ * Init function.
+ * Initialize variables and interfaces.
  */
+
 void init(){
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
@@ -165,18 +186,13 @@ void init(){
 	 */
 
 	Thread::wait(1000);
-
 	// request min level
 	dali.send(BROADCAST_C, 0xA2);
-
 	dali_min = dali.recieve();
-
 	// wait after receive
 	Thread::wait(100);
-
 	// request max level
 	dali.send(BROADCAST_C, 0xA1);
-
 	dali_max = dali.recieve();
 #endif
 
@@ -226,7 +242,6 @@ void loop(){
 	Thread::wait(20);
 	sprintf(text_array, "Temp2=%3.1f. Humidity=%3.1f\n", t, h);
 	to_computer(text_array);
-
 	Thread::wait(5000);
 #endif
 
@@ -276,7 +291,6 @@ void loop(){
 				rele_out = 1;
 				set_val_analog(1.0);
 				set_val_dali(1.0);
-
 			}
 		}
 
@@ -288,6 +302,11 @@ void loop(){
 
 }
 
+/**
+ * Dimming via analog voltage 0-10V interface.
+ * Input value from blocko to hardware.
+ * Values 0.00 to 1.00 correspond to 0-100% of output power .
+ */
 #if USE_ANALOG
 void set_val_analog(float val){
 
@@ -302,13 +321,21 @@ void set_val_analog(float val){
 }
 #endif
 
+/**
+ * Dimming via digital DALI interface.
+ * Input value from blocko to hardware.
+ * Values Min val to Max val correspond to 0-100% of output power.
+ * Min and Max val can be different for different drivers, exaple: 100-250
+ */
 #if USE_DALI
 void set_val_dali(float val){
 
-	// rescale diming
-	int my_val =  (int)(dali_min + val * (float)(dali_max - dali_min));
+	to_computer("Dali max value:%d \n",dali_max);
+	to_computer("Dali min value:%d \n",dali_min);
 
-	to_computer("Dimming level to DALI itf from Blocko = %d (%4.2f)\n", my_val, val);
+	int my_val = val;
+
+	to_computer("Dimming level to DALI interface from Blocko = %d\n", my_val);
 
 	if((my_val >= 0) || (my_val <= 255)){
 		dali.send(BROADCAST_DP, my_val);
@@ -317,12 +344,25 @@ void set_val_dali(float val){
 		to_computer("Diming to DALI - invalid input.\n");
 	}
 }
+/**
+ * Getter for max and min values .
+ * if driver is absent or not responding the values will be -1
+ *
+ */
+void get_dali_max_min(){
+
+	blocko_dali_max(dali_max);
+	to_computer("Dali max value:%d \n",dali_max);
+	blocko_dali_min(dali_min);
+	to_computer("Dali min value:%d \n",dali_min);
+	
+}
+
 #endif
 
 void to_computer(const char* format, ...){
 	char buffer[256];
-
-	va_list arg;
+ 	va_list arg;
 	va_start (arg, format);
 	vsnprintf(buffer, 256, format, arg);
 	va_end (arg);
@@ -334,6 +374,3 @@ void to_computer(const char* format, ...){
 	#endif
 
 }
-
-
-
