@@ -22,7 +22,7 @@
  */
 #include "MbedCRC.h"
 
-#define HDLC_FRAME_LENGTH	512
+#define HDLC_FRAME_LENGTH	256
 
 #define PFBIT	(1<<4)
 
@@ -79,28 +79,47 @@ class HDLC{
 
 	public:
 
-		/* HDLC Asynchronous framing */
-		/* The frame boundary octet is 01111110, (7E in hexadecimal notation) */
+		// HDLC Asynchronous framing
+		// The frame boundary octet is 01111110, (7E in hexadecimal notation)
 		const static uint8_t FRAME_BOUNDARY_OCTET = 0x7E;
 
-		/* A "control escape octet", has the bit sequence '01111101', (7D hexadecimal) */
+		// A "control escape octet", has the bit sequence '01111101', (7D hexadecimal)
 		const static uint8_t CONTROL_ESCAPE_OCTET = 0x7D;
 
-		/* If either of these two octets appears in the transmitted data, an escape octet is sent, */
-		/* followed by the original data octet with bit 5 inverted */
+		// If either of these two octets appears in the transmitted data, an escape octet is sent,
+		// followed by the original data octet with bit 5 inverted
 		const static uint8_t INVERT_OCTET = 0x20;
 
-		/* The frame check sequence (FCS) is a 16-bit CRC-CCITT */
-		const static uint16_t CRC16_CCITT_INIT_VAL = 0xFFFF;
+		// The frame check sequence (FCS) is a 16-bit CRC-CCITT
+		const static uint16_t CRC16_CCITT_INIT_VAL	= 0xFFFF;
 		const static uint16_t CRC16_CCITT_FINAL_VAL = 0xFFFF;
-
-		int	tx(hdlc_header* header, const uint8_t* buff, uint32_t len);
-
-		int	rx(hdlc_header* header, uint8_t* buff, uint32_t *len, uint32_t timeout = 1000);
 
 		HDLC(PinName TX, PinName RX, PinName dir);
 
+		int init();
+
+		int detach();
+
 		~HDLC();
+
+		/*
+		 * @param	header	HDLC header to send
+		 * @param	buff	buffer to send out (might be null pointer if there is just a header)
+		 * @param	len		length of the buffer in bytes (might be 0 if there is just a header)
+		 * @return	== 0	OK
+		 * @return	!= 0	error code
+		 */
+		int	tx(hdlc_header* header, const uint8_t* buff, uint32_t len);
+
+		/*
+		 * @param	header	received HDLC header
+		 * @param	buff	received data (might be null pointer if there is just a header)
+		 * @param	len		length of the received buffer in bytes (might be 0 if there is just a header)
+		 * @param	timeout	receive timeout in ms
+		 * @return	== 0	OK
+		 * @return	!= 0	error code
+		 */
+		int	rx(hdlc_header* header, uint8_t* buff, uint32_t *len, uint32_t timeout = 1000);
 
 		void baud(int baud);
 
@@ -126,7 +145,7 @@ class HDLC{
 	    char*	_buff_tx;
 	    char*	_buff_rx;
 
-		Serial		_serial;
+		Serial*		_serial;
 		DigitalOut	_dir;
 
 		Callback<void(void)> _msg_received_callback;

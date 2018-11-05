@@ -6,11 +6,19 @@ REGISTER_DEBUG(HDLC);
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
-HDLC::HDLC(PinName TX, PinName RX, PinName dir): _serial(TX, RX), _dir(dir){
+HDLC::HDLC(PinName TX, PinName RX, PinName dir): _dir(dir){
 
-	_serial.attach(callback(this, &HDLC::received_char), Serial::RxIrq);
+	/*
+	 * TODO: move mallocs to init, because constructor cannot have return value
+	 */
+	_serial = new Serial(TX, RX);
+	if(_serial == NULL){
+		return;
+	}
 
-	_serial.baud(921600);
+	_serial->attach(callback(this, &HDLC::received_char), Serial::RxIrq);
+
+	_serial->baud(921600);
 
 	_buff_rx = (char*)malloc(HDLC_FRAME_LENGTH);
 	if(_buff_rx == NULL){
@@ -27,6 +35,10 @@ HDLC::HDLC(PinName TX, PinName RX, PinName dir): _serial(TX, RX), _dir(dir){
 	_dir = 0;
 }
 
+int HDLC::init(){
+
+}
+
 HDLC::~HDLC(){
 	delete[] _buff_rx;
 	delete[] _buff_tx;
@@ -34,36 +46,42 @@ HDLC::~HDLC(){
 
 
 void HDLC::baud(int baud){
-	_serial.baud(baud);
+	_serial->baud(baud);
 }
 
-/* Wrap given data in HDLC frame and send it out byte at a time*/
 int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 
 	int tx_len = 0;
+	int rc = 0;
 
-	// check data
+	// check data lenght
 	if (len > HDLC_FRAME_LENGTH) {
+		__ERROR("data too big\n");
 		return -1;
 	}
 
 	// create header
-	uint8_t		head_buff[32];
+	uint8_t		head_buff[16];
 	uint32_t	head_len = 0;
 
 	// enable PFBIT by default (pass communication token to device)
 	header->control |= PFBIT;
 
 	create_hdlc_header(header, len, head_buff, &head_len);
-	__INFO("tx head len = %d\n", head_len);
-	__INFO("tx data len = %d\n", len);
+	__INFO("tx head len = %d, data len = %d\n", head_len, len);
 
 	parse_control(header->control);
 
+	__INFO("parse passed\n");
+
+	// check header + data lenght
+	if ((head_len + len) > HDLC_FRAME_LENGTH) {
+		__ERROR("data too big\n");
+		return -1;
+	}
+
+	// packet contains data
 	if(len){
-		/*
-		 * TODO: remove "test" array and calculate CRC without it
-		 */
 		// copy header
 		memcpy(_buff_tx, head_buff, head_len);
 		tx_len += head_len;
@@ -85,7 +103,11 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 		__TRACE("tx = %d\n", tx_len);
 	}
 
+	__INFO("writing...\n");
+
 	_dir = 1;
+
+	__INFO("dir ok\n");
 
 	// start frame
 	sendChar(FRAME_BOUNDARY_OCTET);
@@ -115,9 +137,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 
 	_dir = 0;
 
-	__TRACE("data sent\n");
-
-	return true;
+	return 0;
 }
 
 int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout){
@@ -267,13 +287,29 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	__TRACE("returning 0\n");
 
+	/*
+	 * Throw away any other rx messages (if any)
+	 */
+	evt = _mail_box.get(0);
+
+	// no msg to read
+	if (evt.status != osEventMail) {
+		__WARNING("no other msg to read\n");
+		return 0;
+	}
+
+	//rx = (hdlc_rx*)evt.value.p;
+
+	_mail_box.free(rx);
+
+	__ERROR("unexpected msg, len = %d\n", rx->len);
 	return 0;
 
 }
 
 void HDLC::sendChar(uint8_t data){
 
-	_serial.putc(data);
+	_serial->putc(data);
 
 }
 
@@ -282,9 +318,9 @@ void HDLC::received_char(){
 	static char c = 0;
 
 	do{
-		c = _serial.getc();
+		c = _serial->getc();
 		inputReceivedChar(c);
-	} while(_serial.readable());
+	} while(_serial->readable());
 
 }
 
@@ -329,7 +365,14 @@ int HDLC::create_hdlc_header(const hdlc_header* header, uint32_t data_len, uint8
 /* Function to find valid HDLC frame from incoming data */
 void HDLC::inputReceivedChar(uint8_t data){
 
+	__disable_irq();
+
+	/*
+	 * NOTE: THIS IS AN INTERRUPT
+	 * LOGGER DOESN'T WORK HERE
+	 */
     static uint32_t	_frame_position;
+
 
 	// end of flag
 	if (data == FRAME_BOUNDARY_OCTET) {
@@ -339,12 +382,23 @@ void HDLC::inputReceivedChar(uint8_t data){
 			hdlc_rx *packet = NULL;
 
 			packet = _mail_box.calloc(0);
+			if(packet == NULL){
+				_frame_position = 0;
+				__enable_irq();
+				return;
+			}
 
 			memcpy(packet->data, _buff_rx, _frame_position);
 
 			packet->len = _frame_position;
 
-			_mail_box.put(packet);
+			osStatus rc;
+			rc = _mail_box.put(packet);
+			if(rc!=osOK){
+				_frame_position = 0;
+				__enable_irq();
+				return;
+			}
 
 			// notify user
 			if(_msg_received_callback){
@@ -354,12 +408,20 @@ void HDLC::inputReceivedChar(uint8_t data){
 		}
 
 		_frame_position = 0;
+		__enable_irq();
 		return;
+	}
+
+	// buffer overflow
+	if(_frame_position>=HDLC_FRAME_LENGTH){
+		_frame_position = 0;
 	}
 
 	_buff_rx[_frame_position] = data;
 
 	_frame_position++;
+
+	__enable_irq();
 }
 
 void HDLC::attach_msg_received(void (*function)(void)) {
@@ -421,5 +483,7 @@ int HDLC::parse_control(uint8_t control){
 
 	// every frame type has P/F bit
 	__DEBUG("P/F  = %d\n", (control&PFBIT)>>4); // bit 4
+
+	return 0;
 
 }
