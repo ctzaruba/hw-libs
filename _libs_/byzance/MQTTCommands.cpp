@@ -174,12 +174,11 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			_part_index_expected	= tmp32;
 			_bin_crc_calculated = 0;
 
-			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);//This line must be deleted after a new version of Homer is released
+
 			__WARNING("Calculating crc start\n");
 			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated);
 			__WARNING("Calculating crc end\n");
-			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);//This line must be deleted after a new version of Homer is released
-			// BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INCOMPLETE);//This line must be uncommented after a new version of Homer is released
+			 BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INCOMPLETE);
 
 
 			BinManager::upload_start();

@@ -8,17 +8,9 @@
 #ifndef MOTORSMANAGER_H_
 #define MOTORSMANAGER_H_
 
+#include "PinoutCLV.h"
 #include "EC310.h"
 
-#define MCU_M_PWM_1 Y06
-#define MCU_M_DIR_1 Y03
-#define MCU_M_PWR_1 Y04
-#define MCU_M_ERR_1 Y05
-
-#define MCU_M_PWM_2 Y08
-#define MCU_M_DIR_2 Y12
-#define MCU_M_PWR_2 Y13
-#define MCU_M_ERR_2 Y14
 
 enum{
 	MM_MotorsStopped = 0,
@@ -34,8 +26,8 @@ public:
 		if(!_initiased){
 			_owner = NULL;
 			_initiased = true;
-			_motor_bot = new EC310(MCU_M_PWM_1, MCU_M_DIR_1, MCU_M_PWR_1, MCU_M_ERR_1);
-			_motor_top = new EC310(MCU_M_PWM_2, MCU_M_DIR_2, MCU_M_PWR_2, MCU_M_ERR_2);
+			_motor_bot = new EC310(CLV_MCU_M_PWM_1, CLV_MCU_M_DIR_1, CLV_MCU_M_PWR_1, CLV_MCU_M_ERR_1);
+			_motor_top = new EC310(CLV_MCU_M_PWM_2, CLV_MCU_M_DIR_2, CLV_MCU_M_PWR_2, CLV_MCU_M_ERR_2);
 			_motor_bot->attach_error_callback(&MotorsManager::_motor_error_cb);
 			_motor_top->attach_error_callback(&MotorsManager::_motor_error_cb);
 			_running_direction = false;

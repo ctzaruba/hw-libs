@@ -12,6 +12,7 @@
 #include "mbed.h"
 #include "byzance.h"
 
+#include "PinoutCLV.h"
 #include "EM1300.h"
 #include "EC310.h"
 #include "RMController.h"
@@ -20,12 +21,7 @@
 #include "MotorsManager.h"
 #include "InterruptLogger.h"
 
-#define RM_ONOFF 	Y19
-#define RM_DOWN 	Y18
-#define RM_UP 		Y17
-#define RM_MAN 		Y16
-#define RM_CONN 	Y15
-#define RM_XX 		Y22
+
 
 
 #define ROLLERDRIVE_CHANGER_PERIOD_MIN		((uint32_t) 5000)	// ms
@@ -246,15 +242,21 @@ protected:
 		InterruptLogger::init(&evt);
 
 		//init piezo
-		piezo = new PwmOut(Y26);
+		piezo = new PwmOut(CLV_PIEZO_PIN);
 		piezo->write(0.0);
 		piezo->period_us(336);
 
-
+		piezo->write(0.5);
+		Thread::wait(250);
+		piezo->write(0.0);
+		Thread::wait(250);
+		piezo->write(0.5);
+		Thread::wait(250);
+		piezo->write(0.0);
 
 
 		//init and handle barcode reader
-		br = new EM1300(Y10,Y09);
+		br = new EM1300(CLV_EM1300_PIN_TX,CLV_EM1300_PIN_RX);
 		if(br->get_state()){
 			_handle_error_event(ROLLER_ERROR_BARCODE_READER_INIT);
 			printf("barcode reader init error %d\n",br->get_state());
@@ -268,7 +270,7 @@ protected:
 		pm.attach_epic_error_cb(evt.event(callback(this,&RollerManager::_epic_error_occured)));
 
 		//init and handle remote controller after power on
-		rm = new RMController(RM_ONOFF, RM_DOWN, RM_UP, RM_MAN, RM_CONN, RM_XX);
+		rm = new RMController(CLV_RM_ONOFF, CLV_RM_DOWN, CLV_RM_UP, CLV_RM_MAN, CLV_RM_CONN, CLV_RM_XX);
 		rm->attach_pushed(evt.event(this, &RollerManager::button_pushed));
 		rm->attach_released(evt.event(this, &RollerManager::button_released));
 		if(rm->get_state(RMControllerMAN) && br->get_state() == EM1300_CONFIGURED){
