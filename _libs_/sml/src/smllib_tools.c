@@ -29,7 +29,7 @@
 SML_Boolean bigendian_check(void) {
 	int no = 1;
 	char *chk = (char*)&no;
-	return (chk[0] == 1 ? FALSE : TRUE);
+	return (chk[0] == 1 ? SML_TYPE_FALSE : SML_TYPE_TRUE);
 }
 
 void endian_swap16(uint16_t* x) {

@@ -197,7 +197,7 @@ uint8_t SMLParser::sml_transport_parse_message(const unsigned char* smlBinary, u
 			bufferSize = 0;
 		}
 		else if((buffer & 0xFFFFFFFFFF) == 0x1B1B1B1B1A) {
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap64(&buffer);
 			}
 			memmove(outPtr, ((unsigned char*)(&buffer))+5, (uint16_t)(bufferSize-5));
@@ -206,7 +206,7 @@ uint8_t SMLParser::sml_transport_parse_message(const unsigned char* smlBinary, u
 			break;
 		}
 		else if(bufferSize % 8 == 0 || (*inPtr != 0x1B && *(inPtr+1) == 0x1B)) {
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap64(&buffer);
 			}
 			memmove(outPtr, ((unsigned char*)(&buffer)) + (8 - bufferSize), bufferSize);
@@ -223,7 +223,7 @@ uint8_t SMLParser::sml_transport_parse_message(const unsigned char* smlBinary, u
 	*/
 
 	crc16 = p_calc_crc((uint8_t*)smlBinary + *offset, (uint32_t)((inPtr + 1) - (smlBinary + *offset)));
-	if(bigendian_check() == FALSE) {
+	if(bigendian_check() == SML_TYPE_FALSE) {
 		endian_swap16(&crc16);
 	}
 	if(*((uint16_t*)(inPtr + 1)) != crc16) {
@@ -1414,13 +1414,13 @@ uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t 
 		}
 		else if(tl_value == 2) {
 			*((int16_t*)value) = *((int16_t*)(smlBinary+*offset));
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap16((uint16_t*)value);
 			}
 		}
 		else if(tl_value == 4) {
 			*((int32_t*)value) = *((int32_t*)(smlBinary+*offset));
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap32((uint32_t*)value);
 			}
 		}
@@ -1431,7 +1431,7 @@ uint8_t SMLParser::p_sml_parse_integer(const unsigned char* smlBinary, uint32_t 
 			// this is correct
 			memcpy(value, smlBinary+*offset, 8);
 
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap64((uint64_t*)value);
 			}
 		}
@@ -1480,13 +1480,13 @@ uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t
 		}
 		else if(tl_value == 2) {
 			*((uint16_t*)value) = *((uint16_t*)(smlBinary+*offset));
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap16((uint16_t*)value);
 			}
 		}
 		else if(tl_value == 4) {
 			*((uint32_t*)value) = *((uint32_t*)(smlBinary+*offset));
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap32((uint32_t*)value);
 			}
 		}
@@ -1497,7 +1497,7 @@ uint8_t SMLParser::p_sml_parse_unsigned(const unsigned char* smlBinary, uint32_t
 			// this is correct
 			memcpy(value, smlBinary+*offset, 8);
 
-			if(bigendian_check() == FALSE) {
+			if(bigendian_check() == SML_TYPE_FALSE) {
 				endian_swap64((uint64_t*)value);
 			}
 		}
@@ -1561,13 +1561,13 @@ uint8_t SMLParser::p_sml_parse_integer_optional(const unsigned char* smlBinary, 
 	}
 	else if(tl_value == 2) {
 		**((int16_t**)value) = *((int16_t*)(smlBinary+*offset));
-		if(bigendian_check() == FALSE) {
+		if(bigendian_check() == SML_TYPE_FALSE) {
 			endian_swap16(*((uint16_t**)value));
 		}
 	}
 	else if(tl_value == 4) {
 		**((int32_t**)value) = *((int32_t*)(smlBinary+*offset));
-		if(bigendian_check() == FALSE) {
+		if(bigendian_check() == SML_TYPE_FALSE) {
 			endian_swap32(*((uint32_t**)value));
 		}
 	}
@@ -1578,7 +1578,7 @@ uint8_t SMLParser::p_sml_parse_integer_optional(const unsigned char* smlBinary, 
 		// this is correct
 		memcpy(*value, smlBinary+*offset, 8);
 
-		if(bigendian_check() == FALSE) {
+		if(bigendian_check() == SML_TYPE_FALSE) {
 			endian_swap64(*((uint64_t**)value));
 		}
 	}
@@ -1635,13 +1635,13 @@ uint8_t SMLParser::p_sml_parse_unsigned_optional(const unsigned char* smlBinary,
 	}
 	else if(tl_value == 2) {
 		**((uint16_t**)value) = *((uint16_t*)(smlBinary+*offset));
-		if(bigendian_check() == FALSE) {
+		if(bigendian_check() == SML_TYPE_FALSE) {
 			endian_swap16(*((uint16_t**)value));
 		}
 	}
 	else if(tl_value == 4) {
 		**((uint32_t**)value) = *((uint32_t*)(smlBinary+*offset));
-		if(bigendian_check() == FALSE) {
+		if(bigendian_check() == SML_TYPE_FALSE) {
 			endian_swap32(*((uint32_t**)value));
 		}
 	}
@@ -1650,7 +1650,7 @@ uint8_t SMLParser::p_sml_parse_unsigned_optional(const unsigned char* smlBinary,
 		//**((uint64_t**)value) = *((uint64_t*)(smlBinary+*offset));
 		// this is correct
 		memcpy(*value, smlBinary+*offset, 8);
-		if(bigendian_check() == FALSE) {
+		if(bigendian_check() == SML_TYPE_FALSE) {
 			endian_swap64(*((uint64_t**)value));
 		}
 	}

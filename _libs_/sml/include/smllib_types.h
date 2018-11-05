@@ -91,8 +91,8 @@ typedef uint64_t uintptr_t;
 #define SML_STATUS_UINT64	0x04
 
 /*** Misc ***/
-#define TRUE 0x01
-#define FALSE 0x00
+#define SML_TYPE_TRUE	0x01
+#define SML_TYPE_FALSE	0x00
 
 /*** SML typedefs ***/
 typedef enum TL_FieldType {

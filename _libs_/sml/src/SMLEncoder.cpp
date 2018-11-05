@@ -1276,7 +1276,7 @@ SML_Encode_Binary_Result SMLEncoder::p_sml_encode_primitive_type(void* in_ptr, T
 		(char*)in_ptr,
 		length
 	);
-	if((type == SML_TYPE_INTEGER || type == SML_TYPE_UNSIGNED) && length > 1 && bigendian_check() == FALSE) {
+	if((type == SML_TYPE_INTEGER || type == SML_TYPE_UNSIGNED) && length > 1 && bigendian_check() == SML_TYPE_FALSE) {
 		if(length == sizeof(uint16_t)) {
 			endian_swap16((uint16_t*)(result.resultBinary+tl_Value.length));
 		}
