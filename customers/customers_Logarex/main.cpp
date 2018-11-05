@@ -60,15 +60,16 @@ void pre_init(){
 }
 
 void init(){
+
+	// wait to settle
+	Thread::wait(10000);
+
 }
 
 void loop() {
 
 	// no device(s) -> search
 	if(!device_present){
-
-		// wait to settle
-		Thread::wait(10000);
 
 		to_computer("searching device(s)...\n");
 
@@ -123,7 +124,7 @@ void loop() {
 				strcat(server_id, buff8);
 			}
 
-			// convert addr to ASCjj
+			// convert addr to ASCII
 			sprintf(dev_addr, "%02X", device_list[j].addr);
 
 			rc = electrometer.send_request(device_list[j], &request, response, &len, &type);
@@ -186,6 +187,8 @@ void loop() {
 				logarex_output(dev_addr, server_id, cos_object, value_str);
 
 			}
+
+			//Thread::wait(50);
 		}
 	}
 

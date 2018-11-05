@@ -22,7 +22,7 @@ uint32_t tmp32 = 0;
 
 cosem_obj request;
 
-char		response[32];
+char		response[128];
 uint32_t	len = 0;
 uint8_t		type = 0;
 
