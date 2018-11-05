@@ -65,6 +65,8 @@ public:
 	static void	restartbl(picojson::value& json_data_incomming);
 	static void	version(picojson::value& json_data_incomming);
 	static void	mac(picojson::value& json_data_incomming);
+	static void	imsi(picojson::value& json_data_incomming);
+	static void	iccid(picojson::value& json_data_incomming);
 	static void	ip(picojson::value& json_data_incomming);
 	static void	memsize(picojson::value& json_data_incomming);
 	static void	datetime(picojson::value& json_data_incomming);
@@ -136,6 +138,8 @@ const struct_mqtt_topic inf_topics[] = {
 	{"restartbl", 				MQTTInfo::restartbl},
 	{"version",					MQTTInfo::version},
 	{"mac",						MQTTInfo::mac},
+	{"imsi", 					MQTTInfo::imsi},
+	{"iccid",					MQTTInfo::iccid},
 	{"ip", 						MQTTInfo::ip},
 	{"memsize",					MQTTInfo::memsize},
 	{"datetime", 				MQTTInfo::datetime},

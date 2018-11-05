@@ -77,6 +77,8 @@ void MQTTInfo::target(picojson::value& json_data_incomming){
 
 }
 
+
+
 void MQTTInfo::cpuload(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);
@@ -369,6 +371,41 @@ void MQTTInfo::mac(picojson::value& json_data_incomming){
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
 	return;
+
+}
+
+void MQTTInfo::imsi(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+	__TRACE("homer is requesting imsi\n");
+
+	const char *imsi;
+	imsi = Byzance::get_imsi();
+
+	(*_result.json_out)["imsi"] = picojson::value(imsi);
+	__INFO("imsi: %s\n", imsi);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
+}
+
+void MQTTInfo::iccid(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+	__TRACE("homer is requesting iccid\n");
+
+	const char *iccid;
+	iccid = Byzance::get_iccid();
+
+	(*_result.json_out)["iccid"] = picojson::value(iccid);
+	__INFO("iccid: %s\n", iccid);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
 
 }
 

@@ -30,9 +30,17 @@ public:
     BYZANCE_UBLOX_PPP_CellularSIM(ATHandler &atHandler);
     virtual ~BYZANCE_UBLOX_PPP_CellularSIM();
 
+    /**
+    Public static getter foo IMSI code 
+    */
     static char* get_imsi_str();
 
+
+    /**
+    Public static getter foo ICCID code 
+    */
     static char* get_iccid_str();
+
 
     virtual nsapi_error_t get_imsi(char *imsi);
 

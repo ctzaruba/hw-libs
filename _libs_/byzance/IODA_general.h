@@ -452,6 +452,24 @@ class Byzance {
 	 */
 	static NetworkInterface** get_itf();
 
+	/** Get IMSI
+	 *
+	 * Get SIM card International Mobile Subscriber Identity
+	 *
+	 * \return IMSI in ASCII format of 15 digits 
+	 */
+	static const char* get_imsi();
+
+
+	/** Get ICCID 
+	 *
+	 * Get SIM card ICCID
+	 *
+	 * \return ICCID in ASCII format of 18 digits
+	 */
+	static const char* get_iccid();
+
+
 	/** Get IP address
 	 *
 	 * Get IPv4 or IPv6 address

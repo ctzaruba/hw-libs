@@ -36,6 +36,7 @@
 #include "EasyCellularConnection.h"
 #include "CellularCommon.h"
 #include "struct_defaults.h"
+#include "BYZANCE_UBLOX_PPP_CellularSIM.h"
 
 REGISTER_DEBUG(byzance);
 
@@ -811,6 +812,32 @@ Byzance_Err_TypeDef Byzance::disconnect() {
 NetworkInterface** Byzance::get_itf(){
 
 	return &_itf;
+
+}
+
+const char* Byzance::get_imsi(){
+
+	const char* tm = BYZANCE_UBLOX_PPP_CellularSIM::get_imsi_str();
+
+	if(tm == NULL){
+		return "000000000000000";
+	}
+
+	return tm; 
+
+}
+
+
+const char* Byzance::get_iccid(){
+
+	const char* tm = BYZANCE_UBLOX_PPP_CellularSIM::get_iccid_str();
+
+	if(tm == NULL){
+		return "000000000000000000";
+	}
+
+	return tm; 
+
 
 }
 
