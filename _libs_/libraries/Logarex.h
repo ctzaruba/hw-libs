@@ -17,6 +17,9 @@
 #define HDLC_ADDR_BROADCAST	0x7F
 #define HDLC_ADDR_SMGW		0x01
 
+#define LOGAREX_BUFF_SIZE	256
+#define LOGAREX_BIN_SIZE	256
+
 struct hdlc_slave {
 	uint8_t addr;
 	uint8_t slot;
@@ -52,7 +55,7 @@ class Logarex{
 		int parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type);
 		uint32_t	_device_counter;
   
-		HDLC _hdlc;
+		HDLC* _hdlc;
 
 		uint8_t* _buff;
 

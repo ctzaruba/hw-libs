@@ -8,14 +8,27 @@ REGISTER_DEBUG(Logarex);
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
-Logarex::Logarex(PinName TX, PinName RX, PinName dir): _hdlc(TX, RX, dir){
+Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 
-	_buff = (uint8_t*)malloc(512);
+	_hdlc = new HDLC(TX, RX, dir);
+	if(_hdlc == NULL){
+		__ERROR("MALLOC FAILED\n");
+		return;
+	}
 
-	_res.resultBinary = (unsigned char*)malloc(512);
+	/*
+	 * TODO: move mallocs to init function, because constructor canot return any value
+	 */
+	_buff = (uint8_t*)malloc(LOGAREX_BUFF_SIZE);
+	if(_buff == NULL){
+		__ERROR("MALLOC FAILED\n");
+		return;
+	}
+
+	_res.resultBinary = (unsigned char*)malloc(LOGAREX_BIN_SIZE);
 	if(_res.resultBinary == NULL){
 		__ERROR("MALLOC FAILED\n");
-		while(1);
+		return;
 	}
 
 	_device_counter = 0;
@@ -34,23 +47,23 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 	*len = 0;
 
 	hdlc_header header;
+
 	header.addr_dest	= HDLC_ADDR_BROADCAST;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_UI;
 
+	__DEBUG("sending header\n");
 	// send broadcast header with no data
-	_hdlc.tx(&header, NULL, 0);
+	_hdlc->tx(&header, NULL, 0);
 
 	__DEBUG("broadcast request sent to bus, data len = 0\n");
 
-	// receive response, which should be struct with device informations
-	hdlc_header	header_rx;
 
 	int rc = 0;
 
     Countdown count;
-    count.countdown_ms(2000);
+    count.countdown_ms(1000);
 
 	while(1){
 
@@ -75,22 +88,22 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 			return -1;
 		}
 
-		rc = _hdlc.rx(&header_rx, _buff, &len_in);
+		__DEBUG("receiving response\n");
+		rc = _hdlc->rx(&header, _buff, &len_in);
 		if(rc){
 			__ERROR("rx rc = %d\n", rc);
 			//return -1;
 			continue;
 		}
 
-		__TRACE("rx header addr_dest = 0x%02X\n", header_rx.addr_dest);
-		__TRACE("rx header addr_src  = 0x%02X\n", header_rx.addr_src);
-		__TRACE("rx header protocol  = 0x%02X\n", header_rx.protocol);
-		__TRACE("rx header control   = 0x%02X\n", header_rx.control);
+		__TRACE("rx header addr_dest = 0x%02X\n", header.addr_dest);
+		__TRACE("rx header addr_src  = 0x%02X\n", header.addr_src);
+		__TRACE("rx header protocol  = 0x%02X\n", header.protocol);
+		__TRACE("rx header control   = 0x%02X\n", header.control);
 
-		// there must be "CONTROL_UI" in header_rx.control with FBIT enabled
-		if(header_rx.control != CONTROL_UI){
-			__ERROR("There is no CONTROL_UI in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UI, header_rx.control);
-			//return -11;
+		// there must be "CONTROL_UI" in header.control with FBIT enabled
+		if(header.control != CONTROL_UI){
+			__ERROR("There is no CONTROL_UI in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UI, header.control);
 			continue;
 		}
 
@@ -99,7 +112,6 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 		//invalid size
 		if(len_in!=sizeof(hdlc_slave)){
 			__ERROR("invalid RX data size = %d, expected = %d\n", len_in, sizeof(hdlc_slave));
-			//return -2;
 			continue;
 		}
 
@@ -126,9 +138,8 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 		}
 
 		// check if packet source addr == _device.addr
-		if(header_rx.addr_src!=tmp_dev->addr){
+		if(header.addr_src!=tmp_dev->addr){
 			__ERROR("receive struct contains different address than specified in source of msg\n");
-			//return -3;
 			continue;
 		}
 
@@ -149,7 +160,7 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	int rc = 0;
 
 	hdlc_header header;
-	hdlc_header	header_rx;
+	//hdlc_header	header;
 
 	Timer t;
 	t.start();
@@ -164,24 +175,24 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_SYM_HDLC;
 	header.control		= CONTROL_DISC; 	// disconnect
 
-	_hdlc.tx(&header, NULL, 0);
+	__DEBUG("sending header\n");
+	rc = _hdlc->tx(&header, NULL, 0);
 
-	__DEBUG("CONTROL_DISC sent\n");
-
-	rc = _hdlc.rx(&header_rx, _buff, &len_in);
+	__DEBUG("receiving response\n");
+	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
 	}
 
-	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
-	__TRACE("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header.protocol);
+	__TRACE("control	= 0x%02X\n", header.control);
 
-	// there must be "CONTROL_DM" in header_rx.control
-	if((header_rx.control != CONTROL_DM) && (header_rx.control != CONTROL_RNR) && (header_rx.control != CONTROL_I) && (header_rx.control != CONTROL_UA) && (header_rx.control != CONTROL_RR) && (header_rx.control != CONTROL_UI)){
-		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR or CONTROL_UI in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, CONTROL_UI, header_rx.control);
+	// there must be "CONTROL_DM" in header.control
+	if((header.control != CONTROL_DM) && (header.control != CONTROL_RNR) && (header.control != CONTROL_I) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_UI)){
+		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR or CONTROL_UI in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, CONTROL_UI, header.control);
 		return -11;
 	}
 
@@ -196,23 +207,24 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_SNRM;
 
-	_hdlc.tx(&header, NULL, 0);
-	__DEBUG("CONTROL_SNRM sent\n");
+	__DEBUG("sending header\n");
+	rc = _hdlc->tx(&header, NULL, 0);
 
-	rc = _hdlc.rx(&header_rx, _buff, &len_in);
+	__DEBUG("receiving response\n");
+	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
 	}
 
-	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
-	__TRACE("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header.protocol);
+	__TRACE("control	= 0x%02X\n", header.control);
 
-	// there must be "CONTROL_UA" or "CONTROL_DM" in header_rx.control
-	if((header_rx.control != CONTROL_UA)&&(header_rx.control != CONTROL_DM)){
-		__ERROR("There is no CONTROL_UA or CONTROL_DM in response (expected 0x%02X or expected 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, header_rx.control);
+	// there must be "CONTROL_UA" or "CONTROL_DM" in header.control
+	if((header.control != CONTROL_UA) && (header.control != CONTROL_DM) && (header.control != CONTROL_I) && (header.control != CONTROL_RNR)){
+		__ERROR("There is no CONTROL_UA or CONTROL_DM or CONTROL_I or CONTROL_RNR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, CONTROL_I, CONTROL_RNR, header.control);
 		return -12;
 	}
 
@@ -229,24 +241,25 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
 
-	_hdlc.tx(&header, _res.resultBinary, _res.length);
+	__DEBUG("sending data, len = %d\n", _res.length);
+	rc = _hdlc->tx(&header, _res.resultBinary, _res.length);
 
 	__DEBUG("CONTROL_I with SML sent, len = %d\n", _res.length);
 
-	rc = _hdlc.rx(&header_rx, _buff, &len_in);
+	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
 	}
 
-	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
-	__TRACE("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header.protocol);
+	__TRACE("control	= 0x%02X\n", header.control);
 
-	// there must be "CONTROL_RNR" in header_rx.control. N(R), which means 3 highest bits are ignored here
-	if(((header_rx.control) != CONTROL_RNR) && (header_rx.control!=CONTROL_UI) && (header_rx.control!=CONTROL_UA) && (header_rx.control!=CONTROL_DM)){
-		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, header_rx.control);
+	// there must be "CONTROL_RNR" in header.control. N(R), which means 3 highest bits are ignored here
+	if(((header.control) != CONTROL_RNR) && (header.control!=CONTROL_UI) && (header.control!=CONTROL_UA) && (header.control!=CONTROL_DM)){
+		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, header.control);
 		return -12;
 	}
 
@@ -262,25 +275,25 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//
 
-	Thread::wait(10);
-	_hdlc.tx(&header, _res.resultBinary, _res.length);
-	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
-	Thread::wait(10);
+	__DEBUG("sending header\n");
+	_hdlc->tx(&header, _res.resultBinary, _res.length);
 
-	rc = _hdlc.rx(&header_rx, _buff, &len_in);
+	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
+
+	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		return -1;
 	}
 
-	__TRACE("addr_dest	= 0x%02X\n", header_rx.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header_rx.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header_rx.protocol);
-	__TRACE("control	= 0x%02X\n", header_rx.control);
+	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
+	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
+	__TRACE("protocol	= 0x%02X\n", header.protocol);
+	__TRACE("control	= 0x%02X\n", header.control);
 
-	// there must be "CONTROL_I" in header_rx.control. N(R) and N(S) are ignored here
-	if((header_rx.control != CONTROL_I) && (header_rx.control != CONTROL_RNR) && (header_rx.control != CONTROL_UA) && (header_rx.control != CONTROL_RR)){
-		__ERROR("There is no CONTROL_I or CONTROL_RNR or CONTROL_UA or CONTROL_RNR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_I, CONTROL_RNR, CONTROL_UA, CONTROL_RR, header_rx.control);
+	// there must be "CONTROL_I" in header.control. N(R) and N(S) are ignored here
+	if((header.control != CONTROL_I) && (header.control != CONTROL_RNR) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_DM)){
+		__ERROR("There is no CONTROL_I or CONTROL_RNR or CONTROL_UA or CONTROL_RR or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_I, CONTROL_RNR, CONTROL_UA, CONTROL_RR, CONTROL_DM, header.control);
 		return -12;
 	}
 
