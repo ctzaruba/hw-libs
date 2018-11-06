@@ -54,7 +54,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 	int tx_len = 0;
 	int rc = 0;
 
-	// check data lenght
+	// check data length
 	if (len > HDLC_FRAME_LENGTH) {
 		__ERROR("data too big\n");
 		return -1;
@@ -77,7 +77,7 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 	// check header + data lenght
 	if ((head_len + len) > HDLC_FRAME_LENGTH) {
 		__ERROR("data too big\n");
-		return -1;
+		return -35;
 	}
 
 	// packet contains data
@@ -154,7 +154,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	// NOTE: start and end bytes are already removed from received frame
 
-	__INFO("new rx data, len = %d B\n", rx->len);
+	__ERROR("new rx data, len = %d B\n", rx->len);
 
 	for(uint32_t i = 0; i<rx->len; i++){
 		__TRACE("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
@@ -164,19 +164,28 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 	if(rx->len<9){
 		*len = 0;
 		data = NULL;
-		_mail_box.free(rx);
 
-		__WARNING("invalid header frame, minimum size is 9 bytes, this takes %d B\n", rx->len);
+
+		__ERROR("invalid header frame, minimum size is 9 bytes, this takes %d B\n", rx->len);
+
+		for(uint32_t i = 0; i<rx->len; i++){
+			__ERROR("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
+		}
+
+		_mail_box.free(rx);
 
 		return -1;
 	}
 
 	// frame consisting of head + data + FCS (frame checksum) must be 9 + 1 + 2 bytes long
 	if((rx->len>9) && (rx->len<12)){
-		__ERROR("invalid data frame, minimum size is 12 bytes, received = %d\n", rx->len);
 		*len = 0;
 		data = NULL;
+
+		__ERROR("invalid data frame, minimum size is 12 bytes, received = %d\n", rx->len);
+
 		_mail_box.free(rx);
+
 		return -2;
 	}
 
@@ -191,10 +200,13 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	// check HCS
 	if(hcs_rcvd != hcs_calc){
-		__ERROR("HCS error (rcvd = 0x%04X, calc = 0x%04X)\n", hcs_rcvd, hcs_calc);
 		*len = 0;
 		data = NULL;
+
+		__ERROR("HCS error (rcvd = 0x%04X, calc = 0x%04X)\n", hcs_rcvd, hcs_calc);
+
 		_mail_box.free(rx);
+
 		return -3;
 	}
 
@@ -245,11 +257,13 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 	// there are at least 3 bytes remaining (1 byte of data + 2 bytes of FCS) -> frame contains data
 	if(rx->len<3){
 
-		__TRACE("no data rcvd (data len = %d)\n", rx->len);
-
 		*len = 0;
 		data = NULL;
+
+		__TRACE("no data rcvd (data len = %d)\n", rx->len);
+
 		_mail_box.free(rx);
+
 		return 0;
 	}
 
@@ -287,24 +301,44 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	__TRACE("returning 0\n");
 
+
 	/*
 	 * Throw away any other rx messages (if any)
 	 */
-	evt = _mail_box.get(0);
 
-	// no msg to read
-	if (evt.status != osEventMail) {
-		__WARNING("no other msg to read\n");
-		return 0;
-	}
 
-	//rx = (hdlc_rx*)evt.value.p;
 
-	_mail_box.free(rx);
-
-	__ERROR("unexpected msg, len = %d\n", rx->len);
 	return 0;
 
+}
+
+int HDLC::clear(){
+
+	int count = 0;
+
+	osEvent evt;
+
+	hdlc_rx* rx;
+
+	while(!_mail_box.empty()){
+
+		evt = _mail_box.get(0);
+
+		// no msg to read
+		if (evt.status != osEventMail) {
+			__ERROR("no other msg to read, evt = %d\n", evt.status);
+			return 0;
+		}
+
+		rx = (hdlc_rx*)evt.value.p;
+		__ERROR("unexpected msg, len = %d\n", rx->len);
+		_mail_box.free(rx);
+
+		count++;
+
+	}
+
+	return count;
 }
 
 void HDLC::sendChar(uint8_t data){
@@ -373,13 +407,13 @@ void HDLC::inputReceivedChar(uint8_t data){
 	 */
     static uint32_t	_frame_position;
 
+	hdlc_rx *packet = NULL;
+
 
 	// end of flag
 	if (data == FRAME_BOUNDARY_OCTET) {
 
 		if(_frame_position>2) {
-
-			hdlc_rx *packet = NULL;
 
 			packet = _mail_box.calloc(0);
 			if(packet == NULL){

@@ -121,6 +121,12 @@ class HDLC{
 		 */
 		int	rx(hdlc_header* header, uint8_t* buff, uint32_t *len, uint32_t timeout = 1000);
 
+		/*
+		 * Threre might be some messages in rx buffer
+		 * throw them away
+		 */
+		int clear();
+
 		void baud(int baud);
 
 		void attach_msg_received(void (*function)(void));
