@@ -71,7 +71,7 @@ void thread_tx1_function() {
 			to_computer("tx rc = %d\n", rc);
 		}
 
-		wait_time = rand() % 50;
+		wait_time = rand() % 5;
 		Thread::wait(wait_time);
 
 	}
