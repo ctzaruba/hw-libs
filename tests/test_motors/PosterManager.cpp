@@ -97,8 +97,8 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 			//float _dtu[POSTER_MAX_CNT];
 			//float _dtd[POSTER_MAX_CNT];
 			for(uint8_t i = 1; i<_poster_cnt; i++){
-			    _dtu[i-1] = 0.58/_speed[i] + 0.05;
-			    _dtd[i] = 0.78/speed2[i] + 0.13;
+			    _dtu[i-1] = (0.58/_speed[i] + 0.05)*POSTER_RATIO;
+			    _dtd[i] = (0.78/speed2[i] + 0.13)*POSTER_RATIO;
 			    __TRACE("\t\ti = %d, dt1 = %f dt2 = %f\n",i,_dtu[i-1],_dtd[i]);
 			}
 			_dtd[0] = _dtd[1]*0.95;
@@ -140,11 +140,11 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 
 			//stop, read and timer
 			_last_poster.stop();
-			int lp = _last_poster.read_ms();
+			float lp = _last_poster.read_ms()/POSTER_RATIO;
 			_last_poster.reset();
 			_last_poster.start();
 
-			_calibration_timeout.attach(callback(this,&PosterManager::_cali_to),POSTER_CALI_TIMEOUT);
+			_calibration_timeout.attach(callback(this,&PosterManager::_cali_to), POSTER_CALI_TIMEOUT);
 			if(_poster_cnt == 0){	//if it is first poster - ignore timer
 				_poster_bc[_poster_cnt] = *rec;	//add poster barcode to buffer
 				_poster_cnt++;
@@ -158,7 +158,7 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 
 					_poster_bc[_poster_cnt] = *rec; //add poster barcode to buffer
 
-					__INFO("found poster no  %d after %d\n",_poster_cnt,lp);
+					__INFO("found poster no  %d after %dms\n",_poster_cnt, (uint32_t)lp);
 					_speed[_poster_cnt]= 1700.0/lp;	// m/s
 					_poster_cnt++;
 				}else{
@@ -189,7 +189,7 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 					__TRACE("found barcode '%s'\n",temp);
 
 					if(*p == *rec){	//found desired barcode
-						__INFO("attaching %f for poster %d up\n",_dtu[_actual_poster-2],_actual_poster);
+						__INFO("attaching STOP in %dms for poster %d up\n", (uint32_t)(_dtu[_actual_poster-2] * 1000), _actual_poster);
 
 						_rolls_without_bc = 0;
 						//change stop timeout
@@ -211,7 +211,7 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 				EM1300::print_bc(temp,rec);
 				__TRACE("found barcode '%s'\n",temp);
 				if(*p == *rec){
-					__INFO("attaching %f for poster %d down\n",_dtd[_actual_poster-1],_actual_poster);
+					__INFO("attaching STOP in %dms for poster %d down\n", (uint32_t)(_dtd[_actual_poster-1] * 1000), _actual_poster);
 					_rolls_without_bc = 0;
 					//change stop timeout
 					_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtd[_actual_poster-1]);
@@ -239,7 +239,7 @@ int PosterManager::set_poster(uint8_t post){
 		return -1;
 	}
 	if(post > _poster_cnt || post == 0){
-		__WARNING("requesting nonexisting poster %d of %d\n",post,_poster_cnt);
+		__WARNING("requesting nonexisting poster %d of %d\n", post, _poster_cnt);
 		return -2;
 	}
 	if(_mm.is_running()){
@@ -256,8 +256,9 @@ int PosterManager::set_poster(uint8_t post){
 	}
 	_setting_in_progress = true;
 
-	float time_run = _time_to_run(_actual_poster,post);	//get expected time to run
-	__TRACE("from %d to %d (max %d) is time %f\n",_actual_poster,post,_poster_cnt,time_run);
+
+	float time_run = _time_to_run(_actual_poster, post);	//get expected time to run
+	__TRACE("from %d to %d (max %d) is time %dms\n", _actual_poster, post, (uint32_t)_poster_cnt, (uint32_t)time_run);
 
 	int difference =  post - _actual_poster;	//num of posters to run
 	_actual_poster = post;	//set desired poster as actual poster
@@ -339,7 +340,7 @@ int PosterManager::calibrate(){
 	__INFO("Calibrating\n");
 	_poster_cnt = 0;
 	_calibration_phase = POSTERS_PHASE_1;
-	_calibration_timeout.attach(callback(this,&PosterManager::_cali_to),7.0);
+	_calibration_timeout.attach(callback(this,&PosterManager::_cali_to),7.0*POSTER_RATIO);
 	_mm.run_up(50.0);	//try to find bot stop
 	return 0;
 }
@@ -387,7 +388,7 @@ float PosterManager::_time_to_run(uint8_t ii, uint8_t jj){  //i sloupec j radek
         	sum+=_fx2(i);
         }
     }
-    return sum;
+    return sum*POSTER_RATIO;
 }
 
 /**
