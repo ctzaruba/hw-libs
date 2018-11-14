@@ -833,7 +833,7 @@ const char* Byzance::get_iccid(){
 	const char* tm = BYZANCE_UBLOX_PPP_CellularSIM::get_iccid_str();
 
 	if(tm == NULL){
-		return "000000000000000000";
+		return "0000000000000000000";
 	}
 
 	return tm; 
