@@ -182,7 +182,7 @@ public:
 	 * @param func pointer function to be called when error occured/released
 	 */
 	void attach_error_callback(Callback< void(bool)> func){
-		_error_cahnge_cb = callback(func);
+		_error_change_cb = callback(func);
 	}
 
 protected:
@@ -195,7 +195,7 @@ protected:
 	bool _has_error;
 	//bool _direction;
 
-	Callback<void(bool)>		_error_cahnge_cb;
+	Callback<void(bool)>		_error_change_cb;
 
 	/**
 	 * Interrupt in callback that is called when error occured.
@@ -204,8 +204,9 @@ protected:
 		if(_on){
 			_has_error = true;
 			//printf("error occured\n");
-			if(_error_cahnge_cb){
-				_error_cahnge_cb(true);
+			__INT_LOG("%p: error occured\n", this);
+			if(_error_change_cb){
+				_error_change_cb(true);
 			}
 		}
 		//power_off();
@@ -218,8 +219,10 @@ protected:
 		if(_on){
 			_has_error = false;
 			//printf("error released\n");
-			if(_error_cahnge_cb){
-				_error_cahnge_cb(false);
+			__INT_LOG("%p: error released\n", this);
+
+			if(_error_change_cb){
+				_error_change_cb(false);
 			}
 		}
 	}

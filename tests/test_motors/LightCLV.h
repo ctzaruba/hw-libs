@@ -75,7 +75,7 @@ public:
 	}
 
 	uint8_t status(void){
-		__TRACE("Current status: %5d\n", current_avg);
+		//__TRACE("Current status: %5d\n", current_avg);
 
 		// Make some decision
 		if (current_avg < 24000){

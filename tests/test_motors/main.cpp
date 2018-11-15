@@ -282,7 +282,13 @@ void init(){
 
 
 void loop(){
-	//to_computer("ip=%s\n", Byzance::get_ip_address());
+	uint32_t uptime, connected;
+
+	Byzance::get_connected_time(&connected);
+
+	Byzance::get_uptime(&uptime);
+	to_computer("ip=%s, connected time=%d, uptime=%d\n", Byzance::get_ip_address(), connected, uptime);
+
 #if USE_BACKLIGHT
 	// Send backligth status to blocko
 	backlight_status(light.status());
