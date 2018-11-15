@@ -226,7 +226,7 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * CLV motor driver
  */
 constexpr bool RD_DEBUGGING = true;
-constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 /*
  * DS1820 lib debug
@@ -361,6 +361,13 @@ constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  */
 constexpr bool SMLParser_DEBUGGING = true;
 constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Roller Manager
+ */
+constexpr bool RollerManager_DEBUGGING = true;
+constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
