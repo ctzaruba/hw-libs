@@ -27,50 +27,151 @@ void pre_init(){
 
 }
 
-bool msg = false;
+Thread thread_tx1;
+Thread thread_tx2;
+Thread thread_rx;
 
-Logarex electrometer(X11, X09, X12);
+HDLC* _hdlc;
 
-hdlc_slave	device_list[8];
-uint32_t	device_counter;
+uint32_t tmp32 = 0;
+
+/*
+ * generate data with some random length and with no sense
+ */
+void thread_tx1_function() {
+
+	int rc = 0;
+	uint32_t len = 0;
+
+	uint8_t* buff_tx1;
+
+	hdlc_header header;
+
+	// some random header
+	header.addr_dest	= 1;
+	header.addr_src		= 1;
+	header.protocol		= DST_SAP_SYM_HDLC;
+	header.control		= CONTROL_DISC;
+
+	// fill buffer with something
+	buff_tx1 = (uint8_t*)malloc(256);
+	if(buff_tx1 == NULL){
+		to_computer("MALLOC FAILED\n");
+		return;
+	}
+
+	int wait_time;
+
+	while(1){
+
+		len = rand() % 255;
+
+		rc = _hdlc->tx(&header, buff_tx1, len);
+		if(rc){
+			to_computer("tx rc = %d\n", rc);
+		}
+
+		wait_time = rand() % 5;
+		Thread::wait(wait_time);
+
+	}
+
+}
+
+/*
+ * send broadcast over and over
+ */
+void thread_tx2_function() {
+
+	hdlc_header header;
+
+	int rc = 0;
+
+	// broadcast header
+	header.addr_dest	= HDLC_ADDR_BROADCAST;
+	header.addr_src		= HDLC_ADDR_SMGW;
+	header.protocol		= DST_SAP_TLS_SML_COSEM;
+	header.control		= CONTROL_UI;
+
+	while(1){
+
+		to_computer("sending broadcast\n");
+		rc = _hdlc->tx(&header, NULL, 0);
+		if(rc){
+			to_computer("tx rc = %d\n", rc);
+		}
+
+		Thread::wait(1000);
+
+	}
+
+}
+
+/*
+ * send broadcast over and over
+ */
+void thread_rx_function() {
+
+	hdlc_header header;
+
+	int rc = 0;
+
+	uint32_t len = 0;
+
+	uint8_t* buff_rx;
+
+	buff_rx = (uint8_t*)malloc(256);
+
+	int wait_time;
+
+	while(1){
+
+		wait_time = rand() % 10;
+
+		//to_computer("rx running\n");
+
+		rc = _hdlc->rx(&header, buff_rx, &len, wait_time);
+		if(rc){
+			if(rc!=-10){ // no data
+				to_computer("rx rc = %d\n", rc);
+			}
+		} else {
+			to_computer("rx len = %d\n", len);
+		}
+
+		wait_time = rand() % 10;
+
+		Thread::wait(wait_time);
+
+	}
+
+}
 
 void init(){
 
-}
+	//_hdlc = new HDLC(X06, X07, X05); // gateway pinset
+	_hdlc = new HDLC(X11, X09, X12); // devkit pinset
+	if(_hdlc == NULL){
+		to_computer("MALLOC FAILED\n");
+		return;
+	}
 
-char buff8[8];
-char server_id[32];
+	thread_tx1.start(&thread_tx1_function);
+	thread_tx2.start(&thread_tx2_function);
+	thread_rx.start(&thread_rx_function);
+
+}
 
 void loop() {
 
-	electrometer.search_device(device_list, &device_counter);
+	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
+	Byzance::get_uptime(&tmp32);
+	to_computer("IODA running...; uptime = %d\n", tmp32);
 
-	to_computer("found %d devices\n", device_counter);
-
-	for(uint32_t i = 0; i<device_counter; i++){
-
-		server_id[0] = 0x00;
-
-		// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
-		for(uint32_t j = 0; j<10; j++){
-			sprintf(buff8,"%02X", device_list[i].lmn_subsc[j]);
-			strcat(server_id, buff8);
-		}
-
-		to_computer("- addr = 0x%02X; Server-ID = %s\n", device_list[i].addr, server_id);
-	}
 
 	Thread::wait(1000);
 
-	/*
-	electrometer.request_device();
-	Thread::wait(1000);
-	*/
 
-}
-
-void received_func(){
-	msg = true;
 }
 
 void to_computer(const char* format, ...){

@@ -34,7 +34,7 @@ char value_str[128];
 
 cosem_obj request;
 
-char		response[32];
+char		response[128];
 uint32_t	len = 0;
 uint8_t		type = 0;
 
@@ -133,9 +133,7 @@ void loop() {
 
 			} else {
 
-				to_computer("request successful; type = %d\n", type);
-
-				to_computer("content len = %d\n", len);
+				to_computer("request successful; type = %d, len = %d\n", type, len);
 
 				switch(type){
 				case SML_VALUE_BOOLEAN:
@@ -192,7 +190,7 @@ void loop() {
 		}
 	}
 
-	Thread::wait(1000);
+	Thread::wait(50);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);

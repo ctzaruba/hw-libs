@@ -162,6 +162,11 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	hdlc_header header;
 	//hdlc_header	header;
 
+	memset(response, 0x00, 1);
+	//response[0] = 0x00; // doesn't work because response is void
+	*len = 0;
+	*type = 0;
+
 	Timer t;
 	t.start();
 
@@ -223,8 +228,8 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	__TRACE("control	= 0x%02X\n", header.control);
 
 	// there must be "CONTROL_UA" or "CONTROL_DM" in header.control
-	if((header.control != CONTROL_UA) && (header.control != CONTROL_DM) && (header.control != CONTROL_I) && (header.control != CONTROL_RNR)){
-		__ERROR("There is no CONTROL_UA or CONTROL_DM or CONTROL_I or CONTROL_RNR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, CONTROL_I, CONTROL_RNR, header.control);
+	if((header.control != CONTROL_UA) && (header.control != CONTROL_DM) && (header.control != CONTROL_I) && (header.control != CONTROL_RNR) && (header.control != CONTROL_RR)){
+		__ERROR("There is no CONTROL_UA or CONTROL_DM or CONTROL_I or CONTROL_RNR or CONTROL_RR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or or 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, CONTROL_I, CONTROL_RNR, CONTROL_RR, header.control);
 		return -12;
 	}
 
@@ -258,8 +263,8 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	__TRACE("control	= 0x%02X\n", header.control);
 
 	// there must be "CONTROL_RNR" in header.control. N(R), which means 3 highest bits are ignored here
-	if(((header.control) != CONTROL_RNR) && (header.control!=CONTROL_UI) && (header.control!=CONTROL_UA) && (header.control!=CONTROL_DM)){
-		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, header.control);
+	if(((header.control) != CONTROL_RNR) && (header.control!=CONTROL_UI) && (header.control!=CONTROL_UA) && (header.control!=CONTROL_DM) && (header.control!=CONTROL_I)){
+		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM or CONTROL_I in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, CONTROL_I, header.control);
 		return -12;
 	}
 
@@ -416,13 +421,24 @@ int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, 
  */
 int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type){
 
+	__DEBUG("before constructors\n");
+
 	SML_File refFile;
 	SMLParser parser;
 
+	__DEBUG("going to parse\n");
+
 	// the first 8 bytes is header + SML version info
 	// we expect 3 messages in the response
+
 	if(parser.sml_parse_file_binary(buff_in, 3, &refFile) != SML_PARSE_OK){
 		__ERROR("SML parsing failed\n");
+
+		memset(response, 0x00, 1);
+		//response[0] = 0x00; // doesn't work because response is void
+		*len = 0;
+		*type = 0;
+
 		return -1;
 	}
 
@@ -547,16 +563,19 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 
 		__ERROR("assign ok\n");
 
-		__ERROR("msg	= %d\n", resp->attentionMsg.len);
-		__ERROR("no		= %d\n", resp->attentionNo.len);
-
-		for(uint32_t i = 0; i<resp->attentionNo.len; i++){
-			__ERROR("no.data[%d] = 0x%02X\n", i, resp->attentionNo.data[i]);
+		__ERROR("attention_msg_len= %d\n", resp->attentionMsg.len);
+		for(uint32_t i = 0; i<resp->attentionMsg.len; i++){
+			__ERROR("attention_msg[%d] = 0x%02X\n", i, resp->attentionMsg.data[i]);
 		}
 
-		__ERROR("len	= %d\n", resp->serverId.len);
+		__ERROR("attention_no_len	= %d\n", resp->attentionNo.len);
+		for(uint32_t i = 0; i<resp->attentionNo.len; i++){
+			__ERROR("attention_data[%d] = 0x%02X\n", i, resp->attentionNo.data[i]);
+		}
+
+		__ERROR("server_id len	= %d\n", resp->serverId.len);
 		for(uint32_t i = 0; i<resp->serverId.len; i++){
-			__ERROR("server.Id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
+			__ERROR("server_id[%d] = 0x%02X\n", i, resp->serverId.data[i]);
 		}
 
 		__ERROR("finished\n");
@@ -568,7 +587,6 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 		__ERROR("Unknown type of response\n");
 		return -3;
 	}
-
 
 	return 0;
 }
