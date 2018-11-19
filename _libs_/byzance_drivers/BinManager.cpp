@@ -1669,19 +1669,19 @@ void BinManager::name_component(bin_component_t comp, char* name){
 void BinManager::name_state(bin_state_t state, char* name){
 	switch(state){
 	case BINSTRUCT_STATE_INVALID:
-		strcpy(name, "INVALID");
+		strcpy(name, "invalid");
 		return;
 	case BINSTRUCT_STATE_VALID:
-		strcpy(name, "VALID");
+		strcpy(name, "valid");
 		return;
 	case BINSTRUCT_STATE_ERASING:
-		strcpy(name, "ERASING");
+		strcpy(name, "erasing");
 		return;
 	case BINSTRUCT_STATE_ERASED:
-		strcpy(name, "ERASED");
+		strcpy(name, "erased");
 		return;
 	case BINSTRUCT_STATE_INCOMPLETE:
-		strcpy(name, "INCOMPLETE");
+		strcpy(name, "incomplete");
 		return;
 	}
 

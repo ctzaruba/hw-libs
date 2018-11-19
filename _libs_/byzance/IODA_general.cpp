@@ -1068,8 +1068,14 @@ void Byzance::_client_connection_change_event(client_status_t status){
 }
 
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
-	__DEBUG("binmgr state changed callback - comp=%d, state=%d\n", comp, state);
-	ByzanceReporter::report_state(comp, state);
+
+	char buff[16];
+
+	// "translate" from enum to string and save to buffer
+	BinManager::name_state(state, buff);
+
+	__DEBUG("binmgr state changed callback - comp=%d, state=%s\n", comp, buff);
+	ByzanceReporter::report_state(comp, buff);
 }
 
 uint32_t Byzance::get_stack_size(void) {
