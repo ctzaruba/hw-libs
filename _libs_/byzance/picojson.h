@@ -29,7 +29,8 @@
 #define picojson_h
 
 #include <algorithm>
-//#include <cstdio>
+#include <stdio.h>
+#include <string.h>
 //#include <cstdlib>
 //#include <cstring>
 //#include <cstddef>
