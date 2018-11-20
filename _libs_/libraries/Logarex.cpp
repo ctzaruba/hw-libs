@@ -36,9 +36,15 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 }
 
 Logarex::~Logarex(){
+
+	delete _hdlc;
+	delete _buff;
+	delete _res.resultBinary;
 }
 
 int Logarex::search_device(hdlc_obj* list, uint32_t* len){
+
+	int rc = 0;
 
 	uint32_t len_in = 0;
 
@@ -55,12 +61,14 @@ int Logarex::search_device(hdlc_obj* list, uint32_t* len){
 
 	__DEBUG("sending header\n");
 	// send broadcast header with no data
-	_hdlc->tx(&header, NULL, 0);
+	rc = _hdlc->tx(&header, NULL, 0);
+	if(rc){
+		__ERROR("tx rc = %d\n", rc);
+
+		return -1;
+	}
 
 	__DEBUG("broadcast request sent to bus, data len = 0\n");
-
-
-	int rc = 0;
 
     Countdown count;
     count.countdown_ms(1000);
@@ -182,11 +190,17 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 
 	__DEBUG("sending header\n");
 	rc = _hdlc->tx(&header, NULL, 0);
+	if(rc){
+		__ERROR("tx rc = %d\n", rc);
+		device.request_error++;
+		return -1;
+	}
 
 	__DEBUG("receiving response\n");
 	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
+		device.request_error++;
 		return -1;
 	}
 
@@ -198,6 +212,7 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 	// there must be "CONTROL_DM" in header.control
 	if((header.control != CONTROL_DM) && (header.control != CONTROL_RNR) && (header.control != CONTROL_I) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_UI)){
 		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR or CONTROL_UI in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, CONTROL_UI, header.control);
+		device.request_error++;
 		return -11;
 	}
 
@@ -214,11 +229,17 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 
 	__DEBUG("sending header\n");
 	rc = _hdlc->tx(&header, NULL, 0);
+	if(rc){
+		__ERROR("tx rc = %d\n", rc);
+		device.request_error++;
+		return -1;
+	}
 
 	__DEBUG("receiving response\n");
 	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
+		device.request_error++;
 		return -1;
 	}
 
@@ -230,6 +251,7 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 	// there must be "CONTROL_UA" or "CONTROL_DM" in header.control
 	if((header.control != CONTROL_UA) && (header.control != CONTROL_DM) && (header.control != CONTROL_I) && (header.control != CONTROL_RNR) && (header.control != CONTROL_RR)){
 		__ERROR("There is no CONTROL_UA or CONTROL_DM or CONTROL_I or CONTROL_RNR or CONTROL_RR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or or 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, CONTROL_I, CONTROL_RNR, CONTROL_RR, header.control);
+		device.request_error++;
 		return -12;
 	}
 
@@ -248,12 +270,18 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 
 	__DEBUG("sending data, len = %d\n", _res.length);
 	rc = _hdlc->tx(&header, _res.resultBinary, _res.length);
+	if(rc){
+		__ERROR("tx rc = %d\n", rc);
+		device.request_error++;
+		return -1;
+	}
 
 	__DEBUG("CONTROL_I with SML sent, len = %d\n", _res.length);
 
 	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
+		device.request_error++;
 		return -1;
 	}
 
@@ -265,6 +293,7 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 	// there must be "CONTROL_RNR" in header.control. N(R), which means 3 highest bits are ignored here
 	if(((header.control) != CONTROL_RNR) && (header.control!=CONTROL_UI) && (header.control!=CONTROL_UA) && (header.control!=CONTROL_DM) && (header.control!=CONTROL_I)){
 		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM or CONTROL_I in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, CONTROL_I, header.control);
+		device.request_error++;
 		return -12;
 	}
 
@@ -281,13 +310,19 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 	header.control		= CONTROL_RR; 	//
 
 	__DEBUG("sending header\n");
-	_hdlc->tx(&header, _res.resultBinary, _res.length);
+	rc = _hdlc->tx(&header, _res.resultBinary, _res.length);
+	if(rc){
+		__ERROR("tx rc = %d\n", rc);
+		device.request_error++;
+		return -1;
+	}
 
 	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
 
 	rc = _hdlc->rx(&header, _buff, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
+		device.request_error++;
 		return -1;
 	}
 
@@ -299,6 +334,7 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 	// there must be "CONTROL_I" in header.control. N(R) and N(S) are ignored here
 	if((header.control != CONTROL_I) && (header.control != CONTROL_RNR) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_DM)){
 		__ERROR("There is no CONTROL_I or CONTROL_RNR or CONTROL_UA or CONTROL_RR or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_I, CONTROL_RNR, CONTROL_UA, CONTROL_RR, CONTROL_DM, header.control);
+		device.request_error++;
 		return -12;
 	}
 
@@ -308,11 +344,21 @@ int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint3
 	rc = parse_response(_buff + 8, response, len, type);
 	if(rc){
 		__ERROR("response parsing failed (err = %d)\n", rc);
+		device.request_error++;
 		return -42;
 	}
 
 	return 0;
 
+}
+
+int Logarex::clear(){
+
+	int rc = 0;
+
+	rc = _hdlc->clear();
+
+	return rc;
 }
 
 int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res){
@@ -590,4 +636,8 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 
 	return 0;
 }
+
+int query(){
+
+};
 

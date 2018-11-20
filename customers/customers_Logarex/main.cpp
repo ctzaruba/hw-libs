@@ -181,6 +181,8 @@ void loop() {
 
 				}
 
+				to_computer("errors=%d\n", device_list[j].request_error);
+
 				to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
 				logarex_output(dev_addr, server_id, cos_object, value_str);
 
@@ -188,6 +190,17 @@ void loop() {
 
 			//Thread::wait(50);
 		}
+	}
+
+	rc = electrometer.clear();
+	if(rc){
+		to_computer("*******************************\n");
+		to_computer("*******************************\n");
+		to_computer("*******************************\n");
+		to_computer("cleared %d messages\n", rc);
+		to_computer("*******************************\n");
+		to_computer("*******************************\n");
+		to_computer("*******************************\n");
 	}
 
 	Thread::wait(50);

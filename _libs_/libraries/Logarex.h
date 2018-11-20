@@ -56,11 +56,16 @@ class Logarex{
 
 		int send_request(hdlc_obj device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
 
+		int clear();
+
 	private:
 
 		int create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res);
 
 		int parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type);
+
+		int query();
+
 		uint32_t	_device_counter;
   
 		HDLC* _hdlc;

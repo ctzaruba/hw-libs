@@ -124,6 +124,8 @@ class HDLC{
 		/*
 		 * Threre might be some messages in rx buffer
 		 * throw them away
+		 *
+		 * @return number of erased messages
 		 */
 		int clear();
 
