@@ -57,7 +57,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, const char* sub
 
 	}
 
-	__ERROR("unknown topic\n");
+	__ERROR("unknown topic = %s\n", subtopic_incomming);
 
 	// not found
 	_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
