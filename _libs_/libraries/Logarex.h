@@ -54,7 +54,7 @@ class Logarex{
 
 		int search_device(hdlc_obj* list, uint32_t* len);
 
-		int send_request(hdlc_obj device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
+		int send_request(hdlc_obj* device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
 
 		int clear();
 

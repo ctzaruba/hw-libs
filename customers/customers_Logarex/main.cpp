@@ -127,7 +127,7 @@ void loop() {
 			// convert addr to ASCII
 			sprintf(dev_addr, "%02X", device_list[j].info.addr);
 
-			rc = electrometer.send_request(device_list[j], &request, response, &len, &type);
+			rc = electrometer.send_request(&device_list[j], &request, response, &len, &type);
 			if(rc){
 				to_computer("device request failed (error = %d)\n", rc);
 

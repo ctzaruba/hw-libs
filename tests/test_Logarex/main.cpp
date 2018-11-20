@@ -68,7 +68,7 @@ const cosem_obj cosem_obj_array[]{
 
 const int cosem_obj_size = sizeof(cosem_obj_array) / sizeof(cosem_obj);
 
-hdlc_slave	device_list[8];
+hdlc_obj	device_list[8];
 uint32_t	device_counter;
 
 void pre_init(){
@@ -121,7 +121,7 @@ void loop() {
 			to_computer("**************************************************\n");
 
 			request = cosem_obj_array[j];
-			rc = electrometer.send_request(device_list[0], &request, response, &len, &type);
+			rc = electrometer.send_request(&device_list[0], &request, response, &len, &type);
 			if(rc){
 				to_computer("device request failed (error = %d)\n", rc);
 				request_err++;
