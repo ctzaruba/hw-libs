@@ -20,12 +20,20 @@
 #define LOGAREX_BUFF_SIZE	256
 #define LOGAREX_BIN_SIZE	256
 
+// struct received after broadcast
 struct hdlc_slave {
 	uint8_t addr;
 	uint8_t slot;
 	uint8_t lmn_subsc[14];
 	uint8_t sensor_id[14];
 	uint8_t reserved[2];
+};
+
+// upper struct
+struct hdlc_obj {
+	hdlc_slave info;
+	uint32_t	request_ok;
+	uint32_t	request_error;
 };
 
 struct cosem_obj {
@@ -44,9 +52,9 @@ class Logarex{
 		Logarex(PinName TX, PinName RX, PinName dir);
 		~Logarex();
 
-		int search_device(hdlc_slave* list, uint32_t* len);
+		int search_device(hdlc_obj* list, uint32_t* len);
 
-		int send_request(hdlc_slave device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
+		int send_request(hdlc_obj device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
 
 	private:
 

@@ -38,7 +38,7 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 Logarex::~Logarex(){
 }
 
-int Logarex::search_device(hdlc_slave* list, uint32_t* len){
+int Logarex::search_device(hdlc_obj* list, uint32_t* len){
 
 	uint32_t len_in = 0;
 
@@ -101,9 +101,9 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 		__TRACE("rx header protocol  = 0x%02X\n", header.protocol);
 		__TRACE("rx header control   = 0x%02X\n", header.control);
 
-		// there must be "CONTROL_UI" in header.control with FBIT enabled
-		if(header.control != CONTROL_UI){
-			__ERROR("There is no CONTROL_UI in response (expected 0x%02X, found 0x%02X)\n", CONTROL_UI, header.control);
+		// there must be "CONTROL_UI" or "CONTROL_UA"
+		if((header.control != CONTROL_UI) && (header.control != CONTROL_UA)){
+			__ERROR("There is no CONTROL_UI or CONTROL_UA in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_UI, CONTROL_UA, header.control);
 			continue;
 		}
 
@@ -145,7 +145,7 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 
 		// add device to list
 
-		memcpy(&list[_device_counter], tmp_dev, sizeof(hdlc_slave));
+		memcpy(&list[_device_counter].info, tmp_dev, sizeof(hdlc_slave));
 
 		_device_counter++;
 	}
@@ -154,7 +154,7 @@ int Logarex::search_device(hdlc_slave* list, uint32_t* len){
 
 }
 
-int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
+int Logarex::send_request(hdlc_obj device, cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
 
 	uint32_t len_in = 0;
 	int rc = 0;
@@ -175,7 +175,7 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	/*
 	 * SEND DISC -> RECEIVE DM
 	 */
-	header.addr_dest	= device.addr;
+	header.addr_dest	= device.info.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SYM_HDLC;
 	header.control		= CONTROL_DISC; 	// disconnect
@@ -207,7 +207,7 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	/*
 	 * SEND SNRM -> RECEIVE UA
 	 */
-	header.addr_dest	= device.addr;
+	header.addr_dest	= device.info.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_SNRM;
@@ -239,9 +239,9 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	/*
 	 * SEND I-FRAME -> RECEIVE RNR
 	 */
-	create_request(req, (char*)device.lmn_subsc, 10, &_res);
+	create_request(req, (char*)device.info.lmn_subsc, 10, &_res);
 
-	header.addr_dest	= device.addr;
+	header.addr_dest	= device.info.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
@@ -275,7 +275,7 @@ int Logarex::send_request(hdlc_slave device, cosem_obj* req, void* response, uin
 	 * SEND RR, receive I-frame with SML
 	 */
 
-	header.addr_dest	= device.addr;
+	header.addr_dest	= device.info.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_RR; 	//

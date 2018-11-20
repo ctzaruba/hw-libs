@@ -42,7 +42,7 @@ uint16_t tmpu16;
 uint32_t tmpu32;
 float	tmpf;
 
-hdlc_slave	device_list[8];
+hdlc_obj	device_list[8];
 uint32_t	device_counter;
 
 void pre_init(){
@@ -84,14 +84,14 @@ void loop() {
 
 				// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
 				for(uint32_t j = 0; j<10; j++){
-					sprintf(buff8,"%02X", device_list[i].lmn_subsc[j]);
+					sprintf(buff8,"%02X", device_list[i].info.lmn_subsc[j]);
 					strcat(server_id, buff8);
 				}
 
 				// convert addr to ASCII
-				sprintf(dev_addr, "%02X", device_list[i].addr);
+				sprintf(dev_addr, "%02X", device_list[i].info.addr);
 
-				to_computer("- addr = 0x%02X; Server-ID = %s\n", device_list[i].addr, server_id);
+				to_computer("- addr = 0x%02X; Server-ID = %s\n", device_list[i].info.addr, server_id);
 			}
 			device_present = true;
 		}
@@ -120,12 +120,12 @@ void loop() {
 
 			// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
 			for(uint32_t k = 0; k<10; k++){
-				sprintf(buff8,"%02X", device_list[j].lmn_subsc[k]);
+				sprintf(buff8,"%02X", device_list[j].info.lmn_subsc[k]);
 				strcat(server_id, buff8);
 			}
 
 			// convert addr to ASCII
-			sprintf(dev_addr, "%02X", device_list[j].addr);
+			sprintf(dev_addr, "%02X", device_list[j].info.addr);
 
 			rc = electrometer.send_request(device_list[j], &request, response, &len, &type);
 			if(rc){
