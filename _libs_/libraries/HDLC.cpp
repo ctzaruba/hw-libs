@@ -343,6 +343,9 @@ int HDLC::clear(){
 
 void HDLC::sendChar(uint8_t data){
 
+	// wait while serial is not writeable
+	while(!_serial->writeable());
+
 	_serial->putc(data);
 
 }

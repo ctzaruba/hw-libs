@@ -196,6 +196,8 @@ void loop() {
 	Byzance::get_uptime(&tmp32);
 	to_computer("IODA running...; uptime = %d\n", tmp32);
 
+	to_computer("IODA running...; full_id = %s\n", Byzance::get_full_id());
+
 
 }
 
