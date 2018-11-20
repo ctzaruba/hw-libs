@@ -3,8 +3,6 @@
 
 void to_computer(const char* format, ...);
 
-void received_func();
-
 #define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
@@ -27,8 +25,8 @@ void pre_init(){
 
 }
 
-Thread thread_tx1;
-Thread thread_tx2;
+Thread thread_random;
+Thread thread_broadcast;
 Thread thread_rx;
 
 HDLC* _hdlc;
@@ -38,7 +36,7 @@ uint32_t tmp32 = 0;
 /*
  * generate data with some random length and with no sense
  */
-void thread_tx1_function() {
+void thread_random_function() {
 
 	int rc = 0;
 	uint32_t len = 0;
@@ -81,7 +79,7 @@ void thread_tx1_function() {
 /*
  * send broadcast over and over
  */
-void thread_tx2_function() {
+void thread_broadcast_function() {
 
 	hdlc_header header;
 
@@ -156,8 +154,8 @@ void init(){
 		return;
 	}
 
-	thread_tx1.start(&thread_tx1_function);
-	thread_tx2.start(&thread_tx2_function);
+	thread_random.start(&thread_random_function);
+	thread_broadcast.start(&thread_broadcast_function);
 	thread_rx.start(&thread_rx_function);
 
 }
