@@ -332,6 +332,11 @@ int HDLC::clear(){
 
 		rx = (hdlc_rx*)evt.value.p;
 		__ERROR("unexpected msg, len = %d\n", rx->len);
+
+		for(uint32_t i = 0; i<rx->len; i++){
+			__TRACE("data[%d] = 0x%02X\n", i, rx->data[i]);
+		}
+
 		_mail_box.free(rx);
 
 		count++;

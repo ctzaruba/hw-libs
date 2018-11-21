@@ -19,17 +19,26 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 	/*
 	 * TODO: move mallocs to init function, because constructor canot return any value
 	 */
-	_buff = (uint8_t*)malloc(LOGAREX_BUFF_SIZE);
-	if(_buff == NULL){
+	_buff_tx = (uint8_t*)malloc(LOGAREX_BUFF_SIZE);
+	if(_buff_tx == NULL){
 		__ERROR("MALLOC FAILED\n");
 		return;
 	}
 
-	_res.resultBinary = (unsigned char*)malloc(LOGAREX_BIN_SIZE);
-	if(_res.resultBinary == NULL){
+	_buff_rx = (uint8_t*)malloc(LOGAREX_BUFF_SIZE);
+	if(_buff_rx == NULL){
 		__ERROR("MALLOC FAILED\n");
 		return;
 	}
+
+	// sml tx buffer shares space with tx buffer (without sml)
+	_sml_request.resultBinary = (unsigned char*)_buff_tx;
+
+	/*
+	if(_res.resultBinary == NULL){
+		__ERROR("MALLOC FAILED\n");
+		return;
+	}*/
 
 	_device_counter = 0;
 
@@ -38,8 +47,9 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 Logarex::~Logarex(){
 
 	delete _hdlc;
-	delete _buff;
-	delete _res.resultBinary;
+	delete _buff_tx;
+	delete _buff_rx;
+	//delete _res.resultBinary;
 }
 
 int Logarex::search_device(hdlc_obj* list, uint32_t* len){
@@ -97,7 +107,7 @@ int Logarex::search_device(hdlc_obj* list, uint32_t* len){
 		}
 
 		__DEBUG("receiving response\n");
-		rc = _hdlc->rx(&header, _buff, &len_in);
+		rc = _hdlc->rx(&header, _buff_rx, &len_in);
 		if(rc){
 			__ERROR("rx rc = %d\n", rc);
 			//return -1;
@@ -127,7 +137,7 @@ int Logarex::search_device(hdlc_obj* list, uint32_t* len){
 
 		hdlc_slave * tmp_dev;
 
-		tmp_dev =  (hdlc_slave*)_buff;
+		tmp_dev =  (hdlc_slave*)_buff_rx;
 
 		__DEBUG("found device:\n");
 		__DEBUG("addr = 0x%02X\n", tmp_dev->addr);
@@ -168,7 +178,6 @@ int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint
 	int rc = 0;
 
 	hdlc_header header;
-	//hdlc_header	header;
 
 	memset(response, 0x00, 1);
 	//response[0] = 0x00; // doesn't work because response is void
@@ -197,7 +206,7 @@ int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint
 	}
 
 	__DEBUG("receiving response\n");
-	rc = _hdlc->rx(&header, _buff, &len_in);
+	rc = _hdlc->rx(&header, _buff_rx, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		device->request_error++;
@@ -236,7 +245,7 @@ int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint
 	}
 
 	__DEBUG("receiving response\n");
-	rc = _hdlc->rx(&header, _buff, &len_in);
+	rc = _hdlc->rx(&header, _buff_rx, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		device->request_error++;
@@ -259,26 +268,26 @@ int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint
 	t.reset();
 
 	/*
-	 * SEND I-FRAME -> RECEIVE RNR
+	 * SEND I-FRAME with SML -> RECEIVE RNR
 	 */
-	create_request(req, (char*)device->info.lmn_subsc, 10, &_res);
+	create_request(req, (char*)device->info.lmn_subsc, 10, &_sml_request);
 
 	header.addr_dest	= device->info.addr;
 	header.addr_src		= HDLC_ADDR_SMGW;
 	header.protocol		= DST_SAP_SML_COSEM;
 	header.control		= CONTROL_I;
 
-	__DEBUG("sending data, len = %d\n", _res.length);
-	rc = _hdlc->tx(&header, _res.resultBinary, _res.length);
+	__DEBUG("sending data, len = %d\n", _sml_request.length);
+	rc = _hdlc->tx(&header, _sml_request.resultBinary, _sml_request.length);
 	if(rc){
 		__ERROR("tx rc = %d\n", rc);
 		device->request_error++;
 		return -1;
 	}
 
-	__DEBUG("CONTROL_I with SML sent, len = %d\n", _res.length);
+	__DEBUG("CONTROL_I with SML sent, len = %d\n", _sml_request.length);
 
-	rc = _hdlc->rx(&header, _buff, &len_in);
+	rc = _hdlc->rx(&header, _buff_rx, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		device->request_error++;
@@ -310,16 +319,16 @@ int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint
 	header.control		= CONTROL_RR; 	//
 
 	__DEBUG("sending header\n");
-	rc = _hdlc->tx(&header, _res.resultBinary, _res.length);
+	rc = _hdlc->tx(&header, NULL, 0);
 	if(rc){
 		__ERROR("tx rc = %d\n", rc);
 		device->request_error++;
 		return -1;
 	}
 
-	__DEBUG("CONTROL_RR sent, len = %d\n", _res.length);
+	__DEBUG("CONTROL_RR sent, len = %d\n", 0);
 
-	rc = _hdlc->rx(&header, _buff, &len_in);
+	rc = _hdlc->rx(&header, _buff_rx, &len_in);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
 		device->request_error++;
@@ -341,7 +350,7 @@ int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint
 	__DEBUG("CONTROL_I with SML found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
 	t.reset();
 
-	rc = parse_response(_buff + 8, response, len, type);
+	rc = parse_response(_buff_rx + 8, response, len, type);
 	if(rc){
 		__ERROR("response parsing failed (err = %d)\n", rc);
 		device->request_error++;
@@ -637,7 +646,14 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 	return 0;
 }
 
-int query(){
+int Logarex::query(DST_SAP_t protocol_tx, uint8_t control_tx, uint8_t* buff_tx, DST_SAP_t* protocol_rx, uint8_t* control_rx, uint8_t* buff_rx){
+
+	hdlc_header header_tx;
+
+	header_tx.addr_dest	= HDLC_ADDR_BROADCAST;
+	header_tx.addr_src	= HDLC_ADDR_SMGW;
+	header_tx.protocol	= DST_SAP_TLS_SML_COSEM;
+	header_tx.control	= CONTROL_UI;
 
 };
 

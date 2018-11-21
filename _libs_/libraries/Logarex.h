@@ -31,7 +31,7 @@ struct hdlc_slave {
 
 // upper struct
 struct hdlc_obj {
-	hdlc_slave info;
+	hdlc_slave	info;
 	uint32_t	request_ok;
 	uint32_t	request_error;
 };
@@ -64,15 +64,16 @@ class Logarex{
 
 		int parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type);
 
-		int query();
+		int query(DST_SAP_t protocol_tx, uint8_t control_tx, uint8_t* buff_tx, DST_SAP_t* protocol_rx, uint8_t* control_rx, uint8_t* buff_rx);
 
 		uint32_t	_device_counter;
   
 		HDLC* _hdlc;
 
-		uint8_t* _buff;
+		uint8_t* _buff_tx;
+		uint8_t* _buff_rx;
 
-		SML_Encode_Binary_Result _res;
+		SML_Encode_Binary_Result _sml_request;
 
 };
 #endif /* LOGAREX_H_ */
