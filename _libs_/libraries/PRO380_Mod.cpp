@@ -709,6 +709,27 @@ int PRO380_Mod::get_total_active_energy(float *val){
 
 int PRO380_Mod::get_total_active_energy(PRO380_tariff_t t, float *val){
 
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
+
+	switch(t){
+	case PRO380_TARIFF_T1:
+		tx_data[0] = PRO380_MOD_REG_T1_TOTAL_ACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T1_TOTAL_ACTIVE_ENERGY_LEN;
+		break;
+	case PRO380_TARIFF_T2:
+		tx_data[0] = PRO380_MOD_REG_T2_TOTAL_ACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T2_TOTAL_ACTIVE_ENERGY_LEN;
+		break;
+	default:
+		return -10;
+	}
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
+
 }
 
 int PRO380_Mod::get_total_active_energy(PRO380_phase_t pha, float *val){
@@ -756,6 +777,27 @@ int PRO380_Mod::get_forward_active_energy(float *val){
 }
 
 int PRO380_Mod::get_forward_active_energy(PRO380_tariff_t t, float *val){
+
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
+
+	switch(t){
+	case PRO380_TARIFF_T1:
+		tx_data[0] = PRO380_MOD_REG_T1_FORWARD_ACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T1_FORWARD_ACTIVE_ENERGY_LEN;
+		break;
+	case PRO380_TARIFF_T2:
+		tx_data[0] = PRO380_MOD_REG_T2_FORWARD_ACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T2_FORWARD_ACTIVE_ENERGY_LEN;
+		break;
+	default:
+		return -10;
+	}
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
 
 }
 
@@ -805,6 +847,26 @@ int PRO380_Mod::get_reverse_active_energy(float *val){
 
 int PRO380_Mod::get_reverse_active_energy(PRO380_tariff_t t, float *val){
 
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
+
+	switch(t){
+	case PRO380_TARIFF_T1:
+		tx_data[0] = PRO380_MOD_REG_T1_REVERSE_ACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T1_REVERSE_ACTIVE_ENERGY_LEN;
+		break;
+	case PRO380_TARIFF_T2:
+		tx_data[0] = PRO380_MOD_REG_T2_REVERSE_ACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T2_REVERSE_ACTIVE_ENERGY_LEN;
+		break;
+	default:
+		return -10;
+	}
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
 }
 
 int PRO380_Mod::get_reverse_active_energy(PRO380_phase_t pha, float *val){
@@ -852,6 +914,27 @@ int PRO380_Mod::get_total_reactive_energy(float *val){
 }
 
 int PRO380_Mod::get_total_reactive_energy(PRO380_tariff_t t, float *val){
+
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
+
+	switch(t){
+	case PRO380_TARIFF_T1:
+		tx_data[0] = PRO380_MOD_REG_T1_TOTAL_REACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T1_TOTAL_REACTIVE_ENERGY_LEN;
+		break;
+	case PRO380_TARIFF_T2:
+		tx_data[0] = PRO380_MOD_REG_T2_TOTAL_REACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T2_TOTAL_REACTIVE_ENERGY_LEN;
+		break;
+	default:
+		return -10;
+	}
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
 
 }
 
@@ -901,6 +984,26 @@ int PRO380_Mod::get_forward_reactive_energy(float *val){
 
 int PRO380_Mod::get_forward_reactive_energy(PRO380_tariff_t t, float *val){
 
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
+
+	switch(t){
+	case PRO380_TARIFF_T1:
+		tx_data[0] = PRO380_MOD_REG_T1_FORWARD_REACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T1_FORWARD_REACTIVE_ENERGY_LEN;
+		break;
+	case PRO380_TARIFF_T2:
+		tx_data[0] = PRO380_MOD_REG_T2_FORWARD_REACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T2_FORWARD_REACTIVE_ENERGY_LEN;
+		break;
+	default:
+		return -10;
+	}
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
 }
 
 int PRO380_Mod::get_forward_reactive_energy(PRO380_phase_t pha, float *val){
@@ -948,7 +1051,26 @@ int PRO380_Mod::get_reverse_reactive_energy(float *val){
 }
 
 int PRO380_Mod::get_reverse_reactive_energy(PRO380_tariff_t t, float *val){
+	uint16_t	tx_data[2];
+	uint8_t		rx_len = 0;
+	int 		rc = 0;
 
+	switch(t){
+	case PRO380_TARIFF_T1:
+		tx_data[0] = PRO380_MOD_REG_T1_REVERSE_REACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T1_REVERSE_REACTIVE_ENERGY_LEN;
+		break;
+	case PRO380_TARIFF_T2:
+		tx_data[0] = PRO380_MOD_REG_T2_REVERSE_REACTIVE_ENERGY_ADDR;
+		tx_data[1] = PRO380_MOD_REG_T2_REVERSE_REACTIVE_ENERGY_LEN;
+		break;
+	default:
+		return -10;
+	}
+
+	rc = query(tx_data, sizeof(tx_data), (uint8_t*)val, rx_len);
+
+	return rc;
 }
 
 int PRO380_Mod::get_reverse_reactive_energy(PRO380_phase_t pha, float *val){

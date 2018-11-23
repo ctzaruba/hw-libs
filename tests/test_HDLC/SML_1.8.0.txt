@@ -1,0 +1,112 @@
+/*
+Meter reading for active energy in the direction +A
+*/           
+// PC->electrometer
+7E // HDLC start
+A0 97 70 07 02 07 10 CE 98 // HDLC header
+1B 1B 1B 1B // escape merkmale
+01 01 01 01 // version 1
+(00) 76 // list with 6 fields (SML_Message)
+(01) 05 // octet string with 4 bytes:: 01 02 03 04 (transactionId)
+(02) 62 // uint8:: 00 (groupNo)
+(03) 62 00
+(0400) 72
+65 00 00 01 00
+77
+01
+0B 45 53 2D 48 44 4C 43 2D 42 72
+05 01 02 03 04
+0B 0A 01 4C 4F 47 00 04 4A A2 6C
+01
+01
+01
+63 F6 0D // CRC16
+00
+76
+05 01 02 03 04
+62 00
+62 00
+72
+65 00 00 05 00
+75
+0B 0A 01 4C 4F 47 00 04 4A A2 6C
+01
+01
+72
+0A 01 00 01 08 00 FF 80 02 00 // 1.0.1.8.0.255; 32770; 00
+03 00 02                      // 2
+01
+63 D8 01 // CRC16
+00
+76
+05 01 02 03 04
+62 00
+62 00
+72
+65 00 00 02 00
+71
+01
+63 67 EF
+00 00
+1B 1B 1B 1B
+1A 01 F8 D9
+16 9D
+7E // HDLC end
+
+// Electrometer -> PC
+7E
+A0 B7 02 07 70 07 32 A5 29
+1B 1B 1B 1B
+01 01 01 01
+76
+05 01 02 03 04
+62 00
+62 00
+72 65 00 00 01 01 // SML_PublicOpen.Res
+76
+01
+0B 45 53 2D 48 44 4C 43 2D 42 72
+05 01 02 03 04
+0B 0A 01 4C 4F 47 00 04 4A A2 6C
+72 
+62 01
+65 00 06 BB E2
+01
+63 74 62 // CRC16
+00
+76
+05 01 02 03 04
+62 00
+62 00
+72
+65 00 00 05 01 // SML_GetProcParameter.Res
+73
+0B 0A 01 4C 4F 47 00 04 4A A2 6C 72
+0A 01 00 01 08 00 FF 80 02 00
+03 00 02
+73
+0A 01 00 01 08 00 FF 80 02 00
+01
+71
+73
+03 00 02 // parameter name
+72
+62 01 // choice tag
+69 00 00 00 00 00 00 00 6C // uint64:: 108 (0.0108kWh)
+01
+63 1E 45 // CRC
+00
+76
+05 01 02 03 04
+62 00
+62 00
+72
+65 00 00 02 01 SML_PublicClose.Res
+71
+01
+63 BB B5
+00
+1B 1B 1B 1B
+1A 00 B6 C0
+BB 22
+7E

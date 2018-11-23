@@ -110,6 +110,7 @@ class BootloaderCommander{
 		static int cmd_restartbl(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_revision(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_autojump(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_lastpart(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_lowpan_credentials(cmd_type_t type, const char* arg, char* resp);
 
 		static int cmd_info(cmd_type_t type, const char* arg, char* resp);
@@ -176,6 +177,7 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_WITHOUT, "fullid",			BootloaderCommander::cmd_fullid},
 	{COMMAND_TYPE_WITHOUT, "launch_reset",		BootloaderCommander::cmd_launch_reset},
 	{COMMAND_TYPE_WITHOUT, "defaults",			BootloaderCommander::cmd_defaults},
+	{COMMAND_TYPE_WITHOUT, "lastpart",			BootloaderCommander::cmd_lastpart},
 
 #if BYZANCE_SUPPORTS_DEVLIST
 	{COMMAND_TYPE_WITHOUT, "devlist_clear",		BootloaderCommander::cmd_devlist_clear},

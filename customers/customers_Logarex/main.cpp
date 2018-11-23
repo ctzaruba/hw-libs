@@ -1,0 +1,255 @@
+#include "byzance.h"
+#include "Logarex.h"
+#include "Logarex_cosem_objects.h"
+
+void to_computer(const char* format, ...);
+
+#define BYZANCE_OVER_USB 0
+
+// addr, server id, cosem, value
+MESSAGE_OUTPUT(logarex_output, STRING, STRING, STRING, STRING);
+
+#if BYZANCE_OVER_USB
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+#else
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+#endif
+
+//Logarex electrometer(X06, X07, X05); // gateway pinset
+Logarex electrometer(X11, X09, X12); // devkit pinset
+
+bool device_present = false;
+
+int rc = 0;
+
+uint32_t tmp32 = 0;
+
+char buff8[8];
+
+char dev_addr[8];
+char server_id[32];
+char cos_object[32];
+char read_data[32];
+char value_str[128];
+
+cosem_obj request[4];
+
+char		response[128];
+uint32_t	len = 0;
+uint8_t		type = 0;
+
+uint16_t tmpu16;
+uint32_t tmpu32;
+float	tmpf;
+
+hdlc_obj	device_list[8];
+uint32_t	device_counter;
+
+void pre_init(){
+
+	#if BYZANCE_OVER_USB
+		ByzanceLogger::init(&usb);
+	#else
+		ByzanceLogger::init(&pc);
+		pc.baud(115200);
+	#endif
+
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
+	ByzanceLogger::enable_prefix(false);
+
+}
+
+void init(){
+
+	// wait to settle
+	Thread::wait(10000);
+
+	request[0] = COSEM_1_0_01_08_00_255_METER_READING_PA;
+	request[1] = COSEM_1_0_31_07_00_255_CURRENT_L1;
+	request[2] = COSEM_1_0_51_07_00_255_CURRENT_L2;
+	request[3] = COSEM_1_0_71_07_00_255_CURRENT_L3;
+
+}
+
+void loop() {
+
+	// no device(s) -> search
+	if(!device_present){
+
+		to_computer("searching device(s)...\n");
+
+		rc = electrometer.search_device(device_list, &device_counter);
+		if(rc){
+			to_computer("device search error\n");
+		} else {
+			to_computer("%d device(s) found\n", device_counter);
+			for(uint32_t i = 0; i<device_counter; i++){
+
+				server_id[0] = 0x00;
+
+				// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
+				for(uint32_t j = 0; j<10; j++){
+					sprintf(buff8,"%02X", device_list[i].info.lmn_subsc[j]);
+					strcat(server_id, buff8);
+				}
+
+				// convert addr to ASCII
+				sprintf(dev_addr, "%02X", device_list[i].info.addr);
+
+				to_computer("- addr = 0x%02X; Server-ID = %s\n", device_list[i].info.addr, server_id);
+			}
+			device_present = true;
+		}
+
+
+	// device(s) present -> communicate
+	} else {
+
+		for(uint32_t l = 0; l<4; l++){
+
+			cos_object[0] = 0x00;
+
+			to_computer("*** REQUEST START ***\n");
+
+			// convert COSEM object to ASCII
+			for(uint32_t i = 0; i<5; i++){
+				sprintf(buff8, "%d.", *((char *)&request[l] + i));
+				strcat(cos_object, buff8);
+			}
+			sprintf(buff8, "%d", *((char *)&request[l] + 5));
+			strcat(cos_object, buff8);
+
+			to_computer("reading COSEM = %s\n", cos_object);
+
+			for(uint32_t j = 0; j<device_counter; j++){
+
+				server_id[0] = 0x00;
+
+				// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
+				for(uint32_t k = 0; k<10; k++){
+					sprintf(buff8,"%02X", device_list[j].info.lmn_subsc[k]);
+					strcat(server_id, buff8);
+				}
+
+				// convert addr to ASCII
+				sprintf(dev_addr, "%02X", device_list[j].info.addr);
+
+				rc = electrometer.send_request(&device_list[j], &request[l], response, &len, &type);
+				if(rc){
+					to_computer("device request failed (error = %d)\n", rc);
+
+				} else {
+
+					tmpf = 0.0;
+
+					to_computer("request successful; type = %d, len = %d\n", type, len);
+
+					switch(type){
+					case SML_VALUE_BOOLEAN:
+						break;
+					case SML_VALUE_STRING:
+						break;
+					case SML_VALUE_UINT8:
+						break;
+					case SML_VALUE_UINT16:
+						memcpy(&tmpu16, response, 2);
+						to_computer("result = %d\n", tmpu16);
+						break;
+					case SML_VALUE_UINT32:
+						memcpy(&tmpu32, response, 4);
+
+						to_computer("result = %d\n", tmpu32);
+						break;
+
+					case SML_VALUE_UINT64:
+
+						// recalc to float
+						for(uint32_t i = 0; i<8; i++){
+
+							to_computer("response[%d] = 0x%02X\n", i, response[i]);
+
+							tmpf+=(float)(response[i])*(pow(2,i*8));
+						}
+
+						to_computer("l = %d\n", l);
+
+						// the first field of request array = OBIS 1.0.1.8.0.255
+						if(l == 0){
+							to_computer("1.0.1.8.0.255 detected -> divide result by 10 000 (convert to kWh)\n");
+							tmpf /= 10000.0;
+						// other three values are current in mA -> convert to amps
+						} else {
+							tmpf /= 1000.0;
+						}
+
+						to_computer("result = %f\n", tmpf);
+
+						sprintf(value_str, "%.7f", tmpf);
+
+						break;
+
+					case SML_VALUE_INT8:
+						break;
+
+					case SML_VALUE_INT16:
+						break;
+
+					case SML_VALUE_INT32:
+						break;
+
+					case SML_VALUE_INT64:
+						break;
+
+					}
+
+					to_computer("errors=%d\n", device_list[j].request_error);
+
+					to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
+
+					Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
+
+					logarex_output(dev_addr, server_id, cos_object, value_str);
+
+				}
+
+				Thread::wait(50);
+			}
+
+			Thread::wait(50);
+
+		}
+	}
+
+	rc = electrometer.clear();
+	if(rc){
+		to_computer("cleared %d unexpected incomming messages\n", rc);
+	}
+
+	Thread::wait(1000);
+
+	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
+	Byzance::get_uptime(&tmp32);
+	to_computer("IODA running...; uptime = %d\n", tmp32);
+
+	to_computer("IODA running...; full_id = %s\n", Byzance::get_full_id());
+
+
+}
+
+void to_computer(const char* format, ...){
+
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
+}
+

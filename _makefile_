@@ -75,6 +75,7 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_LIBRARIES = 1
   ADD_FONTS = 1
   ADD_GSM = 1
+  ADD_SML = 1
 endif
 
 ifeq ($(INCLUDE_EXTMEM), 1)
@@ -245,6 +246,8 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/SalesModel.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/Modbus.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/PRO380_Mod.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/HDLC.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/Logarex.$(BUILD_TARGET).o
     
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries
@@ -265,7 +268,38 @@ ifeq ($(ADD_GSM), 1)
   SYS_OBJECTS += ./_libs_/byzance/GSMInterface.$(BUILD_TARGET).o 
   
 endif
-# GSM end 
+# GSM end
+
+# SML lib
+ifeq ($(ADD_SML), 1)
+  
+  SYS_OBJECTS += ./_libs_/sml/src/SMLEncoder.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/sml/src/SMLParser.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/smllib_test.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/sml/src/smllib_tools.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_attention_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getlist_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getlist_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getprocparameter_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getprocparameter_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getprofilelist_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getprofilelist_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getprofilepack_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_getprofilepack_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_publicclose_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_publicclose_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_publicopen_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_publicopen_res.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_setprocparameter_req.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_sml_file.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_sml_transport_file.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/sml/src/test_sml_transport_msg.$(BUILD_TARGET).o
+
+# INCLUDE_PATHS 
+  INCLUDE_PATHS += -I./_libs_/sml/include 
+  
+endif
+# SML end  
 
 OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
 INCLUDE_PATHS += -I./$(BUILD_ID)

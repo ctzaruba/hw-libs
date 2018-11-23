@@ -226,7 +226,7 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * CLV motor driver
  */
 constexpr bool RD_DEBUGGING = true;
-constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 /*
  * DS1820 lib debug
@@ -324,7 +324,7 @@ constexpr DebugLevel_t WS2812_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * CLV light current detection
  */
 constexpr bool LIGHT_CLV_DEBUGGING = true;
-constexpr DebugLevel_t LIGHT_CLV_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t LIGHT_CLV_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Modbus library
@@ -337,6 +337,44 @@ constexpr DebugLevel_t Modbus_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  */
 constexpr bool PRO380_Mod_DEBUGGING = true;
 constexpr DebugLevel_t PRO380_Mod_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * HDLC communication layer
+ */
+constexpr bool HDLC_DEBUGGING = true;
+constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Logarex electrometer library
+ */
+constexpr bool Logarex_DEBUGGING = true;
+constexpr DebugLevel_t Logarex_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * SML Encoder
+ */
+constexpr bool SMLEncoder_DEBUGGING = true;
+constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * SML Parser
+ */
+constexpr bool SMLParser_DEBUGGING = true;
+constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Roller Manager
+ */
+constexpr bool RollerManager_DEBUGGING = true;
+constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * ByzanceReporter
+ * this components reports various events to Homer via MQTT
+ */
+constexpr bool Reporter_DEBUGGING = true;
+constexpr DebugLevel_t Reporter_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

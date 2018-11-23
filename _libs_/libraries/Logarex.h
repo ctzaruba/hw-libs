@@ -1,0 +1,79 @@
+#ifndef LOGAREX_H_
+#define LOGAREX_H_
+
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+
+#include "HDLC.h"
+
+#include "smllib_types.h"
+#include "SMLEncoder.h"
+#include "SMLParser.h"
+
+/*
+ * Based on https://github.com/dom3141/LMN_Communication_Example
+*/
+
+#define HDLC_ADDR_BROADCAST	0x7F
+#define HDLC_ADDR_SMGW		0x01
+
+#define LOGAREX_BUFF_SIZE	256
+#define LOGAREX_BIN_SIZE	256
+
+// struct received after broadcast
+struct hdlc_slave {
+	uint8_t addr;
+	uint8_t slot;
+	uint8_t lmn_subsc[14];
+	uint8_t sensor_id[14];
+	uint8_t reserved[2];
+};
+
+// upper struct
+struct hdlc_obj {
+	hdlc_slave	info;
+	uint32_t	request_ok;
+	uint32_t	request_error;
+};
+
+struct cosem_obj {
+	uint8_t	obis[6];
+	uint8_t	class_id[2];
+	uint8_t	class_ver;
+};
+
+/**
+ * @brief Logarex electrometer driver
+ */
+class Logarex{
+
+	public:
+
+		Logarex(PinName TX, PinName RX, PinName dir);
+		~Logarex();
+
+		int search_device(hdlc_obj* list, uint32_t* len);
+
+		int send_request(hdlc_obj* device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
+
+		int clear();
+
+	private:
+
+		int create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res);
+
+		int parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type);
+
+		int query(DST_SAP_t protocol_tx, uint8_t control_tx, uint8_t* buff_tx, DST_SAP_t* protocol_rx, uint8_t* control_rx, uint8_t* buff_rx);
+
+		uint32_t	_device_counter;
+  
+		HDLC* _hdlc;
+
+		uint8_t* _buff_tx;
+		uint8_t* _buff_rx;
+
+		SML_Encode_Binary_Result _sml_request;
+
+};
+#endif /* LOGAREX_H_ */

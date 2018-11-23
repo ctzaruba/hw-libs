@@ -1,10 +1,13 @@
 #include "byzance.h"
 
+#include "PinoutCLV.h"
 #include "RollerManager.h"
 #include "LightCLV.h"
 #include "MFRC522.h"
+#include "iButton.h"
 
-#define USE_RFID				1
+#define USE_RFID				(1 && (CLV_HW_REVISION == CLV_180711))
+#define USE_IBUTTON				(1 && (CLV_HW_REVISION == CLV_181018))
 #define USE_REED				1
 #define USE_ROLLER				1
 #define USE_BACKLIGHT			1
@@ -19,30 +22,40 @@
 #define	FB_RFID_ERROR									(402)
 
 #if USE_RFID
-	MFRC522		RfChip(Y20, Y21, I2C_FREQUENCY);
+	MFRC522		RfChip(CLV_RFID_PIN_SDA, CLV_RFID_PIN_SCL, I2C_FREQUENCY);
 	char		rfid_buffer[24];
 	char 		tmp_buff[4];
 #endif
 
+#if USE_IBUTTON && (CLV_HW_REVISION == CLV_181018)
+	// Create object of optocoupled iButton reader -> IN | OUT | GREEN_LED (Not connected) | RED_LED (Not connected)
+	iButton readeropto(CLV_IBUTTON_PIN_IN, CLV_IBUTTON_PIN_OUT, CLV_IBUTTON_PIN_GREEN, CLV_IBUTTON_PIN_RED);
+#endif
+
 #if USE_REED
-	InterruptIn reed(Y23);
-	bool		reed_last;
-	bool		reed_changed;
-	bool		reed_open;
+	InterruptIn 	reed(CLV_REED_PIN);
+	bool			reed_last;
+	bool			reed_changed;
+	bool			reed_open;
 #endif
 
 #if USE_ROLLER
 	RollerManager 	roller;
-	LightCLV		light(Y24, Y25);
+#endif
+
+#if USE_BACKLIGHT
+	LightCLV		light(CLV_BACKLIGHT_PIN_RELAY, CLV_BACKLIGHT_PIN_SENSE);
 	Thread 			light_thread;
 #endif
 
 #define BYZANCE_OVER_USB 0
 #if BYZANCE_OVER_USB
-	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+	USBSerial		usb(0x1f00, 0x2012, 0x0001, false);
 #else
-	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial			pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
+
+	PwmOut 			*piezo;
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -154,8 +167,17 @@ ANALOG_OUTPUT(backlight_current);
 MESSAGE_OUTPUT(rfid_string, STRING);
 #endif
 
+
+
+#if USE_IBUTTON
+void show_code_opto(char* code){
+	to_computer("Opto iButton code is = %s\n", code);
+}
+#endif
+
+
 #if USE_REED
-DIGITAL_OUTPUT(blocko_reed_open);
+	DIGITAL_OUTPUT(blocko_reed_open);
 #endif
 
 #if USE_ROLLER
@@ -210,7 +232,6 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 
-
 // MFRC522
 #if USE_RFID
 	int rc = 0;
@@ -242,6 +263,15 @@ void init(){
 	}
 #endif
 
+#if USE_IBUTTON
+	if(readeropto.check_reader()){
+		to_computer("readeropto not found\n");
+	}
+
+	// Attach function "show_code_opto" to button found callback
+	readeropto.attach_button_found(&show_code_opto);
+#endif
+
 #if USE_BACKLIGHT
 	light_thread.start(&periodic_worker);
 	light.lighting_active(true);
@@ -252,7 +282,13 @@ void init(){
 
 
 void loop(){
-	//to_computer("ip=%s\n", Byzance::get_ip_address());
+	uint32_t uptime, connected;
+
+	Byzance::get_connected_time(&connected);
+
+	Byzance::get_uptime(&uptime);
+	to_computer("ip=%s, connected time=%d, uptime=%d\n", Byzance::get_ip_address(), connected, uptime);
+
 #if USE_BACKLIGHT
 	// Send backligth status to blocko
 	backlight_status(light.status());

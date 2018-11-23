@@ -1,6 +1,6 @@
-#include "mbed.h"
-
 #include "ByzanceReporter.h"
+
+REGISTER_DEBUG(Reporter);
 
 void ByzanceReporter::report(event_t event){
 
@@ -29,45 +29,28 @@ void ByzanceReporter::report(event_t event){
 
 }
 
-void ByzanceReporter::report_state(bin_component_t comp, bin_state_t state){
+void ByzanceReporter::report_state(bin_component_t comp, char* state){
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object	json_object_outcomming;
 	message_struct		msg;
-	char buffer[32];
 
 	// in every case change to proper value!!!
 	msg.topic.assign("report_out/state");
 
-	// parse state to string
-	switch(state){
-	case BINSTRUCT_STATE_INVALID:
-		strcpy(buffer, "invalid");
-		break;
-	case BINSTRUCT_STATE_VALID:
-		strcpy(buffer, "valid");
-		break;
-	case BINSTRUCT_STATE_ERASING:
-		strcpy(buffer, "erasing");
-		break;
-	case BINSTRUCT_STATE_ERASED:
-		strcpy(buffer, "erased");
-		break;
-	}
-
 	// create json
 	switch(comp){
 	case BIN_COMPONENT_BOOTLOADER:
-		json_object_outcomming["bootloader"] = picojson::value(buffer);
+		json_object_outcomming["bootloader"] = picojson::value(state);
 		break;
 	case BIN_COMPONENT_FIRMWARE:
-		json_object_outcomming["firmware"] = picojson::value(buffer);
+		json_object_outcomming["firmware"] = picojson::value(state);
 		break;
 	case BIN_COMPONENT_BACKUP:
-		json_object_outcomming["backup"] = picojson::value(buffer);
+		json_object_outcomming["backup"] = picojson::value(state);
 		break;
 	case BIN_COMPONENT_BUFFER:
-		json_object_outcomming["buffer"] = picojson::value(buffer);
+		json_object_outcomming["buffer"] = picojson::value(state);
 		break;
 	}
 

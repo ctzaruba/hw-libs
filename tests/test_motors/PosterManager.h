@@ -14,7 +14,12 @@
 
 
 #define POSTER_MAX_CNT 10
-#define POSTER_CALI_TIMEOUT 3.3
+
+#define POSTER_CALIBRATED_RATIO 	((float)20.0)
+#define POSTER_ACTUAL_RATIO 		((float)36.0)
+#define POSTER_RATIO 				((float)(POSTER_ACTUAL_RATIO/POSTER_CALIBRATED_RATIO))
+#define POSTER_CALI_TIMEOUT 		((float)3.3*POSTER_RATIO)
+
 enum{
 	POSTERS_NOT_REQ = 0,
 	POSTERS_REQ,				//i dont know anything

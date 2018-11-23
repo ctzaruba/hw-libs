@@ -13,6 +13,8 @@ Callback<void(time_t)>			MQTTCommands::_restart_function;
 
 size_t 		MQTTCommands::_cmdcount;
 
+uint32_t 		MQTTCommands::_lastpart;
+
 worker_result		MQTTCommands::_result;
 
 void MQTTCommands::init(picojson::object* json_outcomming){
@@ -22,11 +24,13 @@ void MQTTCommands::init(picojson::object* json_outcomming){
 	// https://stackoverflow.com/questions/1898657/result-of-sizeof-on-array-of-structs-in-c
 	_cmdcount = sizeof cmd_topics / sizeof cmd_topics[0];
 
+	_lastpart = 0;
+
 }
 
 void MQTTCommands::process(picojson::value& json_data_incomming, const char* subtopic_incomming){
 
-	__TRACE("callback\n");
+	__TRACE("callback process\n");
 
 	char* poscmd;
 
@@ -53,7 +57,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, const char* sub
 
 	}
 
-	__ERROR("unknown topic\n");
+	__ERROR("unknown topic = %s\n", subtopic_incomming);
 
 	// not found
 	_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
@@ -65,6 +69,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, const char* sub
 void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 	int rc = 0;
+	uint32_t tmp32;
 
 	// check compulsory labels "size", "crc" and "build_id" and "version"
 	if(!json_data_incomming.contains("size") ||\
@@ -159,7 +164,37 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			_req_done(&_result);
 			return;
 		} else {
-			__WARNING("binary is currently in buffer, but it's invalid\n");
+
+			// there is probably a part of binary in memory, but it's not finished
+			Configurator::get_lastpart(&tmp32);
+			_lastpart=tmp32;
+			__WARNING("binary is currently in buffer, but it's not valid yet\n");
+			__WARNING("last valid part = %d\n", tmp32);
+			BinManager::buffer_set_offset(tmp32*768);
+			_part_index_expected	= tmp32;
+			_bin_crc_calculated = 0;
+
+
+			__WARNING("Calculating crc start\n");
+			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated);
+			__WARNING("Calculating crc end\n");
+			 BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INCOMPLETE);
+
+
+			BinManager::upload_start();
+
+
+
+			(*_result.json_out)["part_required"] = picojson::value((double)_part_index_expected);
+
+			/*
+			 * send response
+			 */
+			__INFO("upload/start: command done\n");
+			_result.rc = ERROR_CODE_OK;
+			_req_done(&_result);
+			return;
+
 		}
 	} else {
 		__WARNING("requested bin is different than bin in buffer, diff=%d\n", rc);
@@ -170,7 +205,6 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	/*
 	 * disable flashflag in all cases, from now there can be mess in extmem and integrity of files can be broken
 	 */
-	uint32_t tmp32;
 	rc = Configurator::get_flashflag(&tmp32);
 	if(rc){
 		__ERROR(" error getting flash flag from Configurator rc=%d\n",rc);
@@ -199,6 +233,9 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	_bin_crc_calculated 	= 0;
 
 	BinManager::upload_start();
+	__INFO("reseting last part");
+	_lastpart=0;
+	Configurator::set_lastpart(_lastpart);
 
 	/*
 	 * send response
@@ -231,6 +268,10 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 
 	// legit stop -> argument = 0
 	BinManager::upload_stop(0);
+
+
+	Configurator::set_lastpart(_lastpart);
+	__INFO("Last part updated to %d", _lastpart);
 
 	__INFO("upload/end: sucessfuly ended\n");
 	_result.rc = ERROR_CODE_OK;
@@ -337,6 +378,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	// note: XOR is not associative (XOR cannot be undone)
 	// so this must be done after part index is verified
 	for(uint32_t i=0; i<decoded_size; i++){
+
 		_bin_crc_calculated^=decoded_buffer[i];
 	}
 
@@ -348,6 +390,15 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		_req_done(&_result);
 		return;
 	}
+
+	_lastpart++;
+
+	// save last part info in case of break connection or power loss
+	 if(_lastpart%32==0){
+
+		Configurator::set_lastpart(_lastpart);
+		__INFO("Last part updated to %d", _lastpart);
+	 }
 
 	_part_index_expected++;
 

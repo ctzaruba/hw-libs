@@ -158,6 +158,11 @@ int Configurator::set_defaults(bool forced){
 				_config.autojump = DEFAULTS_CONF_AUTOJUMP;
 				correct = 1;
 			}
+
+			if(_config.lastpart==0xFFFFFFFF){
+				_config.lastpart = DEFAULTS_CONF_LASTPART;
+				correct = 1;
+			}
 		}
 	}
 
@@ -426,6 +431,20 @@ int Configurator::get_autojump(uint32_t* val, uint32_t ms){
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.autojump;
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::get_lastpart(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.lastpart;
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -953,6 +972,35 @@ int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
 	return CONFIG_OK;
 }
 
+int Configurator::set_lastpart(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(val!=_config.lastpart){
+
+		_config.lastpart = val;
+
+		// save it
+		if(save){
+			rc = _save_config();
+			if(rc){
+				CONFIGURATOR_MUTEX_UNLOCK;
+				return CONFIG_ERROR_MEMORY;
+			}
+		}
+	}
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
 int Configurator::_save_config(){
 
 	int rc = 0;
@@ -983,4 +1031,5 @@ void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->lowpanbr				= DEFAULTS_CONF_LOWPANBR;
 	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
 	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
+	conf->lastpart				= DEFAULTS_CONF_LASTPART;
 }

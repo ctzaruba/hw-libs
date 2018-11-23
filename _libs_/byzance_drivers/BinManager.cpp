@@ -827,6 +827,13 @@ int BinManager::buffer_prepare(struct_binary* bin){
 	return BINMGR_OK;
 }
 
+void BinManager::buffer_set_offset(uint32_t offset){
+
+_bin_size_written = offset;
+
+}
+
+
 void BinManager::buffer_erase(uint32_t size){
 
 	_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
@@ -869,6 +876,34 @@ int BinManager::write_bin_part(char* data, uint32_t size){
 	BinManager::set_progress(BIN_COMPONENT_BUFFER, (uint8_t)tmp_progress);
 
 	__DEBUG("write_bin_part: succesfully written %d bytes so far\n", _bin_size_written);
+
+	return 0;
+}
+
+int BinManager::calc_partial_crc(uint32_t parts, uint32_t* crc){
+__DEBUG("Calculating crc\n");
+Timer t;
+t.start();
+
+	char buff[768];
+	int rc = 0;
+	uint32_t crc_tmp = 0;
+
+	for(uint32_t j=0; j<parts; j++) {
+		rc = _extmem->read_data(EXTPART_BUFFER, j*768, buff, 768);
+		for(uint32_t i=0; i<768; i++){
+			if(rc){
+				__ERROR("read failed\n");
+				return -1;
+			}
+			crc_tmp^=buff[i];
+
+		}
+		__DEBUG("CRC part %d, crc=%d\n",j,crc_tmp);
+	}
+	__DEBUG("CRC final %d, t: %d\n",crc_tmp,t.read_ms());
+
+	*crc = crc_tmp;
 
 	return 0;
 }
@@ -1634,16 +1669,19 @@ void BinManager::name_component(bin_component_t comp, char* name){
 void BinManager::name_state(bin_state_t state, char* name){
 	switch(state){
 	case BINSTRUCT_STATE_INVALID:
-		strcpy(name, "INVALID");
+		strcpy(name, "invalid");
 		return;
 	case BINSTRUCT_STATE_VALID:
-		strcpy(name, "VALID");
+		strcpy(name, "valid");
 		return;
 	case BINSTRUCT_STATE_ERASING:
-		strcpy(name, "ERASING");
+		strcpy(name, "erasing");
 		return;
 	case BINSTRUCT_STATE_ERASED:
-		strcpy(name, "ERASED");
+		strcpy(name, "erased");
+		return;
+	case BINSTRUCT_STATE_INCOMPLETE:
+		strcpy(name, "incomplete");
 		return;
 	}
 
