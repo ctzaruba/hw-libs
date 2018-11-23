@@ -1,5 +1,5 @@
 #include "byzance.h"
-#include "eth_arch.h"
+//#include "eth_arch.h"
 #include "WakeUp.h"
 
 Serial		pc(SERIAL_TX, SERIAL_RX);
