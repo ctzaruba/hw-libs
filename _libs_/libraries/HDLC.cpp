@@ -11,12 +11,10 @@ HDLC::HDLC(PinName TX, PinName RX, PinName dir): _dir(dir){
 	/*
 	 * TODO: move mallocs to init, because constructor cannot have return value
 	 */
-	_serial = new Serial(TX, RX);
+	_serial = new RawSerial(TX, RX);
 	if(_serial == NULL){
 		return;
 	}
-
-	_serial->attach(callback(this, &HDLC::received_char), Serial::RxIrq);
 
 	_serial->baud(921600);
 
@@ -33,6 +31,9 @@ HDLC::HDLC(PinName TX, PinName RX, PinName dir): _dir(dir){
 	// low	- receive
 	// high - send
 	_dir = 0;
+
+	// at first init buffers and than attach rx isr
+	_serial->attach(callback(this, &HDLC::received_char), Serial::RxIrq);
 }
 
 int HDLC::init(){
@@ -107,8 +108,6 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 
 	_dir = 1;
 
-	__INFO("dir ok\n");
-
 	// start frame
 	sendChar(FRAME_BOUNDARY_OCTET);
 
@@ -133,14 +132,18 @@ int HDLC::tx(hdlc_header* header, const uint8_t* buff, uint32_t len) {
 
 	// wait until data is flushed
 	//while(_serial.writeable()); doesn't work properly
-	wait_us(10);
+	wait_us(12);
 
 	_dir = 0;
+
+	__TRACE("data sent\n");
 
 	return 0;
 }
 
 int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout){
+
+	__TRACE("start\n");
 
 	osEvent evt = _mail_box.get(timeout);
 
@@ -150,11 +153,13 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 		return -10;
 	}
 
+	__TRACE("msg to read\n");
+
 	hdlc_rx* rx = (hdlc_rx*)evt.value.p;
 
 	// NOTE: start and end bytes are already removed from received frame
 
-	__ERROR("new rx data, len = %d B\n", rx->len);
+	__DEBUG("new rx data, len = %d B\n", rx->len);
 
 	for(uint32_t i = 0; i<rx->len; i++){
 		__TRACE("hdlc_rx[%d] = 0x%02X\n", i, rx->data[i]);
@@ -353,16 +358,23 @@ void HDLC::sendChar(uint8_t data){
 
 	_serial->putc(data);
 
+	// wait while serial is not writeable
+	while(!_serial->writeable());
+
 }
 
 void HDLC::received_char(){
 
 	static char c = 0;
 
+	__disable_irq();
+
 	do{
 		c = _serial->getc();
 		inputReceivedChar(c);
 	} while(_serial->readable());
+
+	__enable_irq();
 
 }
 
@@ -407,8 +419,6 @@ int HDLC::create_hdlc_header(const hdlc_header* header, uint32_t data_len, uint8
 /* Function to find valid HDLC frame from incoming data */
 void HDLC::inputReceivedChar(uint8_t data){
 
-	__disable_irq();
-
 	/*
 	 * NOTE: THIS IS AN INTERRUPT
 	 * LOGGER DOESN'T WORK HERE
@@ -426,7 +436,6 @@ void HDLC::inputReceivedChar(uint8_t data){
 			packet = _mail_box.calloc(0);
 			if(packet == NULL){
 				_frame_position = 0;
-				__enable_irq();
 				return;
 			}
 
@@ -438,7 +447,6 @@ void HDLC::inputReceivedChar(uint8_t data){
 			rc = _mail_box.put(packet);
 			if(rc!=osOK){
 				_frame_position = 0;
-				__enable_irq();
 				return;
 			}
 
@@ -450,7 +458,6 @@ void HDLC::inputReceivedChar(uint8_t data){
 		}
 
 		_frame_position = 0;
-		__enable_irq();
 		return;
 	}
 
@@ -463,7 +470,6 @@ void HDLC::inputReceivedChar(uint8_t data){
 
 	_frame_position++;
 
-	__enable_irq();
 }
 
 void HDLC::attach_msg_received(void (*function)(void)) {
