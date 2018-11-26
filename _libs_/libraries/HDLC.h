@@ -153,7 +153,7 @@ class HDLC{
 	    char*	_buff_tx;
 	    char*	_buff_rx;
 
-		Serial*		_serial;
+		RawSerial*	_serial;
 		DigitalOut	_dir;
 
 		Callback<void(void)> _msg_received_callback;
