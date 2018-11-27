@@ -103,7 +103,7 @@ class Configurator {
 		static int set_encryption(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_webview(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_webport(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
-		static int set_timeoffset(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int set_timeoffset(int val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_timesync(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_lowpanbr(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_restartbl(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);

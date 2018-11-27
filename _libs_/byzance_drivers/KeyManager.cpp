@@ -68,6 +68,9 @@ int KeyManager::set_default(){
 		p = _get_network_pointer(i);
 	}
 	_save();	//save it
+
+	// TODO: return unused
+	return 0;
 }
 
 void KeyManager::print_all_block(){
@@ -77,6 +80,9 @@ void KeyManager::print_all_block(){
 }
 
 int KeyManager::_init(uint32_t ms){
+
+	//TODO: unused
+	UNUSED(ms);
 
 	int rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_SECURE_BLOCK, _secure, SECURE_BLOCK_SIZE);
 	if(rc == EXTMEM_OK){
@@ -104,6 +110,10 @@ int KeyManager::_init(uint32_t ms){
 }
 
 int KeyManager::_save(uint32_t ms){
+
+	//TODO: unused
+	UNUSED(ms);
+
 	int rc = _extmem->secure_write(EXTPART_CONFIG,EXTMEM_OFFSET_SECURE_BLOCK,_secure,SECURE_BLOCK_SIZE);
 	if(rc == EXTMEM_OK){
 		__TRACE("saving OK\n");

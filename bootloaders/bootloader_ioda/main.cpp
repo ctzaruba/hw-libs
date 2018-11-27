@@ -233,6 +233,11 @@ bool welcome = false;
 
 void settings(int baud, int bits, int parity, int stop){
 
+	UNUSED(baud);
+	UNUSED(bits);
+	UNUSED(parity);
+	UNUSED(stop);
+
 	// wait to reconfigure with new settings or timeout
 	Timer t;
 	t.start();

@@ -827,7 +827,7 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 	return CONFIG_OK;
 }
 
-int Configurator::set_timeoffset(uint32_t val, bool save, uint32_t ms){
+int Configurator::set_timeoffset(int val, bool save, uint32_t ms){
 
 	CONFIGURATOR_UNUSED_MS;
 

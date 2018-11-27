@@ -1265,23 +1265,10 @@ void BootloaderCommander::show_binary(struct_binary* bin, char* resp){
 	sprintf(buffer, "usr_name:%s;",		bin->usr_name);
 	strcat(resp, buffer);
 
-	switch(bin->state){
-	case BINSTRUCT_STATE_INVALID:
-		strcat(resp, "state:invalid;");
-		break;
-	case BINSTRUCT_STATE_VALID:
-		strcat(resp, "state:valid;");
-		break;
-	case BINSTRUCT_STATE_ERASING:
-		strcat(resp, "state:erasing;");
-		break;
-	case BINSTRUCT_STATE_ERASED:
-		strcat(resp, "state:erased;");
-		break;
-	default:
-		strcat(resp, "state:unknown;");
-		break;
-	}
+	BinManager::name_state(bin->state, buffer);
+	strcat(resp, "state:");
+	strcat(resp, buffer);
+	strcat(resp, ";");
 
 	return;
 

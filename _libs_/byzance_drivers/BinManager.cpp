@@ -488,7 +488,9 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
 	char _state_new[16];
 
 	name_component(comp, _name);
+	// determine old state name
 	name_state(_component_ptr(comp)->bin.state, _state_old);
+	// determine new state name
 	name_state(val, _state_new);
 
 	// parameter has changed
