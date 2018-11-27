@@ -121,7 +121,7 @@ public:
      *  @param payloadlen - the length of the data
      *  @return success code -
      */
-    int publish(const char* topicName, void* payload, size_t payloadlen, int timeout = 1000);
+    int publish(const char* topicName, void* payload, size_t payloadlen, int timeout = 3000);
 
     /** MQTT Subscribe - send an MQTT subscribe packet and wait for the suback
      *  @param topicFilter - a topic pattern which can include wildcards
@@ -148,7 +148,7 @@ public:
      *  @param timeout_ms the time to wait, in milliseconds
      *  @return success code - on failure, this means the client has disconnected
      */
-    int yield(unsigned long timeout_ms = 1000L);
+    int yield(unsigned long timeout_ms = 3000L);
 
     /** Is the client connected?
      *  @return flag - is the client connected or not?

@@ -438,7 +438,7 @@ int MQTT::Client::keepalive() {
     if ((last_sent.expired() || last_received.expired()) && !ping_waiting){
     	__DEBUG("trying to send ping\n");
 
-        Countdown countdown(1000);
+        Countdown countdown(3000);
         int len = MQTTSerialize_pingreq(sendbuf, MAX_MQTT_PACKET_SIZE);
 
         // ping packet se podarilo serializovat a odeslat
