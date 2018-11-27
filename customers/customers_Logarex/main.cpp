@@ -15,8 +15,8 @@ MESSAGE_OUTPUT(logarex_output, STRING, STRING, STRING, STRING);
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-//Logarex electrometer(X06, X07, X05); // gateway pinset
-Logarex electrometer(X11, X09, X12); // devkit pinset
+Logarex electrometer(X06, X07, X05); // gateway pinset
+//Logarex electrometer(X11, X09, X12); // devkit pinset
 
 bool device_present = false;
 
@@ -225,7 +225,7 @@ void loop() {
 		to_computer("cleared %d unexpected incomming messages\n", rc);
 	}
 
-	Thread::wait(1000);
+	Thread::wait(60000);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);
