@@ -225,7 +225,7 @@ void loop() {
 		to_computer("cleared %d unexpected incomming messages\n", rc);
 	}
 
-	Thread::wait(60000);
+	ThisTread::sleep(60000);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);
