@@ -369,7 +369,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	BinManager::upload_reset();
 
 	// will be removed in upload/end
-	BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
+	BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INCOMPLETE);
 	BinManager::set_busy(BIN_COMPONENT_BUFFER, true);
 
 	// part is accepted now
