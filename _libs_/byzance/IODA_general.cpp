@@ -975,6 +975,8 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 			_server_type	= SERVER_TYPE_NORMAL;
 			_server_failed		= 0;
 			_server_refused		= 0;
+			BinManager::set_busy(BIN_COMPONENT_BUFFER,false);
+			BinManager::upload_stop(true);
 			break;
 
 		case NSAPI_STATUS_CONNECTING:
