@@ -203,7 +203,7 @@ void ByzanceClient::thread_connection() {
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
 				if(_client != NULL){
-					rc = _client->yield(1000);
+					rc = _client->yield(3000);
 					if(rc){
 						__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
 
