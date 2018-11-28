@@ -37,6 +37,10 @@ void init(){
 }
 
 void loop(){
+	/*for(float i = 1.0; i>0.0; i-=0.01){
+		float adc_val = evse.test_adc_pwm(i);
+		printf("%f\t%f\t%f\n",i,adc_val,adc_val*evse.duty_cycle_compensation(i));
+	}*/
 	evse.dispatch();
 }
 

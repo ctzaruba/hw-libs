@@ -67,10 +67,24 @@ public:
 	_cancel_button(USR),
 	 _lock(M_MOTOR_IN1,M_MOTOR_IN2,M_LOCK){
 		_pwm.period(0.001);
-		_pwm.write(0.5);	//todo: change to 1.0
+		_pwm.write(1.0);	//todo: change to 1.0
 		_queue.call_every(50, callback(this,&EvseController::_button_check));
 		_lock.attach_state_changed_cb(_queue.event(callback(this,&EvseController::_locker_cb)));
 		_queue.call_every(10,callback(this,&EvseController::_adc_update));
+
+	}
+
+	float test_adc_pwm(float value){
+		_pwm.write(value);
+		Thread::wait(500);
+		return _adc.get_channel(0);
+	}
+
+	static float duty_cycle_compensation(float duty){
+		if(duty < 0.01){
+			duty = 0.01;
+		}
+		return 0.002152781734724*pow(duty,-1.084)+1.0;
 
 	}
 
@@ -88,6 +102,8 @@ protected:
 	int8_t _pp_state = PP_STATE_DISCONNECT;
 	int8_t _cp_state = CP_STATE_A;
 	int8_t _evse_state = EVSE_STATE_VEHICLE_DISCONNECTED;
+
+
 
 	float _get_pp_max_current(int8_t state){
 		switch(state){
@@ -125,22 +141,26 @@ protected:
 		}
 	}
 
+	/*
+	 * setup _evse_state, locker, pwm and relay due to state
+	 * this is the only place where these variables can be changed
+	 */
 	void _evse_enter_state(int8_t state){
 		switch(state){
 		case EVSE_STATE_VEHICLE_DISCONNECTED:
 			_lock.unlock();
-			_pwm = 0.5; //todo: should be 1
+			_pwm = 1.0; //todo: should be 1
 			_relay = 0;
 			break;
 		case EVSE_STATE_VEHICLE_CONNECTED:
 			_lock.lock();
-			_pwm = 0.5; //todo: should set to max vale due to value from blocko and cable carrying capacity and done after successfully locked
+			_pwm = 1.0; //todo: should set to max vale due to value from blocko and cable carrying capacity and done after successfully locked
 			_relay = 0;
 			break;
 		case EVSE_STATE_CHARGING_NO_VENTILATION:
 		case EVSE_STATE_CHARGING_VENTILATION_REQ:
 			_lock.lock();
-			_pwm = 0.5; 		//should be set by state B
+			_pwm = 1.0; 		//should be set by state B
 			_relay = 1;		//todo: switch on after lock complete
 			break;
 		case EVSE_STATE_ERROR:
@@ -149,6 +169,12 @@ protected:
 		_evse_state = state;
 	}
 
+
+	/*
+	 * called when somebody wants to change EVSE state
+	 * checks conditions if EVSE can enter to the state (previous and expected EVSE state, _pp_state and _cp_state)
+	 * if expected state can be reached, calls _evse_enter_state
+	 */
 	void _evse_state_changed(int8_t state){
 		printf("requesting to change EVSE state from %d to %d\n",_evse_state,state);
 		printf("_pp_state=%d _cp_state=%d\n",_pp_state,_cp_state);
@@ -190,6 +216,10 @@ protected:
 
 	}
 
+	/*
+	 * called when _pp_state is changed
+	 * maps PP state to EVSE state
+	 */
 	void _pp_state_changed(int8_t state){
 		printf("pp state changed %d\n",state);
 		_pp_state = state;
@@ -204,6 +234,10 @@ protected:
 
 	}
 
+	/*
+	 * called when _cp_state is changed
+	 * maps CP state to EVSE state
+	 */
 	void _cp_state_changed(int8_t state){
 		printf("changing cp state to %d\n",state);
 		switch(state){
@@ -227,6 +261,13 @@ protected:
 
 	}
 
+	/*
+	 * fucntion to proccess filtered ADC values
+	 *
+	 * ADC values are mapped to PP and CP states and filtered again
+	 *
+	 * if those values are changed,  _pp_state_changed or _cp_state_changed is called
+	 */
 	void _process_adc(float ch0,float ch1){
 		//process channel 1 - PP pin
 		float r2 = ch1/(1-ch1)*470.0;
@@ -235,7 +276,7 @@ protected:
 		int8_t pp_state;
 		if(isinf(r2) || r2 > 2200){
 			pp_state = PP_STATE_DISCONNECT;
-			//printf("cable is not connected can supply 0 A\n");
+			//printf("cable is not connected - can supply 0 A\n");
 		}else if(r2 > 1000){
 			pp_state = PP_STATE_13A;
 			//printf("cable carrying capacity is 13 A\n");
@@ -265,7 +306,8 @@ protected:
 		static ModusFilter cp_filter(CP_STATE_A, 0.75);
 		int8_t cp_state;
 		//printf("adc val is %f\n",ch0);
-		float voltage = 18.826*ch0 - 0.201;
+		float voltage = duty_cycle_compensation(_pwm.read())*ch0*12.781;
+		printf("voltage is %f ch0 = %f\n",voltage,ch0);
 		if(voltage > 10.5){
 			cp_state = CP_STATE_A;
 		}else if(voltage > 7.5){
@@ -287,6 +329,13 @@ protected:
 
 	}
 
+	/*
+	 * ADC update function - should be periodically called
+	 *
+	 * reads values from _adc and filter them
+	 *
+	 * after 10 values, filtered value is sent to be processed
+	 */
 	void _adc_update(){
 		//get channels
 		float ch0 = _adc.get_channel(0);

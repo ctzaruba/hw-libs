@@ -14,6 +14,7 @@ class RCWL0516{
 public:
 	RCWL0516(PinName out, PinName dbg_led=NC):led(dbg_led), _int(out){
 		_index=0;
+		led = 1;
 		_int.rise(callback(this,&RCWL0516::_motion_detected));
 		_int.fall(callback(this,&RCWL0516::_motion_released));
 		_collector.attach( callback(this,&RCWL0516::_take_sample), 1.0 );
@@ -40,12 +41,12 @@ protected:
 	uint32_t _index;
 
 	void _motion_detected(){
-		led = 1;
+		led = 0;
 		_motion = 1;
 	}
 
 	void _motion_released(){
-		led = 0;
+		led = 1;
 		_motion = 0;
 	}
 
