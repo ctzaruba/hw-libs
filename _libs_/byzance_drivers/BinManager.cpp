@@ -1615,6 +1615,10 @@ int BinManager::upload_start(void){
 
 int BinManager::upload_stop(bool forced){
 
+	if(!_upload_running){
+		return -1;
+	}
+
 	_ticker.detach();
 	_upload_running = false;
 

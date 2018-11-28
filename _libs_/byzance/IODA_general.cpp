@@ -1110,7 +1110,8 @@ void Byzance::_client_connection_change_event(client_status_t status){
 			} else {
 				__WARNING("client connect failed %d/%d\n", _server_failed, SERVER_RETRY_BACKUP);
 			}
-
+				BinManager::set_busy(BIN_COMPONENT_BUFFER,false);
+				BinManager::upload_stop(true);
 			__WARNING("queuing connect event for %d msec\n", reconnect);
 
 			_queue.call_in(reconnect, _client_connect_event);
