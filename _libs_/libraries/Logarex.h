@@ -58,15 +58,21 @@ class Logarex{
 
 		int clear();
 
+		int get_counter(uint8_t* val);
+		int get_addr(uint8_t index, uint8_t* val);
+		int get_slot(uint8_t index, uint8_t* val);
+		int get_lmn_subs(uint8_t index, uint8_t* val);
+		int get_sensor_id(uint8_t index, uint8_t* val);
+
 	private:
 
 		int create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res);
 
 		int parse_response(uint8_t* buff_in, void* response, uint32_t* len, uint8_t* type);
 
-		int query(DST_SAP_t protocol_tx, uint8_t control_tx, uint8_t* buff_tx, DST_SAP_t* protocol_rx, uint8_t* control_rx, uint8_t* buff_rx);
+		int query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, uint32_t len_tx, hdlc_header* head_rx, uint8_t* buff_rx, uint32_t* len_rx);
 
-		uint32_t	_device_counter;
+		uint8_t	_device_counter;
   
 		HDLC* _hdlc;
 
@@ -74,6 +80,8 @@ class Logarex{
 		uint8_t* _buff_rx;
 
 		SML_Encode_Binary_Result _sml_request;
+
+		hdlc_obj	_list[8];
 
 };
 #endif /* LOGAREX_H_ */

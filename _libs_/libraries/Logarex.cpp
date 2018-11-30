@@ -370,6 +370,41 @@ int Logarex::clear(){
 	return rc;
 }
 
+int Logarex::get_counter(uint8_t* val){
+
+	*val = _device_counter;
+
+	return 0;
+}
+
+int Logarex::get_addr(uint8_t index, uint8_t* val){
+
+	*val = _list[index].info.addr;
+
+	return 0;
+}
+
+int Logarex::get_slot(uint8_t index, uint8_t* val){
+
+	*val = _list[index].info.slot;
+
+	return 0;
+}
+
+int Logarex::get_lmn_subs(uint8_t index, uint8_t* val){
+
+	strcpy((char*)val, (const char*)_list[index].info.lmn_subsc);
+
+	return 0;
+}
+
+int Logarex::get_sensor_id(uint8_t index, uint8_t* val){
+
+	strcpy((char*)val, (const char*)_list[index].info.sensor_id);
+
+	return 0;
+}
+
 int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res){
 
 	SML_Message message1;
@@ -646,14 +681,50 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 	return 0;
 }
 
-int Logarex::query(DST_SAP_t protocol_tx, uint8_t control_tx, uint8_t* buff_tx, DST_SAP_t* protocol_rx, uint8_t* control_rx, uint8_t* buff_rx){
+int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, uint32_t len_tx, hdlc_header* head_rx, uint8_t* buff_rx, uint32_t* len_rx){
 
-	hdlc_header header_tx;
+	/*
+	int rc = 0;
 
-	header_tx.addr_dest	= HDLC_ADDR_BROADCAST;
-	header_tx.addr_src	= HDLC_ADDR_SMGW;
-	header_tx.protocol	= DST_SAP_TLS_SML_COSEM;
-	header_tx.control	= CONTROL_UI;
+	__DEBUG("sending header\n");
+
+	__TRACE("TX addr_dest	= 0x%02X\n", head_tx->addr_dest);
+	__TRACE("TX addr_src	= 0x%02X\n", head_tx->addr_src);
+	__TRACE("TX protocol	= 0x%02X\n", head_tx->protocol);
+	__TRACE("TX control		= 0x%02X\n", head_tx->control);
+
+	rc = _hdlc->tx(head_tx, buff_tx, len_tx);
+	if(rc){
+		__ERROR("tx rc = %d\n", rc);
+		device->request_error++;
+		return -1;
+	}
+
+	__DEBUG("receiving response\n");
+	rc = _hdlc->rx(head_rx, buff_rx, len_rx);
+	if(rc){
+		__ERROR("rx rc = %d\n", rc);
+		device->request_error++;
+		return -1;
+	}
+
+	__TRACE("RX addr_dest	= 0x%02X\n", head_rx->addr_dest);
+	__TRACE("RX addr_src	= 0x%02X\n", head_rx->addr_src);
+	__TRACE("RX protocol	= 0x%02X\n", head_rx->protocol);
+	__TRACE("RX control		= 0x%02X\n", head_rx->control);
+	*/
+
+	/*
+	// there must be "CONTROL_DM" in header.control
+	if((header.control != CONTROL_DM) && (header.control != CONTROL_RNR) && (header.control != CONTROL_I) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_UI)){
+		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR or CONTROL_UI in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, CONTROL_UI, header.control);
+		device->request_error++;
+		return -11;
+	}
+
+	__DEBUG("CONTROL_DM found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
+	t.reset();
+	 */
 
 };
 
