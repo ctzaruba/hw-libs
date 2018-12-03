@@ -225,7 +225,7 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 			_list[index].connected = true;
 		}
 	} else {
-		__ERROR("skipping connect function\n");
+		__DEBUG("skipping connect function\n");
 	}
 
 	/*

@@ -122,7 +122,7 @@ void loop() {
 
 			cos_object[0] = 0x00;
 
-			to_computer("*** REQUEST START ***\n");
+			//to_computer("*** REQUEST START ***\n");
 
 			// convert COSEM object to ASCII
 			for(uint32_t i = 0; i<5; i++){
@@ -132,7 +132,7 @@ void loop() {
 			sprintf(buff8, "%d", *((char *)&request[l] + 5));
 			strcat(cos_object, buff8);
 
-			to_computer("reading COSEM = %s\n", cos_object);
+			//to_computer("reading COSEM = %s\n", cos_object);
 
 			/*
 			 * query all connected devices
@@ -156,15 +156,20 @@ void loop() {
 
 				rc = electrometer.send_request(j, &request[l], response, &len, &type);
 				if(rc){
+
+					/*
 					to_computer("******************** ERROR ********************\n");
 					to_computer("device request failed (error = %d)\n", rc);
 					to_computer("******************** ERROR ********************\n");
+					*/
+
+					sprintf(value_str, "error");
 
 				} else {
 
 					tmpf = 0.0;
 
-					to_computer("request successful; type = %d, len = %d\n", type, len);
+					//to_computer("request successful; type = %d, len = %d\n", type, len);
 
 					switch(type){
 					case SML_VALUE_BOOLEAN:
@@ -175,14 +180,16 @@ void loop() {
 						break;
 					case SML_VALUE_UINT16:
 						memcpy(&tmpu16, response, 2);
-						to_computer("result = %d\n", tmpu16);
+						//to_computer("result = %d\n", tmpu16);
 						break;
 					case SML_VALUE_UINT32:
 						memcpy(&tmpu32, response, 4);
 
+						/*
 						to_computer("-------------------- RESULT --------------------\n");
 						to_computer("result = %d\n", tmpu32);
 						to_computer("-------------------- RESULT --------------------\n");
+						*/
 						break;
 
 					case SML_VALUE_UINT64:
@@ -190,25 +197,27 @@ void loop() {
 						// recalc to float
 						for(uint32_t i = 0; i<8; i++){
 
-							to_computer("response[%d] = 0x%02X\n", i, response[i]);
+							//to_computer("response[%d] = 0x%02X\n", i, response[i]);
 
 							tmpf+=(float)(response[i])*(pow(2,i*8));
 						}
 
-						to_computer("l = %d\n", l);
+						//to_computer("l = %d\n", l);
 
 						// the first field of request array = OBIS 1.0.1.8.0.255
 						if(l == 0){
-							to_computer("1.0.1.8.0.255 detected -> divide result by 10 000 (convert to kWh)\n");
+							//to_computer("1.0.1.8.0.255 detected -> divide result by 10 000 (convert to kWh)\n");
 							tmpf /= 10000.0;
 						// other three values are current in mA -> convert to amps
 						} else {
 							tmpf /= 1000.0;
 						}
 
+						/*
 						to_computer("-------------------- RESULT --------------------\n");
 						to_computer("result = %f\n", tmpf);
 						to_computer("-------------------- RESULT --------------------\n");
+						*/
 
 						sprintf(value_str, "%.7f", tmpf);
 
@@ -230,14 +239,15 @@ void loop() {
 
 					//to_computer("errors=%d\n", device_list[j].request_error);
 
-					to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
-
-					Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
-
 					logarex_output(dev_addr, server_id, cos_object, value_str);
 
 				}
 
+				to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
+
+				Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
+
+				/*
 				electrometer.get_error_tx(j, &tmp8);
 				to_computer("error_tx = %d\n", tmp8);
 
@@ -249,6 +259,7 @@ void loop() {
 
 				electrometer.get_failcounter(j, &tmp8);
 				to_computer("error_failcounter = %d\n", tmp8);
+				*/
 
 				if(tmp8 >= 10){
 					device_present = false;
