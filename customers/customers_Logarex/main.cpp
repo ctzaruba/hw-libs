@@ -15,8 +15,8 @@ MESSAGE_OUTPUT(logarex_output, STRING, STRING, STRING, STRING);
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-Logarex electrometer(X06, X07, X05); // gateway pinset
-//Logarex electrometer(X11, X09, X12); // devkit pinset
+//Logarex electrometer(X06, X07, X05); // gateway pinset
+Logarex electrometer(X11, X09, X12); // devkit pinset
 
 bool device_present = false;
 
@@ -25,6 +25,9 @@ int rc = 0;
 uint32_t tmp32 = 0;
 
 char buff8[8];
+
+char buff[64];
+uint8_t addr;
 
 char dev_addr[8];
 char server_id[32];
@@ -42,8 +45,10 @@ uint16_t tmpu16;
 uint32_t tmpu32;
 float	tmpf;
 
-hdlc_obj	device_list[8];
-uint32_t	device_counter;
+uint8_t tmp8;
+
+//hdlc_obj	device_list[8];
+uint8_t	device_counter;
 
 void pre_init(){
 
@@ -78,25 +83,32 @@ void loop() {
 
 		to_computer("searching device(s)...\n");
 
-		rc = electrometer.search_device(device_list, &device_counter);
+		rc = electrometer.search_device();
 		if(rc){
 			to_computer("device search error\n");
 		} else {
+
+			electrometer.get_counter(&device_counter);
+
 			to_computer("%d device(s) found\n", device_counter);
 			for(uint32_t i = 0; i<device_counter; i++){
 
 				server_id[0] = 0x00;
 
+				electrometer.get_lmn_subs(i, (uint8_t*)buff);
+
 				// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
 				for(uint32_t j = 0; j<10; j++){
-					sprintf(buff8,"%02X", device_list[i].info.lmn_subsc[j]);
+					sprintf(buff8,"%02X", buff[j]);
 					strcat(server_id, buff8);
 				}
 
-				// convert addr to ASCII
-				sprintf(dev_addr, "%02X", device_list[i].info.addr);
+				electrometer.get_addr(i, &addr);
 
-				to_computer("- addr = 0x%02X; Server-ID = %s\n", device_list[i].info.addr, server_id);
+				// convert addr to ASCII
+				sprintf(dev_addr, "%02X", addr);
+
+				to_computer("- addr = 0x%02X; Server-ID = %s\n", addr, server_id);
 			}
 			device_present = true;
 		}
@@ -105,6 +117,7 @@ void loop() {
 	// device(s) present -> communicate
 	} else {
 
+		// query all COSEM objects
 		for(uint32_t l = 0; l<4; l++){
 
 			cos_object[0] = 0x00;
@@ -121,22 +134,31 @@ void loop() {
 
 			to_computer("reading COSEM = %s\n", cos_object);
 
+			/*
+			 * query all connected devices
+			 */
 			for(uint32_t j = 0; j<device_counter; j++){
 
 				server_id[0] = 0x00;
 
+				electrometer.get_lmn_subs(j, (uint8_t*)buff);
+
 				// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
 				for(uint32_t k = 0; k<10; k++){
-					sprintf(buff8,"%02X", device_list[j].info.lmn_subsc[k]);
+					sprintf(buff8,"%02X", buff[k]);
 					strcat(server_id, buff8);
 				}
 
-				// convert addr to ASCII
-				sprintf(dev_addr, "%02X", device_list[j].info.addr);
+				electrometer.get_addr(j, &addr);
 
-				rc = electrometer.send_request(&device_list[j], &request[l], response, &len, &type);
+				// convert addr to ASCII
+				sprintf(dev_addr, "%02X", addr);
+
+				rc = electrometer.send_request(j, &request[l], response, &len, &type);
 				if(rc){
+					to_computer("******************** ERROR ********************\n");
 					to_computer("device request failed (error = %d)\n", rc);
+					to_computer("******************** ERROR ********************\n");
 
 				} else {
 
@@ -158,7 +180,9 @@ void loop() {
 					case SML_VALUE_UINT32:
 						memcpy(&tmpu32, response, 4);
 
+						to_computer("-------------------- RESULT --------------------\n");
 						to_computer("result = %d\n", tmpu32);
+						to_computer("-------------------- RESULT --------------------\n");
 						break;
 
 					case SML_VALUE_UINT64:
@@ -182,7 +206,9 @@ void loop() {
 							tmpf /= 1000.0;
 						}
 
+						to_computer("-------------------- RESULT --------------------\n");
 						to_computer("result = %f\n", tmpf);
+						to_computer("-------------------- RESULT --------------------\n");
 
 						sprintf(value_str, "%.7f", tmpf);
 
@@ -202,7 +228,7 @@ void loop() {
 
 					}
 
-					to_computer("errors=%d\n", device_list[j].request_error);
+					//to_computer("errors=%d\n", device_list[j].request_error);
 
 					to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
 
@@ -212,8 +238,30 @@ void loop() {
 
 				}
 
+				electrometer.get_error_tx(j, &tmp8);
+				to_computer("error_tx = %d\n", tmp8);
+
+				electrometer.get_error_rx(j, &tmp8);
+				to_computer("error_rx = %d\n", tmp8);
+
+				electrometer.get_error_parse(j, &tmp8);
+				to_computer("error_parse = %d\n", tmp8);
+
+				electrometer.get_failcounter(j, &tmp8);
+				to_computer("error_failcounter = %d\n", tmp8);
+
+				if(tmp8 >= 10){
+					device_present = false;
+					to_computer("DEVICE CONSIDERED AS DISCONNECTED\n");
+				}
+
 				Thread::wait(50);
+
+				// all devices
+
 			}
+
+			// all COSEM'S
 
 			Thread::wait(50);
 
@@ -225,7 +273,7 @@ void loop() {
 		to_computer("cleared %d unexpected incomming messages\n", rc);
 	}
 
-	Thread::wait(60000);
+	Thread::wait(1000);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);
