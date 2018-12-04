@@ -12,9 +12,10 @@ void to_computer(const char* format, ...);
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-Logarex electrometer(X11, X09, X12);
+//Logarex electrometer(X06, X07, X05); // gateway pinset
+Logarex electrometer(X11, X09, X12); // devkit pinset
 
-bool device_present = false;
+bool search_required = true;
 
 int rc = 0;
 
@@ -92,16 +93,18 @@ void init(){
 void loop() {
 
 	// no device(s) -> search
-	if(!device_present){
+	if(search_required){
 
 		to_computer("searching device(s)...\n");
 
-		rc = electrometer.search_device(device_list, &device_counter);
-		if(rc){
+		rc = electrometer.search_device();
+		if(rc<0){
 			to_computer("device search error\n");
 		} else {
 			to_computer("device(s) found\n");
-			device_present = true;
+			search_required = false;
+
+			Thread::wait(1000);
 		}
 
 
@@ -121,7 +124,7 @@ void loop() {
 			to_computer("**************************************************\n");
 
 			request = cosem_obj_array[j];
-			rc = electrometer.send_request(&device_list[0], &request, response, &len, &type);
+			rc = electrometer.send_request(0, &request, response, &len, &type);
 			if(rc){
 				to_computer("device request failed (error = %d)\n", rc);
 				request_err++;
@@ -156,7 +159,7 @@ void loop() {
 						tmpf+=(float)(response[i])*(pow(2,i*8));
 					}
 
-					tmpf /= 10000.0;
+					//tmpf /= 10000.0;
 
 					to_computer("result = %f\n", tmpf);
 

@@ -211,7 +211,7 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 
 		rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
 		if(rc){
-			__ERROR("query 1 DISC -> DM error\n");
+			__ERROR("query 1 DISC -> DM error = %d\n", rc);
 			return -1;
 		}
 
@@ -225,7 +225,7 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 
 		rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
 		if(rc){
-			__ERROR("query 2 SNRM -> UA error\n");
+			__ERROR("query 2 SNRM -> UA error = %d\n", rc);
 			return -2;
 		}
 
@@ -233,7 +233,7 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 			__ERROR("device %d is now connected\n", index);
 			_list[index].connected = true;
 		} else {
-			__ERROR("device %d connection failed\n", index);
+			__ERROR("device %d connection failed, response = %d instead of %d\n", index, head_rx.control, CONTROL_UA);
 			return -66;
 		}
 	} else {
