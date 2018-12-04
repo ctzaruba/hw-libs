@@ -15,8 +15,8 @@ constexpr DebugLevel_t CLV_PosterManager_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 REGISTER_DEBUG(CLV_PosterManager);
 
-const char top_stop_bc[] = "99999988\0";
-const char bot_stop_bc[] = "99999995\0";
+const char top_stop_bc[] = "99999995\0";
+const char bot_stop_bc[] = "99999988\0";
 
 #define POSTERMANAGER_DEBUGGING 1
 
@@ -85,11 +85,11 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 			speed2[_poster_cnt-1] = _speed[1];
 
 		    for(uint8_t i = _poster_cnt - 1; i>0; i--){
-		    	__TRACE("\tspeed[%d] = %f speed2 = %f ",i,_speed[i],speed2[i]);
+		    	__TRACE("\tspeed[%d] = %f speed2 = %f ", i, _speed[i], speed2[i]);
 				if(i < _poster_cnt - 1){
 					float diff = _speed[i+1] - _speed[i];
 					speed2[i] = speed2[i+1] + diff;
-					__TRACE("\t\t rozdil je %f speed2 = %f\n",diff,speed2[i]);
+					__TRACE("\t\t rozdil je %f speed2 = %f\n", diff, speed2[i]);
 				}else{
 					__TRACE("\n");
 				}
@@ -97,11 +97,19 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 			//float _dtu[POSTER_MAX_CNT];
 			//float _dtd[POSTER_MAX_CNT];
 			for(uint8_t i = 1; i<_poster_cnt; i++){
-			    _dtu[i-1] = (0.58/_speed[i] + 0.05)*POSTER_RATIO;
-			    _dtd[i] = (0.78/speed2[i] + 0.13)*POSTER_RATIO;
-			    __TRACE("\t\ti = %d, dt1 = %f dt2 = %f\n",i,_dtu[i-1],_dtd[i]);
+			    _dtd[i - 0] = (0.53/_speed[i] + 0.20)*POSTER_RATIO;
+			    _dtu[i - 1] = (0.21/speed2[i] + 1.09)*POSTER_RATIO;
+			    //_dtu[i - 1] = (-0.020214)*i*i + 0.058957*i + 2.4880;
+
+			    __TRACE("\t\ti = %d, dtu[%d] = %f, dtd[%d-1] = %f\n", i, i, _dtu[i], i, _dtd[i-1]);
 			}
-			_dtd[0] = _dtd[1]*0.95;
+			_dtu[0] = _dtu[1]*0.95;
+
+			__TRACE("Debug:\n");
+			for(uint8_t i = 0; i < POSTER_MAX_CNT; i++){
+				__TRACE("\t\tdtu[%d] = %f, dtd[%d] = %f\n", i, _dtu[i], i, _dtd[i]);
+			}
+
 
 			//stop with large overlap to cancel gravity and attach on stop done
 			_mm.stop(0.4, callback(this,&PosterManager::_stop_done) );
@@ -179,7 +187,7 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 				if(_actual_poster > 1){
 					//desired poster should be 2 or greater (barcode on first poster can be read only during calibration)
 					//get desired barcode
-					barcode_t *p = _get_poster_bc(_actual_poster-1);
+					barcode_t *p = _get_poster_bc(_actual_poster - 0);
 
 					//print barcodes
 					char temp[64];
@@ -204,17 +212,17 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 
 			}else if(_mm.is_running_down()){	//motors are running down
 				//const float _dtd[] = {1.114147,1.114147,1.259408,1.332579,1.490758,1.561323,0.000000};
-				barcode_t *p = _get_poster_bc(_actual_poster );
+				barcode_t *p = _get_poster_bc(_actual_poster + 1);
 				char temp[64];
-				EM1300::print_bc(temp,p);
+				EM1300::print_bc(temp, p);
 				__TRACE("desired barcode '%s'\n",temp);
 				EM1300::print_bc(temp,rec);
 				__TRACE("found barcode '%s'\n",temp);
 				if(*p == *rec){
-					__INFO("attaching STOP in %dms for poster %d down\n", (uint32_t)(_dtd[_actual_poster-1] * 1000), _actual_poster);
+					__INFO("attaching STOP in %dms for poster %d down\n", (uint32_t)(_dtd[_actual_poster - 0] * 1000), _actual_poster);
 					_rolls_without_bc = 0;
 					//change stop timeout
-					_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtd[_actual_poster-1]);
+					_stop_timeout.attach( callback(this,&PosterManager::_stop_wrapper), _dtd[_actual_poster - 0]);
 				}else{
 					__ERROR("found unexpected barcode\n");
 					_cali_to();
@@ -257,7 +265,7 @@ int PosterManager::set_poster(uint8_t post){
 	_setting_in_progress = true;
 
 
-	float time_run = _time_to_run(_actual_poster, post);	//get expected time to run
+	float time_run = _time_to_run(_actual_poster, post)*2;	//get expected time to run
 	__TRACE("from %d to %d (max %d) is time %dms\n", _actual_poster, post, (uint32_t)_poster_cnt, (uint32_t)time_run);
 
 	int difference =  post - _actual_poster;	//num of posters to run
@@ -269,7 +277,7 @@ int PosterManager::set_poster(uint8_t post){
 		__INFO("running %d posters up\n",difference);
 		_mm.run_up(50.0);
 	}else{					//we should run down
-		__INFO("running %d posters up\n",difference);
+		__INFO("running %d posters down\n",difference);
 		_mm.run_down(50.0);
 	}
 
@@ -340,7 +348,7 @@ int PosterManager::calibrate(){
 	__INFO("Calibrating\n");
 	_poster_cnt = 0;
 	_calibration_phase = POSTERS_PHASE_1;
-	_calibration_timeout.attach(callback(this,&PosterManager::_cali_to),7.0*POSTER_RATIO);
+	_calibration_timeout.attach(callback(this,&PosterManager::_cali_to), 7.0*POSTER_RATIO);
 	_mm.run_up(50.0);	//try to find bot stop
 	return 0;
 }
@@ -445,7 +453,7 @@ void PosterManager::_stop_done(void){
 		__INT_LOG("stop done in phase 3\n");
 		//stop done and all posters found (now rolling to poster 1)
 		_mm.run_up();
-		_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper),1.0);
+		_stop_timeout.attach(callback(this,&PosterManager::_stop_wrapper), 8.9);	// pro ctecce nahore CLV zde bylo 1.0s
 		return;
 	}
 	if(_setting_in_progress){

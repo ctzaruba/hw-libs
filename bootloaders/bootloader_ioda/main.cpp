@@ -400,6 +400,13 @@ void bootloader_app(){
 	Configurator::get_alias(buff);
 	BOOTLOADER_BLREPORT("* Alias is %s\n", buff);
 
+	BOOTLOADER_BLREPORT("* RCC->CSR: 0x%08X\n", RCC->CSR);
+	RCC->CSR |= (1<<24); // clear reset flag
+	BOOTLOADER_BLREPORT("* RCC->CSR: 0x%08X (cleared)\n", RCC->CSR);
+
+	BOOTLOADER_BLREPORT("* FLASH->OPTCR: 0x%08X\n", FLASH->OPTCR);
+	BOOTLOADER_BLREPORT("* BOR: 0x%02X\n*\n", (FLASH->OPTCR & 0b1100) >> 2);
+
 	/*
 	 * Measure how long is the user button pressed
 	 */

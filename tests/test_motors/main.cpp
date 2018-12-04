@@ -6,9 +6,9 @@
 #include "MFRC522.h"
 #include "iButton.h"
 
-#define USE_RFID				(1 && (CLV_HW_REVISION == CLV_180711))
-#define USE_IBUTTON				(1 && (CLV_HW_REVISION == CLV_181018))
-#define USE_REED				1
+#define USE_RFID				(0 && (CLV_HW_REVISION == CLV_180711))
+#define USE_IBUTTON				(0 && (CLV_HW_REVISION == CLV_181018))
+#define USE_REED				0
 #define USE_ROLLER				1
 #define USE_BACKLIGHT			1
 
@@ -141,7 +141,7 @@ ANALOG_OUTPUT(roller_barcode_reader_state);
  * Blocko output for individual motor driving.
  */
 DIGITAL_INPUT(backlight_active, {
-	to_computer("Call backlight_active.\n");
+	to_computer("Call backlight_active (%d).\n", value);
 
 	if(value){
 		light.lighting_active(true);
@@ -232,6 +232,16 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 
+	to_computer("RCC->CSR: 0x%08X\n", RCC->CSR);
+	RCC->CSR |= (1<<24); // clear reset flag
+	to_computer("RCC->CSR: 0x%08X (cleared)\n", RCC->CSR);
+	to_computer("FLASH->OPTCR: 0x%08X\n", FLASH->OPTCR);
+	to_computer("BOR: 0x%02X\n", (FLASH->OPTCR & 0b1100) >> 2);
+
+
+
+
+
 // MFRC522
 #if USE_RFID
 	int rc = 0;
@@ -291,7 +301,7 @@ void loop(){
 
 #if USE_BACKLIGHT
 	// Send backligth status to blocko
-	backlight_status(light.status());
+	//backlight_status(light.status());
 	backlight_current(light.get_average_current());
 #endif
 
