@@ -52,7 +52,7 @@ int Logarex::search_device(){
 
 	uint32_t len_in = 0;
 
-	_device_counter = 0;
+	//_device_counter = 0;
 
 	/*
 	 * SEND BROADCAST PACKET
@@ -78,23 +78,19 @@ int Logarex::search_device(){
     Countdown count;
     count.countdown_ms(1000);
 
+    uint8_t found_counter = 0;
+
 	while(1){
 
 		if(count.expired()){
 
-			__DEBUG("search is finished, found %d devices\n", _device_counter);
+			__DEBUG("search is finished, found %d devices\n", found_counter);
 
-			// device(s) found
-			if(_device_counter){
+			// some device(s) in list
+			if(found_counter){
 
-				/*
-				for(uint32_t i = 0; i<_device_counter; i++){
-					__ERROR("dev %d addr = 0x%02X\n", i, _device_list[i].addr);
-				}
-				*/
-				//*len = _device_counter;
-
-				return 0;
+				// return number of the new ones
+				return found_counter;
 			}
 
 			// no devices found
@@ -156,18 +152,29 @@ int Logarex::search_device(){
 			continue;
 		}
 
-		/*
+		bool known = false;
+
 		// check if device is already in list
 		for(uint8_t i = 0; i<_device_counter; i++){
-			_list[i].
+			if(strcmp((char*)_list[i].info.lmn_subsc, (char*)tmp_dev->lmn_subsc)==0){
+				// update in list
+				memcpy(&_list[i].info, tmp_dev, sizeof(hdlc_slave));
+				known = true;
+			}
 		}
-		*/
 
-		// add device to list
+		// unknown device - add to list
+		if(!known){
+			// add to list
+			memcpy(&_list[_device_counter].info, tmp_dev, sizeof(hdlc_slave));
+			_device_counter++;
 
-		memcpy(&_list[_device_counter].info, tmp_dev, sizeof(hdlc_slave));
+		// known device -> do nothing
+		} else {
+			__ERROR("device is already known.\n");
+		}
 
-		_device_counter++;
+		found_counter++;
 	}
 
 	return 0;
@@ -191,6 +198,8 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 	// disconnect DISC->(DM or UA)
 	// establish new connection (SNRM -> UA)
 	if(!_list[index].connected){
+
+		__ERROR("Device %d is not connected yet. Connecting...\n", index);
 
 		/*
 		 * SEND DISC -> RECEIVE DM
@@ -221,11 +230,14 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 		}
 
 		if(head_rx.control == CONTROL_UA){
-			__ERROR("device 0x%02X is now connected\n");
+			__ERROR("device %d is now connected\n", index);
 			_list[index].connected = true;
+		} else {
+			__ERROR("device %d connection failed\n", index);
+			return -66;
 		}
 	} else {
-		__DEBUG("skipping connect function\n");
+		__DEBUG("Device %d is already connected. Skipping connection\n", index);
 	}
 
 	/*
@@ -246,6 +258,11 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 		return -3;
 	}
 
+	if(head_rx.control!=CONTROL_RNR){
+		__ERROR("query 3: received %d instead of %d\n", head_rx.control, CONTROL_RNR);
+		return -12;
+	}
+
 	/*
 	 * SEND RR, receive I-frame with SML
 	 */
@@ -259,6 +276,11 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 	if(rc){
 		__ERROR("query 4 RR -> I-FRAME error\n");
 		return -4;
+	}
+
+	if(head_rx.control!=CONTROL_I){
+		__ERROR("query 4: received %d instead of %d\n", head_rx.control, CONTROL_I);
+		return -5;
 	}
 
 	rc = parse_response(_buff_rx + 8, response, len, type);
@@ -318,18 +340,30 @@ int Logarex::get_sensor_id(uint8_t index, uint8_t* val){
 
 int Logarex::get_error_tx(uint8_t index, uint8_t* val){
 	*val = _list[index].error_tx;
+
+	return 0;
 }
 
 int Logarex::get_error_rx(uint8_t index, uint8_t* val){
 	*val = _list[index].error_rx;
+
+	return 0;
 }
 
 int Logarex::get_error_parse(uint8_t index, uint8_t* val){
 	*val = _list[index].error_parse;
+
+	return 0;
 }
 
 int Logarex::get_failcounter(uint8_t index, uint8_t* val){
 	*val = _list[index].failcounter;
+
+	return 0;
+}
+
+bool Logarex::is_connected(uint8_t index){
+	return _list[index].connected;
 }
 
 int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res){
@@ -646,6 +680,12 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 		__ERROR("tx rc = %d\n", rc);
 		_list[index].error_tx++;
 		_list[index].failcounter++;
+
+		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
+			_list[index].connected = false;
+			__ERROR("Too many queries failed. Device %d considered as disconnected\n", index);
+		}
+
 		return -1;
 	}
 
@@ -655,6 +695,12 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 		__ERROR("rx rc = %d\n", rc);
 		_list[index].error_rx++;
 		_list[index].failcounter++;
+
+		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
+			_list[index].connected = false;
+			__ERROR("Too many queries failed. Device %d considered as disconnected\n", index);
+		}
+
 		return -2;
 	}
 

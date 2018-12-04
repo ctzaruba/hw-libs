@@ -18,7 +18,7 @@ MESSAGE_OUTPUT(logarex_output, STRING, STRING, STRING, STRING);
 //Logarex electrometer(X06, X07, X05); // gateway pinset
 Logarex electrometer(X11, X09, X12); // devkit pinset
 
-bool device_present = false;
+bool search_required = true;
 
 int rc = 0;
 
@@ -79,18 +79,18 @@ void init(){
 void loop() {
 
 	// no device(s) -> search
-	if(!device_present){
+	if(search_required){
 
 		to_computer("searching device(s)...\n");
 
 		rc = electrometer.search_device();
-		if(rc){
+		if(rc<0){
 			to_computer("device search error\n");
 		} else {
 
 			electrometer.get_counter(&device_counter);
 
-			to_computer("%d device(s) found\n", device_counter);
+			to_computer("%d of connected devices\n", device_counter);
 			for(uint32_t i = 0; i<device_counter; i++){
 
 				server_id[0] = 0x00;
@@ -110,7 +110,7 @@ void loop() {
 
 				to_computer("- addr = 0x%02X; Server-ID = %s\n", addr, server_id);
 			}
-			device_present = true;
+			search_required = false;
 		}
 
 
@@ -256,23 +256,21 @@ void loop() {
 
 				Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
 
-				/*
 				electrometer.get_error_tx(j, &tmp8);
-				to_computer("error_tx = %d\n", tmp8);
+				//to_computer("error_tx = %d\n", tmp8);
 
 				electrometer.get_error_rx(j, &tmp8);
-				to_computer("error_rx = %d\n", tmp8);
+				//to_computer("error_rx = %d\n", tmp8);
 
 				electrometer.get_error_parse(j, &tmp8);
-				to_computer("error_parse = %d\n", tmp8);
+				//to_computer("error_parse = %d\n", tmp8);
 
 				electrometer.get_failcounter(j, &tmp8);
-				to_computer("error_failcounter = %d\n", tmp8);
-				*/
+				//to_computer("error_failcounter = %d\n", tmp8);
 
-				if(tmp8 >= 10){
-					device_present = false;
-					to_computer("DEVICE CONSIDERED AS DISCONNECTED\n");
+				if(!electrometer.is_connected(j)){
+					search_required = true;
+					to_computer("some device disconnected, new search is required\n");
 				}
 
 				Thread::wait(50);

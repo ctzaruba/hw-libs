@@ -20,6 +20,8 @@
 #define LOGAREX_BUFF_SIZE	256
 #define LOGAREX_BIN_SIZE	256
 
+#define LOGAREX_MAX_FAIL_TRIES	5
+
 // struct received after broadcast
 struct hdlc_slave {
 	uint8_t addr;
@@ -56,6 +58,11 @@ class Logarex{
 		Logarex(PinName TX, PinName RX, PinName dir);
 		~Logarex();
 
+		/*
+		 * @return <0 - search error (probably no device responded)
+		 * @return =0 - no new device found (just the old ones from previous run)
+		 * @return >0 - number of new devices
+		 */
 		int search_device();
 
 		int send_request(uint8_t index, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
@@ -77,6 +84,8 @@ class Logarex{
 		 * if more than specified failed, electrometer is considered disconnected
 		 */
 		int get_failcounter(uint8_t index, uint8_t* val);
+
+		bool is_connected(uint8_t index);
 
 	private:
 
