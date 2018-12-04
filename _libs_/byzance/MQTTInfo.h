@@ -24,11 +24,11 @@
 #include "KeyManager.h"
 #include "struct_mqtt_topic.h"
 
-/** 
-* \class MQTTInfo 
-* \brief brief TO DO 
+/**
+* \class MQTTInfo
+* \brief brief TO DO
 *
-* Long description TO DO 
+* Long description TO DO
 */
 class MQTTInfo {
 
@@ -62,6 +62,7 @@ public:
 	static void	backuptime(picojson::value& json_data_incomming);
 	static void	lowpanbr(picojson::value& json_data_incomming);
 	static void	autojump(picojson::value& json_data_incomming);
+	static void	confighash(picojson::value& json_data_incomming);
 	static void	restartbl(picojson::value& json_data_incomming);
 	static void	version(picojson::value& json_data_incomming);
 	static void	mac(picojson::value& json_data_incomming);
@@ -103,7 +104,7 @@ public:
      */
 	template<typename T>
 	static void 	attach_done(T *object, void (T::*member)(worker_result*));
-   
+
 protected:
 
 	static NetworkInterface*	_itf;
@@ -115,7 +116,7 @@ protected:
 	static size_t 		_cmdcount;
 
 private:
-    
+
     MQTTInfo() {};
     ~MQTTInfo() {};
 };
@@ -133,6 +134,7 @@ const struct_mqtt_topic inf_topics[] = {
 	{"backuptime", 				MQTTInfo::backuptime},
 	{"lowpanbr", 				MQTTInfo::lowpanbr},
 	{"autojump", 				MQTTInfo::autojump},
+	{"confighash", 				MQTTInfo::confighash},
 	{"restartbl", 				MQTTInfo::restartbl},
 	{"version",					MQTTInfo::version},
 	{"mac",						MQTTInfo::mac},
