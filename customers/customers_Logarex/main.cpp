@@ -124,12 +124,20 @@ void loop() {
 
 			//to_computer("*** REQUEST START ***\n");
 
-			// convert COSEM object to ASCII
+			// convert COSEM object to ASCII (byte 0 to 5)
 			for(uint32_t i = 0; i<5; i++){
 				sprintf(buff8, "%d.", *((char *)&request[l] + i));
 				strcat(cos_object, buff8);
 			}
-			sprintf(buff8, "%d", *((char *)&request[l] + 5));
+			sprintf(buff8, "%d;", *((char *)&request[l] + 5));
+			strcat(cos_object, buff8);
+
+			// class ID byte 6 and 7 (swapped because of endianity)
+			sprintf(buff8, "%u;", (*((uint8_t *)&request[l] + 6)<<8) | *((uint8_t *)&request[l] + 7));
+			strcat(cos_object, buff8);
+
+			// class version last byte, usually 0
+			sprintf(buff8, "%d", *((char *)&request[l] + 8));
 			strcat(cos_object, buff8);
 
 			//to_computer("reading COSEM = %s\n", cos_object);
@@ -239,6 +247,7 @@ void loop() {
 
 					//to_computer("errors=%d\n", device_list[j].request_error);
 
+					// send only if there is no error and the value was properly measured
 					logarex_output(dev_addr, server_id, cos_object, value_str);
 
 				}
