@@ -1159,7 +1159,7 @@ void Byzance::_update_rgb_module(){
 
 void Byzance::_receive_msg_event(){
 	__TRACE("dispatching _receive_msg_event\n");
-	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED ||  _client_status==CLIENT_CONNECTION_STATUS_CONNECTED){
 		message_struct* msg;
 		do{
 			msg = ByzanceClient::get_message();
