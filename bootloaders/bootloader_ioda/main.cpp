@@ -434,6 +434,12 @@ void bootloader_app(){
 
 			ledRed	= BOOTLOADER_LED_OFF;
 			ledGrn	= BOOTLOADER_LED_OFF;
+			ledBlu 	= BOOTLOADER_LED_OFF;
+
+			wait_ms(50);
+
+			ledRed	= BOOTLOADER_LED_OFF;
+			ledGrn	= BOOTLOADER_LED_OFF;
 			ledBlu 	= BOOTLOADER_LED_ON;
 
 			if(!mode){
