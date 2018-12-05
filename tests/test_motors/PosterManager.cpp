@@ -427,12 +427,12 @@ void PosterManager::_stop_wrapper(){
 	if(_mm.is_running_down()){		//calibration done
 		__INT_LOG("requesting to stop after setting poster after %d ms\n",_run_time.read_ms());
 		//motors running down stop with larger overlap
-		_mm.stop(0.075,callback(this,&PosterManager::_stop_done));
+		_mm.stop(0.2750,callback(this,&PosterManager::_stop_done));
 		//_stop_done();
 	}else{
 		__INT_LOG("requesting to stop after setting poster after %d ms\n",_run_time.read_ms());
 		//motors running down stop with normal overlap
-		_mm.stop(0.075,callback(this,&PosterManager::_stop_done));
+		_mm.stop(0.2750,callback(this,&PosterManager::_stop_done));
 		//_stop_done();
 	}
 };
