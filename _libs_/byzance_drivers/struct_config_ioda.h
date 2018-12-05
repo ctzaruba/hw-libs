@@ -1,9 +1,9 @@
 #ifndef STRUCT_CONFIG_IODA_H
 #define STRUCT_CONFIG_IODA_H
- 
+
 #include <stdint.h>
 
-struct struct_config_ioda {  
+struct struct_config_ioda {
   uint32_t  flashflag;
   uint32_t  autobackup;
   uint32_t  wdenable;
@@ -23,6 +23,7 @@ struct struct_config_ioda {
   uint32_t	restartbl;
   uint32_t	autojump;
   uint32_t	lastpart;
+  uint32_t	confighash;
 };
 
-#endif /* STRUCT_CONFIG_IODA_H */ 
+#endif /* STRUCT_CONFIG_IODA_H */

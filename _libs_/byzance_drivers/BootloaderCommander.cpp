@@ -255,9 +255,11 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_autojump), response);
 	cmd_lastpart(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_lastpart), response);
+	cmd_confighash(COMMAND_TYPE_WITHOUT, "", response);
+	__INFO("%s=%s\n", _get_name(cmd_confighash), response);
 	cmd_lowpan_credentials(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_lowpan_credentials), response);
-  
+
 #if BYZANCE_SUPPORTS_WIFI
 	cmd_wifi_ssid(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s\n", _get_name(cmd_wifi_ssid), response);
@@ -912,6 +914,17 @@ int BootloaderCommander::cmd_lastpart(cmd_type_t type, const char* arg, char* re
 	uint32_t tmp32 = 0;
 
 	Configurator::get_lastpart(&tmp32);
+	sprintf(resp, "%u", (unsigned int)tmp32);
+
+	return COMMAND_RESPONSE_OK;
+
+}
+
+int BootloaderCommander::cmd_confighash(cmd_type_t type, const char* arg, char* resp){
+
+	uint32_t tmp32 = 0;
+
+	Configurator::get_confighash(&tmp32);
 	sprintf(resp, "%u", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;

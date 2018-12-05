@@ -1581,6 +1581,17 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "\"></td></tr>";
 
+		response+="<tr><td>confighash</td><td><input type=\"number\" name=\"confighash\" value=\"";
+		rc = Configurator::get_confighash(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
+		response += "\"></td></tr>";
+
 		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" ";
 		rc = Configurator::get_lowpanbr(&tmp32);
 		if(rc){

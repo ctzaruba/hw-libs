@@ -260,6 +260,28 @@ void MQTTInfo::autojump(picojson::value& json_data_incomming){
 	return;
 }
 
+void MQTTInfo::confighash(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting confighash\n");
+
+	uint32_t tmp32 = 0;
+
+	int rc = Configurator::get_confighash(&tmp32);
+	if(rc){
+		_result.rc = ERROR_CODE_LOCK_ERROR;
+	}else{
+		(*_result.json_out)["confighash"] = picojson::value((double)tmp32);
+
+		__INFO("confighash = %d\n", (int)tmp32);
+
+		_result.rc = ERROR_CODE_OK;
+	}
+	_req_done(&_result);
+	return;
+}
+
 void MQTTInfo::restartbl(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);
