@@ -9,6 +9,9 @@ void to_computer(const char* format, ...);
 // addr, server id, cosem, value
 MESSAGE_OUTPUT(logarex_output, STRING, STRING, STRING, STRING);
 
+// server id, error_tx, error_rx, error_parse, failcounter
+MESSAGE_OUTPUT(error_output, STRING, INTEGER, INTEGER, INTEGER, INTEGER);
+
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
@@ -173,6 +176,21 @@ void loop() {
 
 					sprintf(value_str, "error");
 
+					/*
+					 * send error report to blocko
+					 */
+					uint32_t error_tx = 0;
+					uint32_t error_rx = 0;
+					uint32_t error_parse = 0;
+					uint32_t error_failcounter = 0;
+
+					electrometer.get_error_tx(j, &error_tx);
+					electrometer.get_error_rx(j, &error_rx);
+					electrometer.get_error_parse(j, &error_parse);
+					electrometer.get_failcounter(j, &error_failcounter);
+
+					error_output(server_id, error_tx, error_rx, error_parse, error_failcounter);
+
 				} else {
 
 					tmpf = 0.0;
@@ -255,18 +273,6 @@ void loop() {
 				to_computer("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
 
 				Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
-
-				electrometer.get_error_tx(j, &tmp8);
-				//to_computer("error_tx = %d\n", tmp8);
-
-				electrometer.get_error_rx(j, &tmp8);
-				//to_computer("error_rx = %d\n", tmp8);
-
-				electrometer.get_error_parse(j, &tmp8);
-				//to_computer("error_parse = %d\n", tmp8);
-
-				electrometer.get_failcounter(j, &tmp8);
-				//to_computer("error_failcounter = %d\n", tmp8);
 
 				if(!electrometer.is_connected(j)){
 					search_required = true;

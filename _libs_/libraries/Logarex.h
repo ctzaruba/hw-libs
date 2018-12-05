@@ -75,15 +75,15 @@ class Logarex{
 		int get_lmn_subs(uint8_t index, uint8_t* val);
 		int get_sensor_id(uint8_t index, uint8_t* val);
 
-		int get_error_tx(uint8_t index, uint8_t* val);
-		int get_error_rx(uint8_t index, uint8_t* val);
-		int get_error_parse(uint8_t index, uint8_t* val);
+		int get_error_tx(uint8_t index, uint32_t* val);
+		int get_error_rx(uint8_t index, uint32_t* val);
+		int get_error_parse(uint8_t index, uint32_t* val);
 
 		/*
 		 * How many subsequent queries failed
 		 * if more than specified failed, electrometer is considered disconnected
 		 */
-		int get_failcounter(uint8_t index, uint8_t* val);
+		int get_failcounter(uint8_t index, uint32_t* val);
 
 		bool is_connected(uint8_t index);
 

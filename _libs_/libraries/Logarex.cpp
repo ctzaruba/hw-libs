@@ -338,25 +338,25 @@ int Logarex::get_sensor_id(uint8_t index, uint8_t* val){
 	return 0;
 }
 
-int Logarex::get_error_tx(uint8_t index, uint8_t* val){
+int Logarex::get_error_tx(uint8_t index, uint32_t* val){
 	*val = _list[index].error_tx;
 
 	return 0;
 }
 
-int Logarex::get_error_rx(uint8_t index, uint8_t* val){
+int Logarex::get_error_rx(uint8_t index, uint32_t* val){
 	*val = _list[index].error_rx;
 
 	return 0;
 }
 
-int Logarex::get_error_parse(uint8_t index, uint8_t* val){
+int Logarex::get_error_parse(uint8_t index, uint32_t* val){
 	*val = _list[index].error_parse;
 
 	return 0;
 }
 
-int Logarex::get_failcounter(uint8_t index, uint8_t* val){
+int Logarex::get_failcounter(uint8_t index, uint32_t* val){
 	*val = _list[index].failcounter;
 
 	return 0;
