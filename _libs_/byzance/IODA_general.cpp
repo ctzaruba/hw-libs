@@ -1424,17 +1424,17 @@ void Byzance::_restart_event(time_t time){
 		_time_to_restart = time;
 	}
 	_restart_pending = true;
-	__TRACE("_restart_function called\n");
+	//__TRACE("_restart_function called\n");
 }
 
 void Byzance::_do_restart(){
 	// if there is some Byzance procedure in progress, postpone restart
 	if(BinManager::is_busy()){
-		__WARNING("_restart_follows: some byzance procedure in progress, postpone restart\n");
+		//__WARNING("_restart_follows: some byzance procedure in progress, postpone restart\n");
 		_restart_event(1);
 	// byzance is ready to restart, notify user
 	} else {
-		__INFO("_restart_follows: calling user callback\n");
+		//__INFO("_restart_follows: calling user callback\n");
 		if(_restart_follows_callback){
 			_restart_follows_callback.call();
 		}
