@@ -1034,8 +1034,12 @@ void Byzance::_client_connection_change_event(client_status_t status){
 
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__DEBUG("client connection change - NOW SUBSCRIBED\n");
+
+		uint32_t confighash = 0;
+		Configurator::get_confighash(&confighash);
+
 		//report to homer that client is connected
-		ByzanceReporter::report(REPORT_EVENT_WELCOME);
+		ByzanceReporter::report(REPORT_EVENT_WELCOME, confighash);
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
 		__DEBUG("client connection change - NOW REFUSED\n");

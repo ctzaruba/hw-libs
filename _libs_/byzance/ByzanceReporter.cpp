@@ -2,7 +2,7 @@
 
 REGISTER_DEBUG(Reporter);
 
-void ByzanceReporter::report(event_t event){
+void ByzanceReporter::report(event_t event, uint32_t confighash){
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object	json_object_outcomming;
@@ -13,13 +13,13 @@ void ByzanceReporter::report(event_t event){
 
 	switch(event){
 	case REPORT_EVENT_WELCOME:
-		json_object_outcomming["device"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
+		json_object_outcomming["device"]		= picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
+		json_object_outcomming["confighash"]	= picojson::value((double)confighash);
 		msg.topic += "connected";
 		break;
 	default:
 		return;
 	}
-
 
 	// serializuje a odešle do brokeru
 	string str = picojson::value(json_object_outcomming).serialize();
