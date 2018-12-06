@@ -883,6 +883,24 @@ void MQTTInfo::revision(picojson::value& json_data_incomming){
 	return;
 }
 
+void MQTTInfo::resetsource(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting resetsource\n");
+
+	char buffer[64];
+	Watchdog::instance()->reset_source(buffer);
+
+	(*_result.json_out)["resetsource"] = picojson::value(buffer);
+
+	__INFO("resetsource = %s\n", buffer);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+}
+
 void MQTTInfo::threads(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);

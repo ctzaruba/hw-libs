@@ -2,6 +2,8 @@
 
 Watchdog* Watchdog::_inst = NULL;
 
+#define CHECK_BIT(var,pos) ((var) & (1<<(pos)))
+
 REGISTER_DEBUG(Watchdog);
 
 Watchdog* Watchdog::instance(){
@@ -22,40 +24,7 @@ Watchdog::Watchdog() {
 
 	__TRACE("constructor\n");
 
-    // capture the cause of the previous reset
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) {
-    	_reset_source |= RESET_SOURCE_IWD;
-    	__TRACE("RCC_FLAG_IWDGRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PINRST)) {
-    	_reset_source |= RESET_SOURCE_PIN;
-    	__TRACE("RCC_FLAG_PINRST\n");
-
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST)) {
-    	_reset_source |= RESET_SOURCE_POR;
-    	__TRACE("RCC_FLAG_PORRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST)) {
-    	_reset_source |= RESET_SOURCE_SW;
-    	__TRACE("RCC_FLAG_SFTRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_WWDGRST)) {
-    	_reset_source |= RESET_SOURCE_WWD;
-    	__TRACE("RCC_FLAG_WWDGRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_LPWRRST)) {
-    	_reset_source |= RESET_SOURCE_LOW_POWER;
-    	__TRACE("RCC_FLAG_LPWRRST\n");
-    }
-
-	__HAL_RCC_CLEAR_RESET_FLAGS();
-	__TRACE("flags cleared (cleared)\n");
+	_reset_source = 0;
 
 }
 
@@ -165,39 +134,96 @@ void Watchdog::service() {
 /**
  *  Get the flag to indicate if the watchdog causes the reset.
  */
-uint8_t Watchdog::caused_reset() {
+uint32_t Watchdog::reset_source() {
 
 	__TRACE("caused_reset\n");
+
+	// https://www.st.com/content/ccc/resource/technical/document/reference_manual/3d/6d/5a/66/b4/99/40/d4/DM00031020.pdf/files/DM00031020.pdf/jcr:content/translations/en.DM00031020.pdf
+	// 6.3.21 RCC clock control & status register (RCC_CSR)
+
+	__ERROR("reset_source = 0x%08X\n", _reset_source);
+
+	// load 7 highest bits to RAM
+	_reset_source |= (RCC->CSR & (0x7F<<25));
+
+	__ERROR("reset_source = 0x%08X\n", _reset_source);
+
+	// clear RMVF bit (if some of the 7 highest bits are set)
+	if(RCC->CSR & (0x7F<<25)){
+		__HAL_RCC_CLEAR_RESET_FLAGS();
+		__ERROR("flags cleared, new RCC->CSR = 0x%08X\n", RCC->CSR);
+	} else {
+		__ERROR("flags are already clear\n");
+	}
+
+	// print the cause of the previous reset
+	if (_reset_source & RCC_CSR_LPWRRSTF) {
+		__TRACE("RCC_FLAG_LPWRRST\n");
+	}
+
+	if (_reset_source & RCC_CSR_WWDGRSTF) {
+		__TRACE("RCC_FLAG_WWDGRST\n");
+	}
+
+	if (_reset_source & RCC_CSR_IWDGRSTF) {
+		__TRACE("RCC_FLAG_IWDGRST\n");
+	}
+
+	if (_reset_source & RCC_CSR_SFTRSTF) {
+		__TRACE("RCC_FLAG_SFTRST\n");
+	}
+
+	if (_reset_source & RCC_CSR_PORRSTF) {
+		__TRACE("RCC_FLAG_PORRST\n");
+	}
+
+	if (_reset_source & RCC_CSR_PINRSTF) {
+		__TRACE("RCC_FLAG_PINRST\n");
+	}
+
+	if (_reset_source & RCC_CSR_BORRSTF) {
+		__TRACE("RCC_FLAG_BOR\n");
+	}
 
     return _reset_source;
 }
 
-uint8_t Watchdog::caused_reset(char * txt) {
+uint32_t Watchdog::reset_source(char * txt) {
 
 	__TRACE("caused_reset\n");
 
-	switch (_reset_source) {
-		case RESET_SOURCE_PIN:
-			strcpy(txt, "PIN");
-			break;
-		case RESET_SOURCE_POR:
-			strcpy(txt, "POR");
-			break;
-		case RESET_SOURCE_SW:
-			strcpy(txt, "SW");
-			break;
-		case RESET_SOURCE_IWD:
-			strcpy(txt, "IWD");
-			break;
-		case RESET_SOURCE_WWD:
-			strcpy(txt, "WWD");
-			break;
-		case RESET_SOURCE_LOW_POWER:
-			strcpy(txt, "LOW_POWER");
-			break;
-		default:
-			strcpy(txt, "unknown");
-			break;
+	// load to RAM using previous function
+	reset_source();
+
+	txt[0] = 0x00;
+
+	// print the cause of the previous reset
+	if (_reset_source & RCC_CSR_LPWRRSTF) {
+		strcat(txt, "LPWR;");
+	}
+
+	if (_reset_source & RCC_CSR_WWDGRSTF) {
+		strcat(txt, "WWDG;");
+	}
+
+	if (_reset_source & RCC_CSR_IWDGRSTF) {
+		strcat(txt, "IWDG;");
+	}
+
+	if (_reset_source & RCC_CSR_SFTRSTF) {
+		strcat(txt, "SFTR;");
+	}
+
+	if (_reset_source & RCC_CSR_PORRSTF) {
+		strcat(txt, "POR;");
+	}
+
+	if (_reset_source & RCC_CSR_PINRSTF) {
+		strcat(txt, "PIN;");
+	}
+
+	if (_reset_source & RCC_CSR_BORRSTF) {
+		strcat(txt, "BOR;");
 	}
 
     return _reset_source;
