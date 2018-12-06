@@ -15,8 +15,8 @@ constexpr DebugLevel_t CLV_PosterManager_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 REGISTER_DEBUG(CLV_PosterManager);
 
-const char top_stop_bc[] = "99999995\0";
-const char bot_stop_bc[] = "99999988\0";
+const char top_stop_bc[] = "99999988\0";
+const char bot_stop_bc[] = "99999995\0";
 
 #define POSTERMANAGER_DEBUGGING 1
 
