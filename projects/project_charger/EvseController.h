@@ -71,23 +71,32 @@ public:
 		_queue.call_every(50, callback(this,&EvseController::_button_check));
 		_lock.attach_state_changed_cb(_queue.event(callback(this,&EvseController::_locker_cb)));
 		_queue.call_every(10,callback(this,&EvseController::_adc_update));
+		_max_current = 16.0; 	//default charging current
 
 	}
-
+/*
 	float test_adc_pwm(float value){
 		_pwm.write(value);
 		Thread::wait(500);
 		return _adc.get_channel(0);
 	}
-
-	static float duty_cycle_compensation(float duty){
-		if(duty < 0.01){
-			duty = 0.01;
+*/
+	void set_max_current(float current){
+		if(_evse_state != EVSE_STATE_VEHICLE_DISCONNECTED && _evse_state != EVSE_STATE_ERROR){
+			printf("changing max current during charging\n");
+			//no error and vehicle connected
+			//set pwm period
+			float max_current = _get_pp_max_current(_pp_state);
+			if(max_current > current){
+				//current not is higher than cable capacity
+				printf("current is too high ");
+				max_current = current;
+			}
+			printf("setting pwm max current %f\n",max_current);
+			_pwm = _get_charging_duty_cycle(max_current);
 		}
-		return 0.002152781734724*pow(duty,-1.084)+1.0;
-
+		_max_current = current;
 	}
-
 	void dispatch(){
 		_queue.dispatch_forever();
 	}
@@ -103,6 +112,16 @@ protected:
 	int8_t _cp_state = CP_STATE_A;
 	int8_t _evse_state = EVSE_STATE_VEHICLE_DISCONNECTED;
 
+	float _max_current;
+
+
+	static float _duty_cycle_compensation(float duty){
+		if(duty < 0.01){
+			duty = 0.01;
+		}
+		return 0.002152781734724*pow(duty,-1.084)+1.0;
+
+	}
 
 
 	float _get_pp_max_current(int8_t state){
@@ -152,10 +171,19 @@ protected:
 			_pwm = 1.0; //todo: should be 1
 			_relay = 0;
 			break;
-		case EVSE_STATE_VEHICLE_CONNECTED:
+		case EVSE_STATE_VEHICLE_CONNECTED:{
 			_lock.lock();
-			_pwm = 1.0; //todo: should set to max vale due to value from blocko and cable carrying capacity and done after successfully locked
+			//set pwm period
+			float max_current = _get_pp_max_current(_pp_state);
+			if(max_current > _max_current){
+				//current not is higher than cable capacity
+				printf("_max current can be set ");
+				max_current = _max_current;
+			}
+			printf("setting max current %f\n",max_current);
+			_pwm = _get_charging_duty_cycle(max_current);
 			_relay = 0;
+		}
 			break;
 		case EVSE_STATE_CHARGING_NO_VENTILATION:
 		case EVSE_STATE_CHARGING_VENTILATION_REQ:
@@ -306,7 +334,7 @@ protected:
 		static ModusFilter cp_filter(CP_STATE_A, 0.75);
 		int8_t cp_state;
 		//printf("adc val is %f\n",ch0);
-		float voltage = duty_cycle_compensation(_pwm.read())*ch0*12.781;
+		float voltage = _duty_cycle_compensation(_pwm.read())*ch0*12.781;
 		printf("voltage is %f ch0 = %f\n",voltage,ch0);
 		if(voltage > 10.5){
 			cp_state = CP_STATE_A;
