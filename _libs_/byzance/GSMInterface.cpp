@@ -41,7 +41,7 @@ void GSMInterface::modem_power_up()
 	_rst = 0;
 	wait_ms(50);
 	_rst=1;
-	Thread::wait(7000);
+	ThisThread::sleep_for(7000);
 	_serial.set_baud(115200);
 }
 

@@ -151,7 +151,7 @@ void loop() {
 	}
 	*/
 
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 
 }
 

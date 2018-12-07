@@ -72,7 +72,7 @@ void loop(){
     	rgb.put_char(75,10,'#');
 
     }
-    Thread::wait(300);
+    ThisThread::sleep_for(300);
 }
 
 

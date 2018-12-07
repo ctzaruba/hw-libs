@@ -48,7 +48,7 @@ void loop(){
 	while(1){
 		mpu9150.update_motion();  // Read the x/y/z adc values
 		to_computer("mpu9150: ax = %f ay = %f az = %f gx = %f gy = %f gz = %f\n",mpu9150.ax,mpu9150.ay,mpu9150.az,mpu9150.gx,mpu9150.gy,mpu9150.gz);
-		Thread::wait(1000);
+		ThisThread::sleep_for(1000);
 	}
 }
 

@@ -13,5 +13,5 @@ void loop(){
 	ledRed	=! ledRed;
 	ledGrn	=! ledGrn;
 	ledBlu	=! ledBlu;
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }

@@ -32,7 +32,7 @@ int MQTT::Client::sendPacket(int length, Countdown& countdown) {
 	BYZANCE_UNUSED_ARG(countdown);
     int rc = FAILURE;
 	int sent = 0;
-        
+
     while ((sent < length) && (!countdown.expired())) {
         rc = ipstack.write(&sendbuf[sent], length - sent, countdown.left_ms());
 
@@ -54,7 +54,7 @@ int MQTT::Client::sendPacket(int length, Countdown& countdown) {
     }  else {
         rc = FAILURE;
     }
-        
+
     __TRACE("konec sendPacket, rc = %d\n", rc);
 
     return rc;
@@ -177,7 +177,7 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 					return 0;
 				}else{	//error - would block
 					__ERROR("reading would block, waiting\n");
-					Thread::wait(50);	//wait and try it once again
+					ThisThread::sleep_for(50);	//wait and try it once again
 				}
 			}else{	//data were read
 				__TRACE("read %d bytes; remaining time %d\n", rc, countdown.left_ms());
@@ -224,7 +224,7 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 			rem_len-=ret;
 		} else {
             __ERROR("read failed, waitign, rem_len = %d, read = %d, len = %d\n", rem_len, ret, len);
-			Thread::wait(70);
+			ThisThread::sleep_for(70);
 			//isconnected = false;
 			//goto exit;
 		}
@@ -246,7 +246,7 @@ int MQTT::Client::readPacket(Countdown& countdown) {
     }
 
     exit:
-        
+
 	__TRACE("konec readPacket, rc=%d\n", rc);
 
     return rc;
@@ -663,4 +663,3 @@ int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadle
 
     return SUCCESS;
 }
-

@@ -111,7 +111,7 @@ void statemonitor_function() {
 				ledRed = !ledRed;
 			}
 		}
-		Thread::wait(300);
+		ThisThread::sleep_for(300);
 	}
 }
 
@@ -165,7 +165,7 @@ int report_state() {
 			}
 
 		waiting = t.read_ms();
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 
 	}
 	t.stop();
@@ -214,7 +214,7 @@ int cloud_com_test() {
 		}
 
 		waiting = t.read_ms();
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 
 	}
 	t.stop();
@@ -278,15 +278,15 @@ void perform_livness_test(){
 				ledGrn = 1;
 				ledOrn = 0;
 				ledRed = 0;
-				Thread::wait(wait_time);
+				ThisThread::sleep_for(wait_time);
 				ledGrn = 0;
 				ledOrn = 1;
 				ledRed = 0;
-				Thread::wait(wait_time);
+				ThisThread::sleep_for(wait_time);
 				ledGrn = 0;
 				ledOrn = 0;
 				ledRed = 1;
-				Thread::wait(wait_time);
+				ThisThread::sleep_for(wait_time);
 
 			}
 
@@ -359,7 +359,7 @@ void loop() {
 		loop_cnt = 0;
 	}
 
-	Thread::wait(200);
+	ThisThread::sleep_for(200);
 	loop_cnt++;
 
 }

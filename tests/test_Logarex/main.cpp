@@ -182,19 +182,19 @@ void loop() {
 
 			}
 
-			Thread::wait(100);
+			ThisThread::sleep_for(100);
 		}
 
 		to_computer("request_ok = %d\n", request_ok);
 		to_computer("request_err = %d\n", request_err);
 
 		while(1){
-			Thread::wait(1);
+			ThisThread::sleep_for(1);
 		}
 
 	}
 
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);

@@ -237,7 +237,7 @@ void loop(){
 
 	}
 
-	Thread::wait(30);
+	ThisThread::sleep_for(30);
 
 }
 

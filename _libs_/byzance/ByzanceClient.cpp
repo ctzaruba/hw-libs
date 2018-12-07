@@ -61,7 +61,7 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	_connection_attempts = 0;
 	__DEBUG("number of connection attempts = %d\n", _connection_attempts);
-  
+
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
 	// todo: pořešit priority vláken
@@ -139,7 +139,7 @@ void ByzanceClient::thread_connection() {
 
     		__TRACE("thread active but connection not enabled\n");
 
-    		Thread::wait(100);
+    		ThisThread::sleep_for(100);
     		continue;
     	}
 
@@ -211,7 +211,7 @@ void ByzanceClient::thread_connection() {
 					}
 				}
 
-				//Thread::wait(1);
+				//ThisThread::sleep_for(1);
 
 			} else {
 
@@ -240,7 +240,7 @@ void ByzanceClient::thread_connection() {
 						connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 					}
 					__TRACE("client is destroyed\n");
-					Thread::wait(500);
+					ThisThread::sleep_for(500);
 				} else {
 					__INFO("connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
 
@@ -279,7 +279,7 @@ void ByzanceClient::thread_connection() {
 					}
 				}
 
-				Thread::wait(1);
+				ThisThread::sleep_for(1);
 
 			}
 
@@ -359,7 +359,7 @@ void ByzanceClient::thread_connection() {
     	}
 
     	//__ERROR("**** otocilo se ****\n");
-        Thread::wait(1);
+        ThisThread::sleep_for(1);
     }
 }
 
@@ -430,7 +430,7 @@ void ByzanceClient::destroy_socket(){
 
 		__TRACE("socket destroyed\n");
 
-		Thread::wait(500);
+		ThisThread::sleep_for(500);
 	}
 }
 
@@ -464,13 +464,13 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 					return -cnt;
 				}
 
-				Thread::wait(timeout);
+				ThisThread::sleep_for(timeout);
 
 			} else {
 				send_attempt = 0;
 			}
 
-			Thread::wait(1);
+			ThisThread::sleep_for(1);
 
 		} while(rc);
 
@@ -623,7 +623,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	_lock.unlock();
 
-	Thread::wait(1);
+	ThisThread::sleep_for(1);
 
 	return rc;
 	*/

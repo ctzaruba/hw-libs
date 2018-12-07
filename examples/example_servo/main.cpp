@@ -22,8 +22,8 @@ void loop(){
     for(float p=0; p<1.0; p += 0.1) {
         pc.printf("servo value = %f\n", p);
         myservo = p;
-        Thread::wait(0.2);
+        ThisThread::sleep_for(0.2);
     }
 
-    Thread::wait(1000);
+    ThisThread::sleep_for(1000);
 }

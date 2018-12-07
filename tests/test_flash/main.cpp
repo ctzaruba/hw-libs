@@ -14,7 +14,7 @@ void init(){
 
 	while(!Flash::ready()){
 		pc.printf("flash not ready\n");
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}
 
 	pc.printf("flash ready\n");
@@ -66,7 +66,7 @@ void init(){
 }
 
 void loop(){
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 

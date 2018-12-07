@@ -137,7 +137,7 @@ void loop(){
 
 	queue.dispatch_forever();
 
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 void to_computer(const char* format, ...){

@@ -62,7 +62,7 @@ void init(){
 
 	to_computer("Measuring resting values...\n");
 	to_computer("Dont move board and stay quiet\n");
-	Thread::wait(5000);
+	ThisThread::sleep_for(5000);
 
 	float sum_acc = 0;
 	float sum_mic = 0;
@@ -92,7 +92,7 @@ void init(){
 		knock.read_raw_mic(&tmp);
 		sum_mic+=tmp;
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 	}
 
 	offset_acc = sum_acc/1000.0;
@@ -113,7 +113,7 @@ void init(){
 			max_mic = tmp;
 		}
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 	}
 
 	to_computer("Max acc = %f; mic = %f\n", max_acc, max_mic);
@@ -168,7 +168,7 @@ void init(){
 				}
 			}
 
-			Thread::wait(1);
+			ThisThread::sleep_for(1);
 		}
 
 		to_computer("Lenght acc = %d; mic = %d\n", length_mic.read_ms(), length_mic.read_ms());
@@ -192,7 +192,7 @@ void loop(){
 			to_computer("waiting...\n");
 		}
 
-		Thread::wait(100);
+		ThisThread::sleep_for(100);
 	}
 }
 

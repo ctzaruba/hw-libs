@@ -57,7 +57,7 @@ void init(){
 
 void loop(){
 	to_computer("starting TLS example\n");
-	Thread::wait(10000);
+	ThisThread::sleep_for(10000);
 
     NetworkInterface* eth_iface;
     eth_iface = *Byzance::get_itf();
@@ -168,7 +168,7 @@ void loop(){
 
     while(1){
     	LD=!LD;
-    	Thread::wait(1000);
+    	ThisThread::sleep_for(1000);
     }
 }
 

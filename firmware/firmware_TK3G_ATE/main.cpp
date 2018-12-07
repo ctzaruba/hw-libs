@@ -59,7 +59,7 @@ void pre_init(){
     ledRed		= LED_STATE_ON;
     ledGreen	= LED_STATE_ON;
     ledBlue		= LED_STATE_ON;
-    Thread::wait(250);
+    ThisThread::sleep_for(250);
     ledRed		= LED_STATE_OFF;
 	ledGreen	= LED_STATE_OFF;
 	ledBlue		= LED_STATE_OFF;
@@ -89,7 +89,7 @@ void init(){
 		ledRed = 0;
 		while(1){
 			dbg.printf("expander1 connection failed!!!\n");
-			Thread::wait(1000);
+			ThisThread::sleep_for(1000);
 			ledRed = !ledRed;
 		}
 	}
@@ -119,7 +119,7 @@ void loop(){
 			dbg.printf("main: unable to lock garfield connector\n");
 			goto GARFIELD_END;
 		}
-		//Thread::wait(100);
+		//ThisThread::sleep_for(100);
 
 		rc = connector_dut.read(msg_ioda_dut);
 		if(rc>0){
@@ -149,7 +149,7 @@ void loop(){
 			dbg.printf("main: unable to lock garfield connector\n");
 			goto GARFIELD_END;
 		}
-		//Thread::wait(100);
+		//ThisThread::sleep_for(100);
 
 		rc = connector_garfield.read(msg_garfield);
 
@@ -195,7 +195,7 @@ void loop(){
 		// Commands for ATE?
 		} else if (type == TYPE_ATE){
 			dbg.printf("main: ATE message = %s, len = %d\n", buffer, strlen(buffer));
-			//Thread::wait(100);
+			//ThisThread::sleep_for(100);
 
 			// Commands for ATE
 			if(strcmp(buffer, "ping") == 0){
@@ -217,7 +217,7 @@ void loop(){
 				/*response[0] = '\0';
 				tester.measure_pwr(response);
 				//dbg.printf("%s", response);
-				//Thread::wait(250);
+				//ThisThread::sleep_for(250);
 				connector_garfield.write("ATE:meas_pwr=%s", "nefunguje");*/
 			} else if(strcmp(buffer, "meas_pins") == 0){
 			    char response[512];
@@ -297,7 +297,7 @@ GARFIELD_END:
 		//dbg.printf("%s", tmp_pwr);
 		connector_garfield.write("ATE:meas_pwr=%s", tmp_pwr);
 	}
-	Thread::wait(5);
+	ThisThread::sleep_for(5);
 }
 
 

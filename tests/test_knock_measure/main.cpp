@@ -54,7 +54,7 @@ void loop(){
 
 		to_computer("%f, %f\n", raw_mic, raw_acc);
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 	}
 }
 

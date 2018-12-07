@@ -78,7 +78,7 @@ void init() {
 
 void loop(){
 	to_computer("test done\n");
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 void to_computer(const char* format, ...){

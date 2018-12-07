@@ -41,7 +41,7 @@ int main(int argc, char* argv[]){
 
 		// osWaitForever - vklákno spí a CPU se 100% času fláká
 		// nějaké číslo - procesor chvilku spí a chvilku něco hloupého počítá
-		Thread::wait(osWaitForever);
+		ThisThread::sleep_for(osWaitForever);
 		for(uint32_t i = 0; i<1000000; i++){
 			j=i%2;
 		}

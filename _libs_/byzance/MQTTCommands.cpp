@@ -694,11 +694,11 @@ void MQTTCommands::system_blink(picojson::value& json_data_incomming){
 
 		// do the led blink sequence
 		LedModule::set(LED_COLOR_RED);
-		Thread::wait(200);
+		ThisThread::sleep_for(200);
 		LedModule::set(LED_COLOR_GREEN);
-		Thread::wait(200);
+		ThisThread::sleep_for(200);
 		LedModule::set(LED_COLOR_BLUE);
-		Thread::wait(200);
+		ThisThread::sleep_for(200);
 
 		// enable automatic led blinking
 		Byzance::led_module(true);

@@ -141,19 +141,19 @@ void lightningboltstrike(){
 
 			colorbuf[j] = array_of_colors[randnumber];
 			spi_wss.write(colorbuf);
-			Thread::wait(50);
+			ThisThread::sleep_for(50);
 		}
 		led = !led;
-		Thread::wait(1000);
+		ThisThread::sleep_for(1000);
 
 		for(int k = 0; k<NUMBER_OF_LEDS; k++){
 			colorbuf[k] = COLOR_PATRICK;
 			spi_wss.write(colorbuf);
-			Thread::wait(50);
+			ThisThread::sleep_for(50);
 		}
 
 
-		//Thread::wait(LIGHTNING_RAND);
+		//ThisThread::sleep_for(LIGHTNING_RAND);
 	}
 
 void lightning(){
@@ -173,7 +173,7 @@ void lightning(){
 		spi_wss.write(colorbuf);
 
 		//rand_wait = rand()%LIGHTNING_RAND;
-		Thread::wait(LIGHTNING_RAND);
+		ThisThread::sleep_for(LIGHTNING_RAND);
 	}
 //}
 
@@ -196,7 +196,7 @@ void alive(){
 
 			spi_wss.write(colorbuf);
 
-			Thread::wait(100);
+			ThisThread::sleep_for(100);
 
 			if(cidlo) return;
 

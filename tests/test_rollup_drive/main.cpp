@@ -53,7 +53,7 @@ void init(){
 
 	Byzance::led_module(false);
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	roller = new RollerDrive();
 }
 
@@ -68,11 +68,11 @@ void loop(){
 	}
 	i++;
 	ledGrn = 0;
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 
 	ledGrn = 1;
 	ledBlue = 1;
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 
 
 
@@ -237,7 +237,7 @@ void loop(){
 
 			case 'p':
 						pc.printf("cmd: restart....\n");
-						Thread::wait(150);
+						ThisThread::sleep_for(150);
 						__NVIC_SystemReset();
 						break;
 

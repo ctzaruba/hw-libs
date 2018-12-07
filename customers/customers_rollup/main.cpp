@@ -384,7 +384,7 @@ void init(){
 		to_computer("***************************\n");
 	}
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 #endif
 
 #if USE_ROLLER
@@ -401,16 +401,16 @@ void init(){
 		#endif
 		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
 		piezo.write(0.5);
-		Thread::wait(100);
+		ThisThread::sleep_for(100);
 		piezo.write(0);
 		#if USE_BACKLIGHT
 		backlight.write(1);
 		#endif
-		Thread::wait(100);
+		ThisThread::sleep_for(100);
 	}
 	to_computer("Init done!\n");
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 #if USE_BACKLIGHT
 	// LED backlight init setup
@@ -636,7 +636,7 @@ void loop(){
 		blocko_microphone(0);
 	}
 #endif
-	Thread::wait(1);
+	ThisThread::sleep_for(1);
 }
 
 void to_computer(const char* format, ...){

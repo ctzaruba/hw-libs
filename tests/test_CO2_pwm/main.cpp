@@ -83,6 +83,6 @@ void loop() {
 	}
 
 
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 }
 

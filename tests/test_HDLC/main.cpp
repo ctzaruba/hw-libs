@@ -70,7 +70,7 @@ void thread_random_function() {
 		}
 
 		wait_time = rand() % 5;
-		Thread::wait(wait_time);
+		ThisThread::sleep_for(wait_time);
 
 	}
 
@@ -99,7 +99,7 @@ void thread_broadcast_function() {
 			to_computer("tx rc = %d\n", rc);
 		}
 
-		Thread::wait(1000);
+		ThisThread::sleep_for(1000);
 
 	}
 
@@ -139,7 +139,7 @@ void thread_rx_function() {
 
 		wait_time = rand() % 10;
 
-		Thread::wait(wait_time);
+		ThisThread::sleep_for(wait_time);
 
 	}
 
@@ -167,7 +167,7 @@ void loop() {
 	to_computer("IODA running...; uptime = %d\n", tmp32);
 
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 
 }

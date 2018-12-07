@@ -45,7 +45,7 @@ void loop(){
 	model.updateSevenSegmentsShield();
 	model.readMeteoShield();
 	model.updateStreetLights();
-    Thread::wait(50);
+    ThisThread::sleep_for(50);
 }
 
 void to_computer(const char* format, ...){

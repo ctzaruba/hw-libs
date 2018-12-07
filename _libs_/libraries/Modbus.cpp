@@ -53,7 +53,7 @@ int Modbus::tx(uint8_t addr, Modbus_func_t func, void* data, uint8_t len){
 	}
 
 	// without wait doesn't work
-	Thread::wait(5);
+	ThisThread::sleep_for(5);
 
 	// set RS485 direction to receive
 	_dir = 0;

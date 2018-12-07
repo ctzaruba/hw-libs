@@ -52,7 +52,7 @@ void loop(){
 	Byzance::get_uptime(&tmp32);
 	to_computer("uptime=%d\n", tmp32);
 
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 void to_computer(const char* format, ...){

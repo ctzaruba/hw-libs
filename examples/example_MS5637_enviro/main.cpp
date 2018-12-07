@@ -98,7 +98,7 @@ void loop(){
 		last_bt=bt;
 	}
 
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 
 }
 

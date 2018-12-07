@@ -300,7 +300,7 @@ void init() {
 	thread2.start(&thread2_function);
 
 	pc.printf("Waiting a few seconds to settle down...\n");
-	Thread::wait(10000);
+	ThisThread::sleep_for(10000);
 	pc.printf("Waiting finished\n");
 
 	// randomize and generate offset
@@ -410,7 +410,7 @@ void init() {
 	pc.printf("thread read stage finished\n");
 	pc.printf("---------------------------\n");
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 	/*
 	 * Write stage
@@ -425,7 +425,7 @@ void init() {
 	pc.printf("thread write stage finished\n");
 	pc.printf("---------------------------\n");
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 	/*
 	 * Combined stage
@@ -454,7 +454,7 @@ void loop(){
 	}
 
 
-	Thread::wait(200);
+	ThisThread::sleep_for(200);
 
 	if(bytes_err){
 		ledRed = 0;
@@ -462,7 +462,7 @@ void loop(){
 		ledGrn = 0;
 	}
 
-	Thread::wait(200);
+	ThisThread::sleep_for(200);
 
 }
 

@@ -108,7 +108,7 @@ void warrning(){
 	piezo.period(0.000366f);
 	piezo.write(0.5f);
 
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 
 	piezo.write(0);
 
@@ -320,7 +320,7 @@ void statemonitor_function() {
 				ledRed = !ledRed;
 			}
 		}
-		Thread::wait(300);
+		ThisThread::sleep_for(300);
 	}
 }
 
@@ -363,7 +363,7 @@ int cloud_com_test() {
 		}
 
 		waiting = t.read_ms();
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 
 	}
 
@@ -546,15 +546,15 @@ void perform_livness_test(){
 				ledGrn = 1;
 				ledOrn = 0;
 				ledRed = 0;
-				Thread::wait(wait_time);
+				ThisThread::sleep_for(wait_time);
 				ledGrn = 0;
 				ledOrn = 1;
 				ledRed = 0;
-				Thread::wait(wait_time);
+				ThisThread::sleep_for(wait_time);
 				ledGrn = 0;
 				ledOrn = 0;
 				ledRed = 1;
-				Thread::wait(wait_time);
+				ThisThread::sleep_for(wait_time);
 
 			}
 			ledRed = 0;
@@ -676,7 +676,7 @@ void loop() {
 		warrning_flag = 0;
 	}
 
-	Thread::wait(200);
+	ThisThread::sleep_for(200);
 	loop_cnt++;
 }
 

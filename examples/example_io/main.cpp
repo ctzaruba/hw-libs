@@ -249,6 +249,6 @@ void loop() {
 
     Console::log("Test console\n");
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 }

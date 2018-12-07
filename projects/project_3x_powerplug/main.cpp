@@ -71,7 +71,7 @@ void loop(){
 	if(lamp1){
 		to_computer("lamp1 request\n");
 		lamp1_pin = true;
-		Thread::wait(20);
+		ThisThread::sleep_for(20);
 		lamp1_pin = false;
 		lamp1 = false;
 	}
@@ -79,7 +79,7 @@ void loop(){
 	if(lamp2){
 		to_computer("lamp2 request\n");
 		lamp2_pin = true;
-		Thread::wait(20);
+		ThisThread::sleep_for(20);
 		lamp2_pin = false;
 		lamp2 = false;
 	}
@@ -87,12 +87,12 @@ void loop(){
 	if(lamp3){
 		to_computer("lamp3 request\n");
 		lamp3_pin = true;
-		Thread::wait(20);
+		ThisThread::sleep_for(20);
 		lamp3_pin = false;
 		lamp3 = false;
 	}
 
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 
 }
 

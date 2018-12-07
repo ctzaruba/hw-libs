@@ -7,6 +7,6 @@ void loop() {
 
 	usb.printf("I am a virtual serial port running\n");
 
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 }
 

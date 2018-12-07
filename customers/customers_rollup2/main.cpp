@@ -86,7 +86,7 @@ void init(){
 		to_computer("***************************\n");
 	}
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 #endif
 
 #if USE_REED
@@ -137,7 +137,7 @@ void loop(){
 		reed_changed = false;
 	}
 
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 }
 
 #if USE_REED

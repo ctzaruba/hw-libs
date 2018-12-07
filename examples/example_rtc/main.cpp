@@ -26,5 +26,5 @@ void loop(){
     time(&timestamp);
     pc.printf("Current timestamp = %u\n", (unsigned int) timestamp);
 
-    Thread::wait(1000);
+    ThisThread::sleep_for(1000);
 }

@@ -65,7 +65,7 @@ void init(){
 void loop(){
 
 	// Nothing in loop needed, checking if there is a button in reader does ticker in iButton class in background.
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 void to_computer(const char* format, ...){
@@ -93,7 +93,3 @@ void show_code_opto(char* code){
 void show_code_normal(char* code){
 	to_computer("Normal Ibutton code is = %s\n", code);
 }
-
-
-
-
