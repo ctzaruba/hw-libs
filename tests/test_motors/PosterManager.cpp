@@ -97,13 +97,13 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 			//float _dtu[POSTER_MAX_CNT];
 			//float _dtd[POSTER_MAX_CNT];
 			for(uint8_t i = 1; i<_poster_cnt; i++){
-			    _dtd[i - 0] = (0.53/_speed[i] + 0.20)*POSTER_RATIO;
-			    _dtu[i - 1] = (0.21/speed2[i] + 1.09)*POSTER_RATIO;
+			    _dtd[i - 0] = (0.028/_speed[i] + 0.965)*POSTER_RATIO;
+			    _dtu[i - 1] = (0.21/speed2[i] + 1.0)*POSTER_RATIO;
 			    //_dtu[i - 1] = (-0.020214)*i*i + 0.058957*i + 2.4880;
 
 			    __TRACE("\t\ti = %d, dtu[%d] = %f, dtd[%d-1] = %f\n", i, i, _dtu[i], i, _dtd[i-1]);
 			}
-			_dtu[0] = _dtu[1]*0.95;
+			_dtu[0] = _dtu[1]*0.99;
 
 			__TRACE("Debug:\n");
 			for(uint8_t i = 0; i < POSTER_MAX_CNT; i++){
@@ -265,7 +265,7 @@ int PosterManager::set_poster(uint8_t post){
 	_setting_in_progress = true;
 
 
-	float time_run = _time_to_run(_actual_poster, post)*2;	//get expected time to run
+	float time_run = _time_to_run(_actual_poster, post);	//get expected time to run
 	__TRACE("from %d to %d (max %d) is time %dms\n", _actual_poster, post, (uint32_t)_poster_cnt, (uint32_t)time_run);
 
 	int difference =  post - _actual_poster;	//num of posters to run
@@ -496,9 +496,9 @@ void PosterManager::_cali_to(){
 		return;
 	}
 	_calibration_phase = POSTERS_NOT_REQ;
-	__TRACE("calibration timeout\n");
+	__INT_LOG("calibration timeout\n");
 	if(_cali_timeout_cb){
-		__TRACE("calling calibration timeout callback\n");
+		__INT_LOG("calling calibration timeout callback\n");
 		_cali_timeout_cb.call();
 	}
 }
