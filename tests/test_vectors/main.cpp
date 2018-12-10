@@ -48,7 +48,7 @@ void init(){
 void loop(){
 
 	to_computer("end of program\n");
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 }
 

@@ -85,7 +85,7 @@ float SHT21::readTemp() {
     
     //else pause whilst sensor is measuring
     //maximum measuring time is: 85ms
-    Thread::wait(100);
+    ThisThread::sleep_for(100);
     
     rc = requestTemp();
 
@@ -145,7 +145,7 @@ float SHT21::readHumidity() {
     
     //else pause whilst sensor is measuring
     //maximum measuring time is: 85ms
-    Thread::wait(100);
+    ThisThread::sleep_for(100);
     
     rc = requestRH();
 

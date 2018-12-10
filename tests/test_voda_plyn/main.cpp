@@ -60,7 +60,7 @@ void loop(){
 		to_computer("measuring %f\n",spotreba);
 		spotreba_blocko(spotreba);
 	//}
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 
 }
 

@@ -112,7 +112,7 @@ void RSTransciever::_socket_cb(void *ev){
 		for(uint16_t i=0; i < RS_MAX_MSG_LEN && i < sc->d_len;i++){
 			_serial->putc(buffer[i]);
 		}
-		Thread::wait(2);
+		ThisThread::sleep_for(2);
 		if(_mode == MODE_PERIPHERAL)
 			*_dir = 0;
 		ledGreen=LED_STATE_OFF;

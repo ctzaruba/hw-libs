@@ -75,13 +75,13 @@ void loop(){
 #ifdef RS_PERIPHERAL
 	ledBlue=LED_STATE_ON;
 	while(!Byzance::get_connected_link()){
-		Thread::wait(200);
+		ThisThread::sleep_for(200);
 		ledBlue=!ledBlue;
 	}
 	ledBlue=LED_STATE_ON;
 	RSTransciever::init(MODE_PERIPHERAL,&mesh,&pc, X12);	//call init as peripheral
 #else
-	Thread::wait(7000);
+	ThisThread::sleep_for(7000);
 	ledBlue=LED_STATE_ON;
 	RSTransciever::init(MODE_CENTRAL,&pc);			//call init as central
 #endif

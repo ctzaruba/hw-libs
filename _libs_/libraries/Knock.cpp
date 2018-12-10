@@ -343,7 +343,7 @@ void Knock::thread_func(){
 
 		__TRACE("****************************************\n");
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 	}
 
 }

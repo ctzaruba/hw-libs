@@ -37,14 +37,14 @@ void loop(){
 		//int number_enabled = 10;
 		fill_colorbuff(colorbuf, NUMBER_OF_LEDS, (int)i);
 		spi_wss.write(colorbuf);
-		Thread::wait(50);
+		ThisThread::sleep_for(50);
 	}
 
 	for(uint32_t i=NUMBER_OF_LEDS; i>0; i--){
 		//int number_enabled = 10;
 		fill_colorbuff(colorbuf, NUMBER_OF_LEDS, (int)i);
 		spi_wss.write(colorbuf);
-		Thread::wait(50);
+		ThisThread::sleep_for(50);
 	}
 }
 

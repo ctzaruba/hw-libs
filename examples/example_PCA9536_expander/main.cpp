@@ -16,9 +16,9 @@ void init(){
 void loop(){
 	for(uint8_t i = 0; i<4; i++){
 		pc.printf("setting val returned %d\n", expander.set_value(i, 0));
-		Thread::wait(2000);
+		ThisThread::sleep_for(2000);
 		pc.printf("setting val returned %d\n", expander.set_value(i, 1));
-		Thread::wait(2000);
+		ThisThread::sleep_for(2000);
 	}
 }
 

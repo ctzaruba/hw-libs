@@ -220,7 +220,7 @@ void periodic_worker(void){
 		}
 #endif
 
-		Thread::wait(50);
+		ThisThread::sleep_for(50);
 	}
 }
 
@@ -350,7 +350,7 @@ void loop(){
 	reed_open = false;
 #endif
 
-	Thread::wait(3000);
+	ThisThread::sleep_for(3000);
 }
 
 void to_computer(const char* format, ...){

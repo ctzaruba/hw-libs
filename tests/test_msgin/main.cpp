@@ -58,7 +58,7 @@ uint32_t tmp32 = 0;
 
 void loop(){
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
 

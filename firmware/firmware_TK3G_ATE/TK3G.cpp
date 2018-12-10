@@ -71,7 +71,7 @@ int TK3G::init() {
 	for(uint8_t i = 0; i < 6; i++){
 		*_led[i] = 1;
 	}
-	Thread::wait(200);
+	ThisThread::sleep_for(200);
 
 	for(uint8_t i = 0; i < 6; i++){
 		*_led[i] = 0;
@@ -314,12 +314,12 @@ void TK3G::ioda_bootloader(){
 	// USER bnt connected directly to ATE
 	*_dut_usr = 1;
 	*_dut_rst = 0;
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 	*_dut_rst = 1;
 
 
 	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
-	Thread::wait(3000);
+	ThisThread::sleep_for(3000);
 
 	// USER bnt connected directly to ATE
 	*_dut_usr = 0;
@@ -332,7 +332,7 @@ void TK3G::ioda_restart(){
 	// normal value of reset = 1
 	// reset is performed with short connection to ground
 	*_dut_rst = 0;
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	*_dut_rst = 1;
 }
 
@@ -349,7 +349,7 @@ float TK3G::_meas_vbus_volt_dut(void){
 
 	for(uint8_t i = 0; i < 32; i++){
 		tmp += _meas_vbus_dut->read();
-		Thread::wait(5);
+		ThisThread::sleep_for(5);
 	}
 	tmp /= 32.0;
 
@@ -362,7 +362,7 @@ float TK3G::_meas_vbus_volt_ate(void){
 
 	for(uint8_t i = 0; i < 32; i++){
 		tmp += _meas_vbus_ate->read();
-		Thread::wait(5);
+		ThisThread::sleep_for(5);
 	}
 	tmp /= 32.0;
 
@@ -375,7 +375,7 @@ float TK3G::_meas_3v3_volt(void){
 
 	for(uint8_t i = 0; i < 32; i++){
 		tmp += _meas_3v3->read();
-		Thread::wait(5);
+		ThisThread::sleep_for(5);
 	}
 	tmp /= 32.0;
 
@@ -389,7 +389,7 @@ float TK3G::_meas_usb_pwr_curr(){
 
 	for(uint8_t i = 0; i < 32; i++){
 		tmp += _meas_usb_pwr->read();
-		Thread::wait(5);
+		ThisThread::sleep_for(5);
 	}
 	tmp /= 32.0;
 
@@ -401,10 +401,10 @@ float TK3G::_meas_usb_pwr_curr(){
 void TK3G::debug_wait(const char * txt){
 	//__DEBUG(txt);
 	while(!btnUsr){
-		Thread::wait(25);
+		ThisThread::sleep_for(25);
 		*_led[0] = !(*_led[0]);
 	}
-	//Thread::wait(200);
+	//ThisThread::sleep_for(200);
 }
 
 void TK3G::powerup_wait(uint32_t ms){
@@ -412,7 +412,7 @@ void TK3G::powerup_wait(uint32_t ms){
 
 	 t.start();
 	 while(t.read_ms() < ms){
-		Thread::wait(15);
+		ThisThread::sleep_for(15);
 		*_led[1] = !(*_led[1]);
 	}
 }
@@ -425,7 +425,7 @@ void TK3G::beep(uint32_t ms, uint32_t period){
 	if(tmp[0] == '1'){
 		_piezo->period_us(period);
 		_piezo->write(0.5); // Zapnout zvuk
-		Thread::wait(ms);
+		ThisThread::sleep_for(ms);
 		_piezo->write(0.0); // Vypnout zvuk
 	}
 }

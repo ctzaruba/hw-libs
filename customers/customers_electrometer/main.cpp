@@ -157,7 +157,7 @@ void loop(){
 	Byzance::get_uptime(&tmp32);
 	to_computer("uptime=%d\n", tmp32);
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 void save_data(void* data, uint32_t size){

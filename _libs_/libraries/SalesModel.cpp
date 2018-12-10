@@ -31,7 +31,7 @@ SalesModel::SalesModel(int a, PinName sda, PinName scl,
 // 7 Segment LED initialization
 	seven_segment = new TripleSevenSeg();
 	seven_segment->is_initialized();
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 // PWM driver init
 	pwm_driver = new TLC59116();
 	pwm_driver->initialize(X07, X06);     // I2C SDA, I2C SCL
@@ -90,7 +90,7 @@ SalesModel::SalesModel(int a, PinName sda, PinName scl,
 	    // Display grafical memory
 		glcd->display();
 		glcd2->display();
-		Thread::wait(1000);
+		ThisThread::sleep_for(1000);
 		//LCD Update
 		lcdUpdate.attach(callback(this,&SalesModel::updateLCD), 0.1);// LCD update Timer inizialization
 	//=======
@@ -527,7 +527,7 @@ void SalesModel::testProgram(){
 	expander[0]->writePin(13,0);
 	expander[0]->writePin(10,0);
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	expander[0]->writePin(0,0);
 	expander[0]->writePin(2,0);
 	expander[0]->writePin(4,0);
@@ -540,10 +540,10 @@ void SalesModel::testProgram(){
 	expander[0]->writePin(9,1);
 	expander[0]->writePin(13,1);
 	expander[0]->writePin(10,1);
-	Thread::wait(900);
+	ThisThread::sleep_for(900);
 	_Buzzer.period( 0.0003f );
 	_Buzzer.write( 0.5f );
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 	_Buzzer.write( 0.0f );
     expander[0]->writePin(10,0);
 }
@@ -594,7 +594,7 @@ if(emergencyStop!=-1){
 void SalesModel::beepSound(float frec){
 	_Buzzer.period( frec );
 	_Buzzer.write( 0.5f );
-	Thread::wait(80);
+	ThisThread::sleep_for(80);
 	_Buzzer.write( 0.0f );
 	_Buzzer.period( 0.0003f );
 

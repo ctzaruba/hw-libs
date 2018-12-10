@@ -58,7 +58,7 @@ void loop(){
     ds1820.startConversion();   // start temperature conversion
     wait(1.0);                  // let DS1820 complete the temperature conversion
     to_computer("temp = %3.1f\r\n", ds1820.read());     // read temperature
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 

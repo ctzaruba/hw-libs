@@ -38,12 +38,12 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 	dali.send(BROADCAST_C,RESET);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	dali.send(BROADCAST_C,RESET);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	dali.init();
 	//dali.send(BROADCAST_C,OFF_C);
-	//Thread::wait(10);
+	//ThisThread::sleep_for(10);
 }
 
 void loop(){
@@ -52,9 +52,9 @@ void loop(){
 	dali.send(BROADCAST_DP, sec++);
 
 
-	Thread::wait(200);
+	ThisThread::sleep_for(200);
 	dali.send(BROADCAST_C,0x0);
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	//dali.send(BROADCAST_DP, sec++);
 
 }

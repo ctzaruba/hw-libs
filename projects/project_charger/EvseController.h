@@ -77,7 +77,7 @@ public:
 /*
 	float test_adc_pwm(float value){
 		_pwm.write(value);
-		Thread::wait(500);
+		ThisThread::sleep_for(500);
 		return _adc.get_channel(0);
 	}
 */

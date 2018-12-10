@@ -16,7 +16,7 @@ void loop(){
 	ledRed = !ledRed;
 	pc.printf("serial test = %d\n", i);
 	i++;
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 

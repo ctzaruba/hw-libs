@@ -87,6 +87,7 @@ public:
 	static void	webport(picojson::value& json_data_incomming);
 	static void	netsource(picojson::value& json_data_incomming);
 	static void	revision(picojson::value& json_data_incomming);
+	static void	resetsource(picojson::value& json_data_incomming);
 	static void	threads(picojson::value& json_data_incomming);
 	static void lowpan_credentials(picojson::value& json_data_incomming);
 
@@ -161,6 +162,7 @@ const struct_mqtt_topic inf_topics[] = {
 	{"webport",					MQTTInfo::webport},
 	{"netsource", 				MQTTInfo::netsource},
 	{"revision", 				MQTTInfo::revision},
+	{"resetsource",				MQTTInfo::resetsource},
 	{"threads",					MQTTInfo::threads},
 	{"lowpan_credentials",		MQTTInfo::lowpan_credentials},
 

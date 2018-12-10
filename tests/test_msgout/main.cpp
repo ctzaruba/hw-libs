@@ -51,7 +51,7 @@ void thread1_function() {
 			 to_computer("Test 5 (thread1) control time %d\n", t1.read_ms());
 		}
 
-		//Thread::wait(1);
+		//ThisThread::sleep_for(1);
 
 	}
 
@@ -88,7 +88,7 @@ void thread2_function() {
 			 to_computer("Test 5 (thread2) control time %d\n", t2.read_ms());
 		}
 
-		//Thread::wait(1);
+		//ThisThread::sleep_for(1);
 
 	}
 
@@ -131,13 +131,13 @@ void init(){
 
     while(connection_status!=CLIENT_CONNECTION_STATUS_CONNECTED){
     	to_computer("Waiting for connection\n");
-    	Thread::wait(1000);
+    	ThisThread::sleep_for(1000);
 	}
 
 	// wait a few seconds
 	// broker and ioda needs some time to settle down after connection
     to_computer("Connected! Tests are going to start in %d ms\n", TEST_DELAY);
-    Thread::wait(TEST_DELAY);
+    ThisThread::sleep_for(TEST_DELAY);
 
     /*
      * TEST 1
@@ -178,7 +178,7 @@ void init(){
 
 	// wait a few seconds
 	// broker needs some time to flush log buffers
-	Thread::wait(TEST_DELAY);
+	ThisThread::sleep_for(TEST_DELAY);
 
 	t.reset();
 	sent_ok = 0;
@@ -220,7 +220,7 @@ void init(){
 
 	// wait a few seconds
 	// broker needs some time to flush log buffers
-	Thread::wait(TEST_DELAY);
+	ThisThread::sleep_for(TEST_DELAY);
 
 	t.reset();
 	sent_ok = 0;
@@ -272,7 +272,7 @@ void init(){
 
 	// wait a few seconds
 	// broker needs some time to flush log buffers
-	Thread::wait(TEST_DELAY);
+	ThisThread::sleep_for(TEST_DELAY);
 
 	t.reset();
 	sent_ok = 0;
@@ -324,7 +324,7 @@ void init(){
 
 	// wait a few seconds
 	// broker needs some time to flush log buffers
-	Thread::wait(TEST_DELAY);
+	ThisThread::sleep_for(TEST_DELAY);
 
 	t.reset();
 	sent_ok = 0;
@@ -350,7 +350,7 @@ void init(){
 void loop(){
 
 
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 
 }
 

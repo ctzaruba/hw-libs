@@ -293,9 +293,9 @@ public:
 		bool data_ready=0;
 
 		int rc = _mpu.write_reg(INT_PIN_CFG, 0x02);
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 		rc += _ak.write_reg(AK8975A_CNTL, 0x01);
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 		rc +=_ak.read_bit(AK8975A_ST1,1,&data_ready);
 
 		if(rc){

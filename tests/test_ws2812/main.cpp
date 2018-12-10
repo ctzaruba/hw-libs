@@ -112,7 +112,7 @@ void loop() {
 		for(uint8_t j=0; j<ROWS; j++){
 			set_pixel(i,j,16);
 			spi_wss.write(colorbuf);
-			Thread::wait(500);
+			ThisThread::sleep_for(500);
 		}
 	}
 */
@@ -124,14 +124,14 @@ void loop() {
 			set_row((i+j)%ROWS,wave[i]|wave[i]<<8|wave[i]<<16);
 		}
 		spi_wss.write(colorbuf);
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}*/
 /**/
 	for(uint32_t i = 0; i<ROWS; i++){
 		set_row(i,0xFFFFFF);
 	}
 	spi_wss.write(colorbuf);
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 	/* from the middle on rows
 	int start_index1=0;
@@ -150,12 +150,12 @@ void loop() {
 		start_index1++;
 		start_index2--;
 		spi_wss.write(colorbuf);
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}
-	Thread::wait(2000);
+	ThisThread::sleep_for(2000);
 	fillbuf(0);
 	spi_wss.write(colorbuf);
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	*/
 
 	/* from the middle on cols
@@ -175,25 +175,25 @@ void loop() {
 		start_index1++;
 		start_index2--;
 		spi_wss.write(colorbuf);
-		Thread::wait(100);
+		ThisThread::sleep_for(100);
 	}
-	Thread::wait(2000);
+	ThisThread::sleep_for(2000);
 	fillbuf(0);
 	spi_wss.write(colorbuf);
-	Thread::wait(1000);*/
+	ThisThread::sleep_for(1000);*/
 
 	/* animation up and down
 	for(uint8_t i=0; i<ROWS; i++){
 		set_row(i,val|(val<<8)|(val<<16));
 		val+=5;
 		spi_wss.write(colorbuf);
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}
 	for(uint8_t i=0; i<ROWS; i++){
 		set_row(i,val|(val<<8)|(val<<16));
 		val-=5;
 		spi_wss.write(colorbuf);
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}*/
 }
 

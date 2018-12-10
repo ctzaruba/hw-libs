@@ -87,7 +87,7 @@ void loop(){
 	if(interval_ms){
 
 		ds1820.startConversion();   	// start temperature conversion
-		Thread::wait(500);				// conversion takes 200ms, max. 500ms
+		ThisThread::sleep_for(500);				// conversion takes 200ms, max. 500ms
 
 		rc = ds1820.read(temp_raw);
 
@@ -116,14 +116,14 @@ void loop(){
 
 		}
 
-		Thread::wait(interval_ms);
+		ThisThread::sleep_for(interval_ms);
 
 	} else {
 
 		blocko_temp(temp_raw, "disabled");
 
 		to_computer("measuring disabled\n");
-		Thread::wait(1000);
+		ThisThread::sleep_for(1000);
 	}
 
 }

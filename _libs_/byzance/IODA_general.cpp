@@ -172,7 +172,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
-	//Thread::wait(500);
+	//ThisThread::sleep_for(500);
 
 
 
@@ -823,7 +823,7 @@ const char* Byzance::get_imsi(){
 		return "000000000000000";
 	}
 
-	return tm; 
+	return tm;
 
 }
 
@@ -836,7 +836,7 @@ const char* Byzance::get_iccid(){
 		return "0000000000000000000";
 	}
 
-	return tm; 
+	return tm;
 
 
 }

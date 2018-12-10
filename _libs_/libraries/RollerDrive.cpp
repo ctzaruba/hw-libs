@@ -58,11 +58,11 @@ RollerDrive::RollerDrive(void){
 
 	//__LOG("Test rele shield:\n");
 	_expander->set_all_outputs();
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 	_expander->set_value(0x0F);
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 	_expander->set_value(0x00);
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 
@@ -246,7 +246,7 @@ void RollerDrive::_thread_function(void){
 						__TRACE("_motors_stop(): %d\n", _motors_stop());
 					}*/
 
-					//Thread::wait(ROLLERDRIVE_TIME_UNIT);
+					//ThisThread::sleep_for(ROLLERDRIVE_TIME_UNIT);
 					//break; //continue;
 			}
 
@@ -422,7 +422,7 @@ void RollerDrive::_thread_function(void){
 				// In calibration is white paper mark useful event.
 				} else if(_mode == MODE_CALIB){
 					// Wait to generate longer light pulse (without wait is time between two white paper marks recognized also as white paper mark)
-					Thread::wait(300);
+					ThisThread::sleep_for(300);
 					_calib_white_marks_cnt++;
 				}
 			}
@@ -1016,7 +1016,7 @@ void RollerDrive::test_rele(uint8_t val){
 	} else {
 		_expander->set_value(0x0F);
 	}
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 /**

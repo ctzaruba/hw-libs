@@ -47,19 +47,19 @@ void Dali::init() {
 	uint8_t short_add = 0;
 	uint8_t cmd2;
 
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(BROADCAST_C, RESET);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(BROADCAST_C, RESET);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(BROADCAST_C, OFF_C);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(0b10100101, 0b00000000); //initialise
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(0b10100101, 0b00000000); //initialise
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(0b10100111, 0b00000000); //randomise
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	send(0b10100111, 0b00000000); //randomise
 
 	__TRACE("Searching for long addresses:\n");
@@ -68,13 +68,13 @@ void Dali::init() {
 		while ((high_longadd - low_longadd) > 1) {
 
 			_split_add(longadd, highbyte, middlebyte, lowbyte); //divide 24bit adress into three 8bit adresses
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10110001, highbyte); //search HB
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10110011, middlebyte); //search MB
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10110101, lowbyte); //search LB
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10101001, 0b00000000); //compare
 
 
@@ -99,19 +99,19 @@ void Dali::init() {
 		{
 			_split_add(longadd + 1, highbyte, middlebyte, lowbyte);
 			send(0b10110001, highbyte); //search HB
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10110011, middlebyte); //search MB
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10110101, lowbyte); //search LB
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10110111, 1 + (short_add << 1)); //program short adress
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(0b10101011, 0b00000000); //withdraw
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			send(1 + (short_add << 1), ON_C);
-			Thread::wait(1000);
+			ThisThread::sleep_for(1000);
 			send(1 + (short_add << 1), OFF_C);
-			Thread::wait(10);
+			ThisThread::sleep_for(10);
 			short_add++;
 
 			__INFO("Assigning a short address\n");
@@ -177,7 +177,7 @@ int Dali::recieve(){
 			__TRACE("recv timeout\n");
 			return -1;	//timeout
 		}
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}
 	__TRACE("recieved %d\n",_recv);
 	return _recv;

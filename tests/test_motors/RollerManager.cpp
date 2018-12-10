@@ -188,11 +188,11 @@ void RollerManager::thread_function(void){
 	piezo->period_us(336);
 
 	piezo->write(0.5);
-	Thread::wait(250);
+	ThisThread::sleep_for(250);
 	piezo->write(0.0);
-	Thread::wait(250);
+	ThisThread::sleep_for(250);
 	piezo->write(0.5);
-	Thread::wait(250);
+	ThisThread::sleep_for(250);
 	piezo->write(0.0);
 
 

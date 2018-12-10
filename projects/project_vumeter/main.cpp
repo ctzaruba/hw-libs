@@ -35,7 +35,7 @@ void init(){
 
 void loop(){
 	//pc.printf("ip=%s\n", Byzance::get_ip_address());
-	//Thread::wait(10);
+	//ThisThread::sleep_for(10);
 	//float f = sense.read();
 	//float voltage =(sense.read()*(4096.0/3.3));
 	float lowest = 100;
