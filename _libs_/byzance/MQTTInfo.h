@@ -90,6 +90,9 @@ public:
 	static void	resetsource(picojson::value& json_data_incomming);
 	static void	threads(picojson::value& json_data_incomming);
 	static void lowpan_credentials(picojson::value& json_data_incomming);
+	static void supply_voltage(picojson::value& json_data_incomming);
+	static void core_temp(picojson::value& json_data_incomming);
+	static void vref_int(picojson::value& json_data_incomming);
 
 	/** TODO add brief
      *

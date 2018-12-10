@@ -11,6 +11,8 @@ string header;
 string menu;
 string footer;
 
+
+
 void HTMLParser::init(ExtMem* extmem) {
 
 	_extmem = extmem;
@@ -60,6 +62,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 	uint32_t tmp32;
 	float tmpf;
+	int rc = 0;
 
 	__DEBUG("received REQUEST");
 
@@ -118,6 +121,32 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			response += "<div style=\"color:red\">disabled</div>";
 		}
 		response+="</td></tr>\n";
+		response+="<tr><td>lastpart</td><td>";
+
+		rc = Configurator::get_lastpart(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
+
+		response+="</td></tr>\n";
+		response+="<tr><td>reset_source</td><td>";
+		Watchdog::instance()->reset_source(_buffer);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>confighash</td><td>";
+		rc = Configurator::get_confighash(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
+		response+="</td></tr>\n";
 		response += "</table>";
 
 
@@ -143,7 +172,15 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<tr><td>connected timer</td><td>";
 		uint32_t temp;
 		Byzance::get_connected_time(&temp);
-		sprintf(_buffer, "%u", (unsigned int)temp);
+		uint32_t _days=temp/86400;
+		uint32_t _hours=(temp-(_days*86400))/3600;
+		uint32_t _minutes=(temp-(_days*86400)-(_hours*3600))/60;
+		uint32_t _seconds=temp-(_days*86400)-(_hours*3600)-(_minutes*60);
+
+		if (_days>0){sprintf(_buffer, "%u d %u h %u m %u s", (unsigned int)_days,(unsigned int)_hours,(unsigned int)_minutes,(unsigned int)_seconds);}
+		else if (_hours>0){sprintf(_buffer, "%u h %u m %u s", (unsigned int)_hours,(unsigned int)_minutes,(unsigned int)_seconds);}
+		else if (_minutes>0){sprintf(_buffer, "%u m %u s", (unsigned int)_minutes,(unsigned int)_seconds);}
+		else {sprintf(_buffer, "%u s", (unsigned int)_seconds);}
 		response += _buffer;
 		response += "</td></tr>";
 
@@ -161,17 +198,30 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response += "<h2>Time</h2>";
 		response += "<table cellspacing='10px'>";
-
-		response += "<tr><td width='150px'>Timestamp</td><td>";
-		time_t timestamp = 0;
-		time(&timestamp);
+		response += "<tr><td width='150px'>Timestamp Formatted</td><td>";
+				time_t timestamp = 0;
+				struct tm * timestampFormatted;
+				time(&timestamp);
+		  	timestampFormatted = localtime ( &timestamp );
+				sprintf(_buffer, "%s", asctime (timestampFormatted));
+				response += _buffer;
+				response += "</td></tr>";
+		response += "<tr><td width='150px'>Timestamp Unix</td><td>";
 		sprintf(_buffer, "%u", (unsigned int)timestamp);
 		response += _buffer;
 		response += "</td></tr>";
 
 		response += "<tr><td>Uptime</td><td>";
 		Byzance::get_uptime(&temp);
-		sprintf(_buffer, "%u", (unsigned int)temp);
+		_days=temp/86400;
+		_hours=(temp-(_days*86400))/3600;
+		_minutes=(temp-(_days*86400)-(_hours*3600))/60;
+		_seconds=temp-(_days*86400)-(_hours*3600)-(_minutes*60);
+
+		if (_days>0){sprintf(_buffer, "%u d %u h %u m %u s", (unsigned int)_days,(unsigned int)_hours,(unsigned int)_minutes,(unsigned int)_seconds);}
+		else if (_hours>0){sprintf(_buffer, "%u h %u m %u s", (unsigned int)_hours,(unsigned int)_minutes,(unsigned int)_seconds);}
+		else if (_minutes>0){sprintf(_buffer, "%u m %u s", (unsigned int)_minutes,(unsigned int)_seconds);}
+		else {sprintf(_buffer, "%u s", (unsigned int)_seconds);}
 		response += _buffer;
 		response += "</td></tr>";
 		response += "</table>";
@@ -1581,7 +1631,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "\"></td></tr>";
 
-		response+="<tr><td>confighash</td><td><input type=\"number\" name=\"confighash\" value=\"";
+		response+="<tr><td>confighash</td><td>";
 		rc = Configurator::get_confighash(&tmp32);
 		if(rc){
 			response+="error";
@@ -1590,7 +1640,19 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			sprintf(_buffer, "%u", (unsigned int)tmp32);
 			response+=_buffer;
 		}
-		response += "\"></td></tr>";
+		response += "\</td></tr>";
+
+		response+="<tr><td>lastpart</td><td>";
+		rc = Configurator::get_lastpart(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
+		response += "\</td></tr>";
+
 
 		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" ";
 		rc = Configurator::get_lowpanbr(&tmp32);
