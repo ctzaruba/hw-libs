@@ -14,8 +14,8 @@ EventQueue queue;
 I2C 		i2c(X07,X06);	// initiate I2C
 SHT21 		sht(&i2c);		// SHT21
 ms5637 		ms(&i2c);		// MS5637
-MHZ19B co2(X03,Y14);
-RCWL0516 mot(X02);
+MHZ19B co2(X03);
+RCWL0516 mot(X02,&queue);
 LDRSensor ldr(X04);
 NoiseMeter mic(X00);
 
@@ -29,6 +29,10 @@ NoiseMeter mic(X00);
 
 uint32_t tmp32 = 0;
 
+
+MESSAGE_OUTPUT(blocko_output,STRING,FLOAT);
+
+/*
 ANALOG_OUTPUT(blocko_temperature);	//in deg C
 ANALOG_OUTPUT(blocko_humidity);		//in %
 ANALOG_OUTPUT(blocko_pressure);		//in mBar
@@ -36,6 +40,7 @@ ANALOG_OUTPUT(blocko_co2);			//in ppm
 ANALOG_OUTPUT(blocko_motion);		//in %
 ANALOG_OUTPUT(blocko_light);		//in lux
 ANALOG_OUTPUT(blocko_noise);		//in dB
+*/
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -59,43 +64,43 @@ void send_values(){
 #if USE_BLOCKO
 	//send values to blocko
 	if(t > -60.0  && t < 80.0 ){
-		blocko_temperature(t);
+		blocko_output("temperature",t);
 	}else{
 		Console::error("temperature error\n");
 	}
 
 	if(h >= 0.0 && h <= 100.0){
-		blocko_humidity(h);
+		blocko_output("humidity",h);
 	}else{
 		Console::error("humidity error\n");
 	}
 
 	if(p > 0.0 && p <= 1500.0){
-		blocko_pressure(p);
+		blocko_output("pressure",p);
 	}else{
 		Console::error("pressure error\n");
 	}
 
 	if(mot_percent >= 0.0 && mot_percent <= 100.0){
-		blocko_motion(mot_percent);
+		blocko_output("motion",mot_percent);
 	}else{
 		Console::error("mot_percent error\n");
 	}
 
 	if(co2_ppm > 0 && co2_ppm <= 2000.0){
-		blocko_co2(co2_ppm);
+		blocko_output("co2",co2_ppm);
 	}else{
 		Console::error("CO2 sensor error\n");
 	}
 
 	if(e >= 0.0){
-		blocko_light(e);
+		blocko_output("light",e);
 	}else{
 		Console::error("light detector error\n");
 	}
 
 	if(noise > 0.0 && noise < 120.0){
-		blocko_noise(noise);
+		blocko_output("noise",noise);
 	}else{
 		Console::error("noise detector error\n");
 	}
