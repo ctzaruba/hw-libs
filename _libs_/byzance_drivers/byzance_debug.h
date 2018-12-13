@@ -187,6 +187,12 @@ constexpr bool MqttManager_DEBUGGING = true;
 constexpr DebugLevel_t MqttManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
+ * Message Id buffer
+ */
+constexpr bool MsgIdBuffer_DEBUGGING = true;
+constexpr DebugLevel_t MsgIdBuffer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
  * I2C pin expander
  */
 constexpr bool TCA6424A_DEBUGGING = true;

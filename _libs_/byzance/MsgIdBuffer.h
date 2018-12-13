@@ -12,18 +12,19 @@
 #include <string>
 #include <deque>
 #include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 
 #define	MESSAGE_ID_BUFF_CAPACITY	((uint32_t) 4)
 #define MESSAGE_ID_BUFF_DBG_EN		(0)
 
-
+/*
 #if MESSAGE_ID_BUFF_DBG_EN
 	#define			MESSAGE_ID_BUFF_DBG(...);  		ByzanceLogger::debug(__VA_ARGS__);
 #else
 	#define			MESSAGE_ID_BUFF_DBG(...);		{}
 #endif
-
+*/
 
 /** 
 * \struct msg_id_struct
