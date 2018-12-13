@@ -169,12 +169,6 @@ constexpr bool flash_DEBUGGING = true;
 constexpr DebugLevel_t flash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * MQTT buffer třída
- */
-constexpr bool MqttBuffer_DEBUGGING = true;
-constexpr DebugLevel_t MqttBuffer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
-
-/*
  * JSON třída
  */
 constexpr bool json_DEBUGGING = true;
