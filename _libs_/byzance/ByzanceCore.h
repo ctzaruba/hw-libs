@@ -14,7 +14,6 @@
 
 #include "byzance_config.h"
 
-#include "MqttBuffer.h"
 #include "BinManager.h"
 #include "Watchdog.h"
 

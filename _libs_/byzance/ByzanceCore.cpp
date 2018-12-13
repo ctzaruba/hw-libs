@@ -46,7 +46,7 @@ int ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	int rc = 0;
 
 	char 				buffer[MQTT_MAX_SINGLE_BUFF];
-    message_struct 		msg;
+    struct_message 		msg;
 
     snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "d_out/%s", name);
 	msg.topic = buffer;
@@ -67,7 +67,7 @@ int ByzanceCore::analog_output_set_value(const char *name, float value) {
 	int rc = 0;
 
 	char 				buffer[MQTT_MAX_SINGLE_BUFF];
-    message_struct 		msg;
+    struct_message 		msg;
 
     snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "a_out/%s", name);
 	msg.topic = buffer;
@@ -94,7 +94,7 @@ int ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* s
 	}
 
 	char 				buffer[MQTT_MAX_SINGLE_BUFF];
-	message_struct 		msg;
+	struct_message 		msg;
 	snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "m_out/%s", name);
 	msg.topic = buffer;
 	msg.payload.assign(serializer->getValue(), serializer->getValueLen());

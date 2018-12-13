@@ -14,7 +14,6 @@
 #include "MQTTSettings.h"
 #include "MQTTInfo.h"
 #include "HttpServer.h"
-#include "MqttBuffer.h"
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
 #include "KeyManager.h"
@@ -910,7 +909,7 @@ void Byzance::feed_watchdog(){
 
 void Byzance::_thread_byzance_function() {
 
-	static message_struct	*msg;
+	static struct_message	*msg;
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
@@ -1222,7 +1221,7 @@ void Byzance::_update_rgb_module(){
 void Byzance::_receive_msg_event(){
 	__TRACE("dispatching _receive_msg_event\n");
 	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED ||  _client_status==CLIENT_CONNECTION_STATUS_CONNECTED){
-		message_struct* msg;
+		struct_message* msg;
 		do{
 			msg = ByzanceClient::get_message();
 			if(msg != NULL){

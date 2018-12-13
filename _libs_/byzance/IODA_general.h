@@ -15,7 +15,6 @@
 #include "ByzanceSpi.h"
 
 #include "support_functions.h"
-#include "MqttBuffer.h"
 #include "struct_config_ioda.h"
 #include "struct_wifi_module.h"
 #include "struct_binary.h"

@@ -6,7 +6,7 @@ void ByzanceReporter::report(event_t event, uint32_t confighash){
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object	json_object_outcomming;
-	message_struct		msg;
+	struct_message		msg;
 
 	// in every case change to proper value!!!
 	msg.topic.assign("report_out/");
@@ -33,7 +33,7 @@ void ByzanceReporter::report_state(bin_component_t comp, char* state){
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object	json_object_outcomming;
-	message_struct		msg;
+	struct_message		msg;
 
 	// in every case change to proper value!!!
 	msg.topic.assign("report_out/state");

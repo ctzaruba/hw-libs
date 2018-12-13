@@ -6,7 +6,6 @@
 #include "ByzanceClient.h"
 #include "ByzanceLogger.h"
 #include "picojson.h"
-#include "MqttBuffer.h"
 
 typedef enum {
 	CONSOLE_LOGTYPE_ERROR	= 0x00,

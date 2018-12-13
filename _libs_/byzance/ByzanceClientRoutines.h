@@ -2,7 +2,6 @@
 #define BYZANCE_CLIENT_ROUTINES_H_
 
 #include "mbed.h"
-#include "MqttBuffer.h"
 
 /**
  * Nastavení topiců, do kterých se subscribuje klient
@@ -18,6 +17,5 @@
 #define CLIENT_TOPIC_DEVICE		(const char*)"/device_in/#"
 
 bool client_fill_topics(char* client_id, char** topics);
-bool client_clear_buffer(MqttBuffer *buffer);
 
 #endif /* BYZANCE_CLIENT_ROUTINES_H_ */

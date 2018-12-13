@@ -40,9 +40,9 @@ Callback<void(void)>					ByzanceClient::_msg_rcvd_callback;
 Callback<void(client_status_t)>		ByzanceClient::_connection_change_callback;
 
 
-Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
+Mail<struct_message, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
 Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_SEND_MAIL_SIZE);
-Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
+Mail<struct_message, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
 //Mutex						ByzanceClient::_lock;
 
 bool						ByzanceClient::_connection_active;
@@ -183,10 +183,10 @@ void ByzanceClient::thread_connection() {
 				osEvent evt = _send_mail.get(0);		//get mail without waiting
 				while(evt.status == osEventMail) {	//while mail is present
 					__TRACE("incoming mail\n");
-					message_struct *ms = (message_struct*)evt.value.p;
+					struct_message *ms = (struct_message*)evt.value.p;
 					//publish message
 					rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
-					ms->~message_struct();	//call destructor
+					ms->~struct_message();	//call destructor
 					_send_mail.free(ms);		//free mailbox
 					_send_sem.release();	//release semaphore
 					__TRACE("publish returned %d\n", rc);
@@ -531,7 +531,7 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 			}
 			return;
 		}
-		message_struct* msg = new(mem) message_struct;	//call constructor
+		struct_message* msg = new(mem) struct_message;	//call constructor
 
 		msg->topic.assign(topic_tmp.substr(pos+1));
 		msg->payload.assign((char*)md.message.payload, md.message.payloadlen);
@@ -550,9 +550,9 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 /*
  * vymaže zprávu z přijímacího mailu
  */
-void ByzanceClient::delete_incomming_msg(message_struct* ms){
+void ByzanceClient::delete_incomming_msg(struct_message* ms){
 	__TRACE("deleting msg from mail\n");
-	ms->~message_struct();
+	ms->~struct_message();
 	_recv_mail.free(ms);
 }
 
@@ -562,7 +562,7 @@ void ByzanceClient::delete_incomming_msg(message_struct* ms){
  *
  * prefix AAAAAAAABBBBBBBBCCCCCCCC/ is added automatically
  */
-int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
+int ByzanceClient::send_message(struct_message* ms, uint32_t timeout){
 
 	if(_connection_status != CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__WARNING("not connected or subscribed yet\n");
@@ -578,7 +578,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 		return -2;
 	}
 
-	message_struct* msg = new(mem) message_struct;	//call constructor to init strings
+	struct_message* msg = new(mem) struct_message;	//call constructor to init strings
 	msg->payload = ms->payload;		//fill mail
 	msg->topic = _client_id;
 	msg->topic += "/";
@@ -633,11 +633,11 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
  * Vrací pointer, pokud je nějaká zpráva k přečtení
  * jinak vrací NULL
  */
-message_struct* ByzanceClient::get_message(uint32_t timeout){
+struct_message* ByzanceClient::get_message(uint32_t timeout){
 	__TRACE("picking from mail\n");
 	osEvent evt = _recv_mail.get(timeout);
 	if(evt.status == osEventMail){
-		return (message_struct*) evt.value.p;
+		return (struct_message*) evt.value.p;
 	}
 	return NULL;
 }

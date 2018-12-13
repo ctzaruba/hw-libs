@@ -51,7 +51,7 @@ void ByzanceWorker::init_itf(NetworkInterface* itf){
  * return číslo - chyba
  * todo: dopsat lepší dokumentaci :)
  */
-char ByzanceWorker::process(message_struct* msg_in){
+char ByzanceWorker::process(struct_message* msg_in){
 
 	std::size_t pos;
 	_outcomming_json.clear();
@@ -265,7 +265,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, string* topic){
 
-	static message_struct msg_out;
+	static struct_message msg_out;
 
 	/*
 	 * CREATE RESPONSE JSON
