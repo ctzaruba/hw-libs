@@ -286,6 +286,13 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 
 	__TRACE("upload/data\n");
 
+	if(!BinManager::upload_running()){
+		__ERROR("upload is not in progress\n");
+		_result.rc = ERROR_CODE_COMMAND_UPLOAD_NOT_RUNNING;
+		_req_done(&_result);
+		return;
+	}
+
 	// compulsory labels "part", "size", "data", "crc"
 	if(!json_data_incomming.contains("part") ||\
 	   !json_data_incomming.contains("size") ||\

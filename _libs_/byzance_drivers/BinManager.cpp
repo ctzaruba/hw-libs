@@ -859,12 +859,17 @@ int BinManager::write_bin_part(char* data, uint32_t size){
 
 	int rc = 0;
 
+	if(!upload_running()){
+		__ERROR("upload is not running, call upload start\n");
+		return 1;
+	}
+
 	// zápis samotné binárky
 	// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 	rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, data, size, false);
 	if(rc){
-		__DEBUG("write_bin_part: flash write error\n");
-		return 1;
+		__ERROR("flash write error\n");
+		return 2;
 	}
 
 	_bin_size_written += size;
@@ -877,15 +882,15 @@ int BinManager::write_bin_part(char* data, uint32_t size){
 	tmp_progress = (_bin_size_written*100)/tmp32;
 	BinManager::set_progress(BIN_COMPONENT_BUFFER, (uint8_t)tmp_progress);
 
-	__DEBUG("write_bin_part: succesfully written %d bytes so far\n", _bin_size_written);
+	__DEBUG("succesfully written %d bytes so far\n", _bin_size_written);
 
 	return 0;
 }
 
 int BinManager::calc_partial_crc(uint32_t parts, uint32_t* crc){
-__DEBUG("Calculating crc\n");
-Timer t;
-t.start();
+	__DEBUG("Calculating crc\n");
+	Timer t;
+	t.start();
 
 	char buff[768];
 	int rc = 0;
@@ -903,7 +908,7 @@ t.start();
 		}
 		__DEBUG("CRC part %d, crc=%d\n",j,crc_tmp);
 	}
-	__DEBUG("CRC final %d, t: %d\n",crc_tmp,t.read_ms());
+	__DEBUG("CRC final %d, time=%d ms\n",crc_tmp,t.read_ms());
 
 	*crc = crc_tmp;
 
