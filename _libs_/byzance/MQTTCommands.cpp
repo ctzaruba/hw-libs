@@ -257,8 +257,15 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 		__INFO("crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 	} else {
 
-		// forced stop -> argument = 1
+		// forced stop -> argument = 1 (internally sets buffer to invalid)
 		BinManager::upload_stop(1);
+
+		// data are broken and we have no idea where
+		// in the next run expect 0th packet again (repeat the whole upload)
+		Configurator::set_lastpart(0);
+
+		// clear binary info -> erase will be forced in the next run
+		BinManager::defaults_component(BIN_COMPONENT_BUFFER);
 
 		__ERROR(" crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 		_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
