@@ -303,6 +303,12 @@ void init() {
 	ThisThread::sleep_for(10000);
 	pc.printf("Waiting finished\n");
 
+	pc.printf("Testing to write size = 0\n");
+
+	extmem->write_data(DATA_PART, 0, buffer_write, 0, false);
+
+	pc.printf("Test finished\n");
+
 	// randomize and generate offset
 	time_t timestamp = 0;
 	timestamp = time(NULL);
