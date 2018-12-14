@@ -233,7 +233,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	_bin_crc_calculated 	= 0;
 
 	BinManager::upload_start();
-	__INFO("reseting last part");
+	__INFO("reseting last part\n");
 	_lastpart=0;
 	Configurator::set_lastpart(_lastpart);
 
@@ -278,7 +278,7 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 
 
 	Configurator::set_lastpart(_lastpart);
-	__INFO("Last part updated to %d", _lastpart);
+	__INFO("Last part updated to %d\n", _lastpart);
 
 	__INFO("upload/end: sucessfuly ended\n");
 	_result.rc = ERROR_CODE_OK;
@@ -411,7 +411,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	 if(_lastpart%32==0){
 
 		Configurator::set_lastpart(_lastpart);
-		__INFO("Last part updated to %d", _lastpart);
+		__INFO("Last part updated to %d\n", _lastpart);
 	 }
 
 	_part_index_expected++;
