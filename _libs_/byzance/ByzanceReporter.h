@@ -31,7 +31,7 @@ class ByzanceReporter {
 		* @param event
 		* @param confighash
 		*/
-		static void report(event_t event, uint32_t confighash);
+		static void report(event_t event, uint32_t confighash, bool restored);
 		
 		/**
 		* report_state

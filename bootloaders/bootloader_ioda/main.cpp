@@ -607,6 +607,9 @@ void bootloader_app(){
 			BOOTLOADER_BLREPORT("DONE\n");
 		}
 
+		// notify firmware with restored flag
+		Configurator::set_restored(1);
+
 	} else if (mode==BOOTLOADER_MODE_COMMANDS){
 
 		command_mode();

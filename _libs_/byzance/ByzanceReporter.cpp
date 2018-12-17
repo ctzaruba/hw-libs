@@ -2,7 +2,7 @@
 
 REGISTER_DEBUG(Reporter);
 
-void ByzanceReporter::report(event_t event, uint32_t confighash){
+void ByzanceReporter::report(event_t event, uint32_t confighash, bool restored){
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object	json_object_outcomming;
@@ -15,6 +15,7 @@ void ByzanceReporter::report(event_t event, uint32_t confighash){
 	case REPORT_EVENT_WELCOME:
 		json_object_outcomming["device"]		= picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
 		json_object_outcomming["confighash"]	= picojson::value((double)confighash);
+		json_object_outcomming["restored"]		= picojson::value((bool)restored);
 		msg.topic += "connected";
 		break;
 	default:

@@ -322,6 +322,23 @@ Byzance_Err_TypeDef Byzance::init(){
 		__WARNING("launch flag missing\n");
 	}
 
+	/*
+	 * inform user about previous restore
+	 */
+    rc = Configurator::get_restored(&tmp32);
+    if(rc){
+    	ByzanceCore::catastropic_failure();
+    }
+	if(tmp32){
+
+		// flag will be cleared automatically after reporting to Homer
+		__ERROR("previous launch was unsuccessful\n");
+		__ERROR("backup firmware has been automatically restored\n");
+
+	} else {
+		__WARNING("previous launch was successful\n");
+	}
+
 
 	// byzance thread se musi pustit az jsou vsechny operace s extmem dokoncene, neznamo proc
 	__TRACE("pousti se thread_byzance\n");
@@ -1091,8 +1108,16 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		uint32_t confighash = 0;
 		Configurator::get_confighash(&confighash);
 
+		uint32_t restored = 0;
+		Configurator::get_restored(&restored);
+
 		//report to homer that client is connected
-		ByzanceReporter::report(REPORT_EVENT_WELCOME, confighash);
+		ByzanceReporter::report(REPORT_EVENT_WELCOME, confighash, restored);
+
+		// clear restored flag
+		if(restored){
+			Configurator::set_restored(0);
+		}
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
 		__DEBUG("client connection change - NOW REFUSED\n");

@@ -24,6 +24,7 @@ struct struct_config_ioda {
   uint32_t	autojump;
   uint32_t	lastpart;
   uint32_t	confighash;
+  uint32_t	restored;
 };
 
 #endif /* STRUCT_CONFIG_IODA_H */

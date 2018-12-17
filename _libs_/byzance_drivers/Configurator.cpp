@@ -168,6 +168,11 @@ int Configurator::set_defaults(bool forced){
 				_config.confighash = DEFAULTS_CONF_CONFIGHASH;
 				correct = 1;
 			}
+
+			if(_config.restored==0xFFFFFFFF){
+				_config.restored = DEFAULTS_CONF_RESTORED;
+				correct = 1;
+			}
 		}
 	}
 
@@ -464,6 +469,20 @@ int Configurator::get_confighash(uint32_t* val, uint32_t ms){
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.confighash;
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::get_restored(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.restored;
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -1030,6 +1049,35 @@ int Configurator::set_confighash(bool save, uint32_t ms){
 	return CONFIG_OK;
 }
 
+int Configurator::set_restored(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(val!=_config.restored){
+
+		_config.restored = val;
+
+		// save it
+		if(save){
+			rc = _save_config();
+			if(rc){
+				CONFIGURATOR_MUTEX_UNLOCK;
+				return CONFIG_ERROR_MEMORY;
+			}
+		}
+	}
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
 int Configurator::_save_config(){
 
 	int rc = 0;
@@ -1062,4 +1110,5 @@ void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
 	conf->lastpart				= DEFAULTS_CONF_LASTPART;
 	conf->confighash			= DEFAULTS_CONF_CONFIGHASH;
+	conf->restored				= DEFAULTS_CONF_RESTORED;
 }

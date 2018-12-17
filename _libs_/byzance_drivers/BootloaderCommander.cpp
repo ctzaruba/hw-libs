@@ -257,6 +257,8 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_lastpart), response);
 	cmd_confighash(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_confighash), response);
+	cmd_restored(COMMAND_TYPE_WITHOUT, "", response);
+	__INFO("%s=%s\n", _get_name(cmd_restored), response);
 	cmd_lowpan_credentials(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_lowpan_credentials), response);
 
@@ -925,6 +927,17 @@ int BootloaderCommander::cmd_confighash(cmd_type_t type, const char* arg, char* 
 	uint32_t tmp32 = 0;
 
 	Configurator::get_confighash(&tmp32);
+	sprintf(resp, "%u", (unsigned int)tmp32);
+
+	return COMMAND_RESPONSE_OK;
+
+}
+
+int BootloaderCommander::cmd_restored(cmd_type_t type, const char* arg, char* resp){
+
+	uint32_t tmp32 = 0;
+
+	Configurator::get_restored(&tmp32);
 	sprintf(resp, "%u", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
