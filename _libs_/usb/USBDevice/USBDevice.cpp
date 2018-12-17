@@ -810,10 +810,16 @@ uint8_t * USBDevice::findDescriptor(uint8_t descriptorType)
 
 void USBDevice::connectStateChanged(unsigned int connected)
 {
+
+	UNUSED(connected);
+
 }
 
 void USBDevice::suspendStateChanged(unsigned int suspended)
 {
+
+	UNUSED(suspended);
+
 }
 
 
@@ -921,6 +927,9 @@ bool USBDevice::writeNB(uint8_t endpoint, uint8_t * buffer, uint32_t size, uint3
 
 bool USBDevice::readEP(uint8_t endpoint, uint8_t * buffer, uint32_t * size, uint32_t maxSize)
 {
+
+	UNUSED(maxSize);
+
     EP_STATUS result;
 
     if(!configured()) {
@@ -938,6 +947,9 @@ bool USBDevice::readEP(uint8_t endpoint, uint8_t * buffer, uint32_t * size, uint
 
 bool USBDevice::readEP_NB(uint8_t endpoint, uint8_t * buffer, uint32_t * size, uint32_t maxSize)
 {
+
+	UNUSED(maxSize);
+
     EP_STATUS result;
 
     if(!configured()) {

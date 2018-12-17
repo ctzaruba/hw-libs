@@ -110,7 +110,12 @@ protected:
     * @param parity The parity
     * @param stop The number of stop bits (1 or 2)
     */
-    virtual void lineCodingChanged(int baud, int bits, int parity, int stop) {};
+    virtual void lineCodingChanged(int baud, int bits, int parity, int stop) {
+      UNUSED(baud);
+      UNUSED(bits);
+      UNUSED(parity);
+      UNUSED(stop);
+    };
 
 protected:
     virtual bool USBCallback_request();
