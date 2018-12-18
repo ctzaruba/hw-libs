@@ -405,6 +405,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		return;
 	}
 
+	// check if lastpart is within range
 	_lastpart++;
 
 	// save last part info in case of break connection or power loss

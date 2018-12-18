@@ -126,27 +126,40 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		rc = Configurator::get_lastpart(&tmp32);
 		if(rc){
 			response+="error";
-		}
-		else{
+		} else{
 			sprintf(_buffer, "%u", (unsigned int)tmp32);
 			response+=_buffer;
 		}
-
 		response+="</td></tr>\n";
+
 		response+="<tr><td>reset_source</td><td>";
 		Watchdog::instance()->reset_source(_buffer);
 		response+=_buffer;
 		response+="</td></tr>\n";
+
 		response+="<tr><td>confighash</td><td>";
 		rc = Configurator::get_confighash(&tmp32);
 		if(rc){
 			response+="error";
-		}
-		else{
+		} else {
 			sprintf(_buffer, "%u", (unsigned int)tmp32);
 			response+=_buffer;
 		}
 		response+="</td></tr>\n";
+
+		response+="<tr><td>restored</td><td>";
+		rc = Configurator::get_restored(&tmp32);
+		if(rc){
+			response+="error";
+		} else {
+			if(tmp32){
+				response+="<div style=\"color:red\">true</div>";
+			} else {
+				response+="<div style=\"color:green\">false</div>";
+			}
+		}
+		response+="</td></tr>\n";
+
 		response += "</table>";
 
 
@@ -184,18 +197,31 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += _buffer;
 		response += "</td></tr>";
 
+		response += "<tr><td>connected counter</td><td>";
+		uint32_t tmp32;
+		Byzance::get_connected_counter(&tmp32);
+		sprintf(_buffer, "%u", (unsigned int)tmp32);
+		response += _buffer;
+		response += "</td></tr>";
+
 		response += "<tr><td>bytes sent</td><td>";
 		temp=ByzanceClient::total_bytes_sent();
-		if (temp<1000){sprintf(_buffer, "%u bytes", (unsigned int)temp);}
-		else{sprintf(_buffer, "%u kb (%u bytes)",(unsigned int)(temp/1000), (unsigned int)temp);}
+		if (temp<1000){
+			sprintf(_buffer, "%u bytes", (unsigned int)temp);
+		} else{
+			sprintf(_buffer, "%u KiB (%u bytes)",(unsigned int)(temp/1024), (unsigned int)temp);
+		}
 
 		response += _buffer;
 		response += "</td></tr>";
 
 		response += "<tr><td>bytes received</td><td>";
 		temp=ByzanceClient::total_bytes_rcvd();
-		if (temp<1000){sprintf(_buffer, "%u bytes", (unsigned int)temp);}
-		else{sprintf(_buffer, "%u kb (%u bytes)",(unsigned int)(temp/1000), (unsigned int)temp);}
+		if (temp<1000){
+			sprintf(_buffer, "%u bytes", (unsigned int)temp);
+		} else{
+			sprintf(_buffer, "%u KiB (%u bytes)",(unsigned int)(temp/1024), (unsigned int)temp);
+		}
 		response += _buffer;
 		response += "</td></tr>";
 
@@ -1636,6 +1662,9 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "\"></td></tr>";
 
+		// lastpart, confighash, restored -> moved to general
+
+		/*
 		response+="<tr><td>confighash</td><td>";
 		rc = Configurator::get_confighash(&tmp32);
 		if(rc){
@@ -1645,7 +1674,22 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			sprintf(_buffer, "%u", (unsigned int)tmp32);
 			response+=_buffer;
 		}
-		response += "\</td></tr>";
+		response += "</td></tr>";
+
+		response+="<tr><td>restored</td><td>";
+		rc = Configurator::get_restored(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			//sprintf(_buffer, "%u", (unsigned int)tmp32);
+			if(tmp32) {
+				response+="true";
+			} else {
+				response+="false";
+			}
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>lastpart</td><td>";
 		rc = Configurator::get_lastpart(&tmp32);
@@ -1656,7 +1700,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			sprintf(_buffer, "%u", (unsigned int)tmp32);
 			response+=_buffer;
 		}
-		response += "\</td></tr>";
+		response += "</td></tr>";
+		*/
 
 
 		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" ";

@@ -69,6 +69,8 @@ time_t		Byzance::_uptime;
 
 time_t		Byzance::_connected_time;
 
+time_t		Byzance::_connected_counter;
+
 uint32_t 	Byzance::_hook_cnt;
 
 uint8_t 	Byzance::_cpu_load;
@@ -593,6 +595,13 @@ Byzance_Err_TypeDef Byzance::get_connected_time(uint32_t* val){
 	return BYZANCE_OK;
 }
 
+Byzance_Err_TypeDef Byzance::get_connected_counter(uint32_t* val){
+
+	*val = _connected_counter;
+
+	return BYZANCE_OK;
+}
+
 Byzance_Err_TypeDef Byzance::get_full_id(char* val){
 	if(_full_id){
 		strcpy(val, _full_id);
@@ -1104,6 +1113,8 @@ void Byzance::_client_connection_change_event(client_status_t status){
 
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__DEBUG("client connection change - NOW SUBSCRIBED\n");
+
+		_connected_counter++;
 
 		uint32_t confighash = 0;
 		Configurator::get_confighash(&confighash);
