@@ -5,14 +5,17 @@
 #include "LightCLV.h"
 #include "MFRC522.h"
 #include "iButton.h"
+#include "PCT2075.h"
 
-#define USE_RFID				(0 && (CLV_HW_REVISION == CLV_180711))
-#define USE_IBUTTON				(0 && (CLV_HW_REVISION == CLV_181018))
-#define USE_REED				0
+#define BYZANCE_OVER_USB 		0
+
 #define USE_ROLLER				1
 #define USE_BACKLIGHT			1
+#define USE_REED				0
+#define USE_IBUTTON				(0 && (CLV_HW_REVISION == CLV_181018))
+#define	USE_POE_OUTPUT			(0 && (CLV_HW_REVISION == CLV_181121))
+#define	USE_TEMP_MONITOR		(1 && (CLV_HW_REVISION == CLV_181121))
 
-#define I2C_FREQUENCY			100000
 
 #define	FB_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER		(101)
 #define	FB_POSTERS_OUT_OF_RANGE							(201)
@@ -21,13 +24,15 @@
 #define	FB_RFID_NOT_CONNECTED							(401)
 #define	FB_RFID_ERROR									(402)
 
-#if USE_RFID
-	MFRC522		RfChip(CLV_RFID_PIN_SDA, CLV_RFID_PIN_SCL, I2C_FREQUENCY);
-	char		rfid_buffer[24];
-	char 		tmp_buff[4];
+
+#if USE_TEMP_MONITOR
+	#define I2C_FREQUENCY			100000
+	#define TEMP_ADDRESS_IODA 		((char) 0b10010000)	// Sensor near IODA
+	#define TEMP_ADDRESS_MID 		((char) 0b10010110)	// Sensor in the middle of the board
+	#define TEMP_ADDRESS_RECUP 		((char) 0b10010010)	// Sensor near recuperation resistors
 #endif
 
-#if USE_IBUTTON && (CLV_HW_REVISION == CLV_181018)
+#if USE_IBUTTON
 	// Create object of optocoupled iButton reader -> IN | OUT | GREEN_LED (Not connected) | RED_LED (Not connected)
 	iButton readeropto(CLV_IBUTTON_PIN_IN, CLV_IBUTTON_PIN_OUT, CLV_IBUTTON_PIN_GREEN, CLV_IBUTTON_PIN_RED);
 #endif
@@ -48,14 +53,26 @@
 	Thread 			light_thread;
 #endif
 
-#define BYZANCE_OVER_USB 0
+#if USE_POE_OUTPUT
+	DigitalOut		poe_output_pin(Y17, 0);
+#endif
+
+#if USE_TEMP_MONITOR
+	I2C				i2c_obj(X07, X06);
+	PCT2075 		temp_ioda(i2c_obj, TEMP_ADDRESS_IODA );
+	PCT2075 		temp_mid(i2c_obj, TEMP_ADDRESS_MID);
+	PCT2075 		temp_recup(i2c_obj, TEMP_ADDRESS_RECUP);
+#endif
+
+
+	PwmOut 			*piezo;
+
+
 #if BYZANCE_OVER_USB
 	USBSerial		usb(0x1f00, 0x2012, 0x0001, false);
 #else
 	Serial			pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
-
-	PwmOut 			*piezo;
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -84,7 +101,7 @@ MESSAGE_INPUT(roller_range, INTEGER, INTEGER, {
  * Blocko output - poster changing period (miliseconds)
  */
 ANALOG_INPUT(roller_period, {
-		uint8_t ret = roller.set_changer_period((int)value);
+	uint8_t ret = roller.set_changer_period((int)value);
 
 	if(ret == 1){
 		roller_feedback(FB_CHANGER_PERIOD_RANGE_TOO_LOW);
@@ -160,15 +177,6 @@ ANALOG_OUTPUT(backlight_current);
 
 
 
-/*
- * RFID reader output
- */
-#if USE_RFID
-MESSAGE_OUTPUT(rfid_string, STRING);
-#endif
-
-
-
 #if USE_IBUTTON
 void show_code_opto(char* code){
 	to_computer("Opto iButton code is = %s\n", code);
@@ -185,6 +193,27 @@ void roller_error_occured(int err){
 	to_computer("roller error %d\n",err);
 }
 #endif
+
+#if USE_POE_OUTPUT
+/**
+ * Blocko output for switching on (off) passive 24VDC PoE output from IODA.
+ */
+DIGITAL_INPUT(poe_output, {
+	to_computer("Call poe_output (%d).\n", value);
+
+	if(value){
+		poe_output_pin.write(1);
+	}else{
+		poe_output_pin.write(0);
+	}
+});
+#endif
+
+#if USE_TEMP_MONITOR
+MESSAGE_OUTPUT(blocko_temp_monitor, FLOAT, FLOAT, FLOAT);
+#endif
+
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -219,7 +248,6 @@ void periodic_worker(void){
 			reed_open = true;
 		}
 #endif
-
 		ThisThread::sleep_for(50);
 	}
 }
@@ -232,45 +260,8 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 
-	to_computer("RCC->CSR: 0x%08X\n", RCC->CSR);
-	RCC->CSR |= (1<<24); // clear reset flag
-	to_computer("RCC->CSR: 0x%08X (cleared)\n", RCC->CSR);
-	to_computer("FLASH->OPTCR: 0x%08X\n", FLASH->OPTCR);
-	to_computer("BOR: 0x%02X\n", (FLASH->OPTCR & 0b1100) >> 2);
-
-
-
-
-
-// MFRC522
-#if USE_RFID
-	int rc = 0;
-
-	rc = RfChip.PCD_Init();
-	if(!rc){
-		to_computer("RFchip init done\n");
-		// Get the MFRC522 software version
-		uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
-		to_computer("MFRC522 Software Version: 0x%02X", v);
-		if (v == 0x91){
-			to_computer(" = v1.0");
-		} else if (v == 0x92){
-			to_computer(" = v2.0");
-		} else {
-			to_computer(" (unknown)");
-		}
-		to_computer("\n");
-		// When 0x00 or 0xFF is returned, communication probably failed
-		if ((v == 0x00) || (v == 0xFF)) {
-			roller_feedback(FB_RFID_NOT_CONNECTED);
-			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
-		}
-	} else {
-		roller_feedback(FB_RFID_ERROR);
-		to_computer("***************************\n");
-		to_computer("   CARD READER ERROR\n");
-		to_computer("***************************\n");
-	}
+#if USE_TEMP_MONITOR
+	i2c_obj.frequency(I2C_FREQUENCY);
 #endif
 
 #if USE_IBUTTON
@@ -293,15 +284,23 @@ void init(){
 
 void loop(){
 	uint32_t uptime, connected;
-
 	Byzance::get_connected_time(&connected);
-
 	Byzance::get_uptime(&uptime);
 	to_computer("ip=%s, connected time=%d, uptime=%d\n", Byzance::get_ip_address(), connected, uptime);
 
+
+#if USE_TEMP_MONITOR
+	float t1 = (float)temp_ioda;
+	float t2 = (float)temp_mid;
+	float t3 = (float)temp_recup;
+
+	to_computer("TEMPREATURE: %5.1f, %5.1f, %5.1f\n", t1, t2, t3);
+	blocko_temp_monitor(t1, t2, t3);
+#endif
+
 #if USE_BACKLIGHT
 	// Send backligth status to blocko
-	//backlight_status(light.status());
+	backlight_status(light.status());
 	backlight_current(light.get_average_current());
 #endif
 
@@ -325,36 +324,18 @@ void loop(){
 
 #endif
 
-#if USE_RFID
-	// Look for new cards
-	if (RfChip.PICC_IsNewCardPresent()){
-		// Select one of the cards
-		if (RfChip.PICC_ReadCardSerial()){
-			rfid_buffer[0] = '\0';
-
-			// Print Card UID
-			for (uint8_t i = 0; i < RfChip.uid.size; i++){
-				  sprintf(tmp_buff, "%02X", RfChip.uid.uidByte[i]);
-				  strcat(rfid_buffer, tmp_buff);
-			}
-
-			rfid_string((char*)rfid_buffer);
-			to_computer("Card UID: %s\n", rfid_buffer);
-			rfid_string(rfid_buffer);
-		}
-	}
-#endif
 
 #if USE_REED
 	blocko_reed_open(reed_open);
 	reed_open = false;
 #endif
 
-	ThisThread::sleep_for(3000);
+	ThisThread::sleep_for(4000);
 }
 
-void to_computer(const char* format, ...){
 
+
+void to_computer(const char* format, ...){
 	char buffer[256];
 
 	va_list arg;
@@ -367,7 +348,6 @@ void to_computer(const char* format, ...){
 	#else
 		pc.printf(buffer);
 	#endif
-
 }
 
 
