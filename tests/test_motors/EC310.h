@@ -33,17 +33,17 @@ enum{
 #define __INT_LOG(f_, ...)
 #endif
 
+
+/**
+ * Constructor for motor driver.
+ *
+ * @param dac_out PWM analog output
+ * @param dir_out digital output for direction
+ * @param on_out ON/OFF output
+ * @param error_in error input
+ */
 class EC310{
 public:
-
-	/**
-	 * Constructor for motor driver.
-	 *
-	 * @param dac_out PWM analog output
-	 * @param dir_out digital output for direction
-	 * @param on_out ON/OFF output
-	 * @param error_in error input
-	 */
 	EC310(PinName dac_out, PinName dir_out, PinName on_out, PinName error_in):
 		_speed_control(dac_out,EC310_DAC_SUPPLY , EC310_DAC_PERIOD), _dir(dir_out), _on(on_out), _error(error_in){
 		_speed_control = 0.0;	//set output voltage to zero
