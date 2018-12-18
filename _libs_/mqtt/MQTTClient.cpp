@@ -2,6 +2,9 @@
 
 REGISTER_DEBUG(paho);
 
+uint32_t MQTT::Client::_total_bytes_sent = 0;
+uint32_t MQTT::Client::_total_bytes_rcvd = 0;
+
 MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ipstack(network), packetid() {
 
 	__TRACE("zacatek client konstruktoru\n");
@@ -16,8 +19,8 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
     cleansession = 0;
     keepAliveInterval = 0;
 
-    _total_bytes_sent = 0;
-    _total_bytes_rcvd = 0;
+    //_total_bytes_sent = 0;
+    //_total_bytes_rcvd = 0;
 
     __TRACE("konec client konstruktoru\n");
 
@@ -107,7 +110,7 @@ exit:
  */
 int MQTT::Client::readPacket(Countdown& countdown) {
 
-	int ret = 0;
+	//int ret = 0;
 
 	__TRACE("zacatek readPacket, timeout = %d\n", countdown.left_ms());
 
@@ -373,7 +376,7 @@ int MQTT::Client::cycle(Countdown& countdown) {
     // read the socket, see what work is due
     int packet_type = readPacket(countdown);
 
-    int len = 0;
+    //int len = 0;
     int rc = SUCCESS;
 
     switch (packet_type)
