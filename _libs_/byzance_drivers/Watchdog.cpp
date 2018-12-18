@@ -141,19 +141,19 @@ uint32_t Watchdog::reset_source() {
 	// https://www.st.com/content/ccc/resource/technical/document/reference_manual/3d/6d/5a/66/b4/99/40/d4/DM00031020.pdf/files/DM00031020.pdf/jcr:content/translations/en.DM00031020.pdf
 	// 6.3.21 RCC clock control & status register (RCC_CSR)
 
-	__ERROR("reset_source = 0x%08X\n", _reset_source);
+	__DEBUG("reset_source = 0x%08X\n", _reset_source);
 
 	// load 7 highest bits to RAM
 	_reset_source |= (RCC->CSR & (0x7F<<25));
 
-	__ERROR("reset_source = 0x%08X\n", _reset_source);
+	__DEBUG("reset_source = 0x%08X\n", _reset_source);
 
 	// clear RMVF bit (if some of the 7 highest bits are set)
 	if(RCC->CSR & (0x7F<<25)){
 		__HAL_RCC_CLEAR_RESET_FLAGS();
-		__ERROR("flags cleared, new RCC->CSR = 0x%08X\n", RCC->CSR);
+		__DEBUG("flags cleared, new RCC->CSR = 0x%08X\n", RCC->CSR);
 	} else {
-		__ERROR("flags are already clear\n");
+		__DEBUG("flags are already clear\n");
 	}
 
 	// print the cause of the previous reset
