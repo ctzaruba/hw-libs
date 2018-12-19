@@ -133,7 +133,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+="</td></tr>\n";
 
 		response+="<tr><td>reset_source</td><td>";
-		Watchdog::instance()->reset_source(_buffer);
+		Watchdog::instance()->get_reset_source(_buffer);
 		response+=_buffer;
 		response+="</td></tr>\n";
 

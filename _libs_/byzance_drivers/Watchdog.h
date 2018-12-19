@@ -11,6 +11,7 @@
 #include "mbed.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "struct_resetsource.h"
 
 class Watchdog {
 public:
@@ -18,17 +19,19 @@ public:
 	void configure(float timeout);
     void service();
 
-    /*
-     * load reset source from flash, clear it and keep in RAM
-     */
-    uint32_t reset_source();
-    uint32_t reset_source(char *txt);
+    void get_reset_source(struct_resetsource* src);
+    void get_reset_source(char *txt);
 
 private:
 
+    /*
+     * load reset source from flash, clear it and keep in RAM
+     */
+    void load_reset_source();
+
 	Watchdog();
 	static Watchdog*	_inst;
-	uint32_t			_reset_source;
+	struct_resetsource	_reset_source;
 };
 
 #endif /* BYZANCE_DRIVERS_WATCHDOG_H_ */

@@ -890,7 +890,7 @@ void MQTTInfo::resetsource(picojson::value& json_data_incomming){
 	__TRACE("homer is requesting resetsource\n");
 
 	char buffer[64];
-	Watchdog::instance()->reset_source(buffer);
+	Watchdog::instance()->get_reset_source(buffer);
 
 	(*_result.json_out)["resetsource"] = picojson::value(buffer);
 

@@ -24,7 +24,9 @@ Watchdog::Watchdog() {
 
 	__TRACE("constructor\n");
 
-	_reset_source = 0;
+	memset(&_reset_source, 0, sizeof(_reset_source));
+
+	//_reset_source = 0;
 
 }
 
@@ -134,19 +136,19 @@ void Watchdog::service() {
 /**
  *  Get the flag to indicate if the watchdog causes the reset.
  */
-uint32_t Watchdog::reset_source() {
+void Watchdog::load_reset_source() {
 
-	__TRACE("caused_reset\n");
+	__TRACE("start\n");
 
 	// https://www.st.com/content/ccc/resource/technical/document/reference_manual/3d/6d/5a/66/b4/99/40/d4/DM00031020.pdf/files/DM00031020.pdf/jcr:content/translations/en.DM00031020.pdf
 	// 6.3.21 RCC clock control & status register (RCC_CSR)
 
-	__DEBUG("reset_source = 0x%08X\n", _reset_source);
+	uint32_t tmp_rstsrc = 0;
 
 	// load 7 highest bits to RAM
-	_reset_source |= (RCC->CSR & (0x7F<<25));
+	tmp_rstsrc |= (RCC->CSR & (0x7F<<25));
 
-	__DEBUG("reset_source = 0x%08X\n", _reset_source);
+	__DEBUG("reset_source = 0x%08X\n", tmp_rstsrc);
 
 	// clear RMVF bit (if some of the 7 highest bits are set)
 	if(RCC->CSR & (0x7F<<25)){
@@ -157,76 +159,91 @@ uint32_t Watchdog::reset_source() {
 	}
 
 	// print the cause of the previous reset
-	if (_reset_source & RCC_CSR_LPWRRSTF) {
-		__TRACE("RCC_FLAG_LPWRRST\n");
+	if (tmp_rstsrc & RCC_CSR_LPWRRSTF) {
+		__DEBUG("RCC_FLAG_LPWRRST\n");
+		_reset_source.lpwr = true;
 	}
 
-	if (_reset_source & RCC_CSR_WWDGRSTF) {
-		__TRACE("RCC_FLAG_WWDGRST\n");
+	if (tmp_rstsrc & RCC_CSR_WWDGRSTF) {
+		__DEBUG("RCC_FLAG_WWDGRST\n");
+		_reset_source.wwdg = true;
 	}
 
-	if (_reset_source & RCC_CSR_IWDGRSTF) {
-		__TRACE("RCC_FLAG_IWDGRST\n");
+	if (tmp_rstsrc & RCC_CSR_IWDGRSTF) {
+		__DEBUG("RCC_FLAG_IWDGRST\n");
+		_reset_source.iwdg = true;
 	}
 
-	if (_reset_source & RCC_CSR_SFTRSTF) {
-		__TRACE("RCC_FLAG_SFTRST\n");
+	if (tmp_rstsrc & RCC_CSR_SFTRSTF) {
+		__DEBUG("RCC_FLAG_SFTRST\n");
+		_reset_source.sft = true;
 	}
 
-	if (_reset_source & RCC_CSR_PORRSTF) {
-		__TRACE("RCC_FLAG_PORRST\n");
+	if (tmp_rstsrc & RCC_CSR_PORRSTF) {
+		__DEBUG("RCC_FLAG_PORRST\n");
+		_reset_source.por = true;
 	}
 
-	if (_reset_source & RCC_CSR_PINRSTF) {
-		__TRACE("RCC_FLAG_PINRST\n");
+	if (tmp_rstsrc & RCC_CSR_PINRSTF) {
+		__DEBUG("RCC_FLAG_PINRST\n");
+		_reset_source.pin = true;
 	}
 
-	if (_reset_source & RCC_CSR_BORRSTF) {
-		__TRACE("RCC_FLAG_BOR\n");
+	if (tmp_rstsrc & RCC_CSR_BORRSTF) {
+		__DEBUG("RCC_FLAG_BOR\n");
+		_reset_source.bor = true;
 	}
 
-    return _reset_source;
 }
 
-uint32_t Watchdog::reset_source(char * txt) {
+void Watchdog::get_reset_source(struct_resetsource* src) {
+
+	load_reset_source();
+
+	__ERROR("sizeof = %d", sizeof(struct_resetsource));
+
+	memcpy(src, &_reset_source, sizeof(struct_resetsource));
+
+}
+
+void Watchdog::get_reset_source(char * txt) {
 
 	__TRACE("caused_reset\n");
 
 	// load to RAM using previous function
-	reset_source();
+	load_reset_source();
 
 	txt[0] = 0x00;
 
 	// print the cause of the previous reset
-	if (_reset_source & RCC_CSR_LPWRRSTF) {
+	if (_reset_source.lpwr) {
 		strcat(txt, "LPWR;");
 	}
 
-	if (_reset_source & RCC_CSR_WWDGRSTF) {
+	if (_reset_source.wwdg) {
 		strcat(txt, "WWDG;");
 	}
 
-	if (_reset_source & RCC_CSR_IWDGRSTF) {
+	if (_reset_source.iwdg) {
 		strcat(txt, "IWDG;");
 	}
 
-	if (_reset_source & RCC_CSR_SFTRSTF) {
-		strcat(txt, "SFTR;");
+	if (_reset_source.sft) {
+		strcat(txt, "SFT;");
 	}
 
-	if (_reset_source & RCC_CSR_PORRSTF) {
+	if (_reset_source.por) {
 		strcat(txt, "POR;");
 	}
 
-	if (_reset_source & RCC_CSR_PINRSTF) {
+	if (_reset_source.pin) {
 		strcat(txt, "PIN;");
 	}
 
-	if (_reset_source & RCC_CSR_BORRSTF) {
+	if (_reset_source.bor) {
 		strcat(txt, "BOR;");
 	}
 
-    return _reset_source;
 }
 
 

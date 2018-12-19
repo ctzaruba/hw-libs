@@ -158,7 +158,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	_server_failed				= 0;
 	_server_refused				= 0;
 
-	Thread::attach_idle_hook(_idle_hook_func);
+	Kernel::attach_idle_hook(_idle_hook_func);
 
 	/*
  	 * INPUTS REGISTRATION
@@ -1114,21 +1114,32 @@ void Byzance::_client_connection_change_event(client_status_t status){
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__DEBUG("client connection change - NOW SUBSCRIBED\n");
 
-		_connected_counter++;
+		uint32_t	confighash = 0;
+		uint32_t	restored = 0;
+		struct_resetsource		reset_source;
+		memset(&reset_source, 0, sizeof(reset_source));
 
-		uint32_t confighash = 0;
 		Configurator::get_confighash(&confighash);
 
-		uint32_t restored = 0;
-		Configurator::get_restored(&restored);
+		// report only during first connection
+		if(_connected_counter == 0){
+
+			Configurator::get_restored(&restored);
+
+			// clear restored flag from flash and keep only in RAM
+			if(restored){
+				Configurator::set_restored(0);
+			}
+
+			// flag is automatically cleared from flash and kept only in RAM
+			Watchdog::instance()->get_reset_source(&reset_source);
+
+		}
 
 		//report to homer that client is connected
-		ByzanceReporter::report(REPORT_EVENT_WELCOME, confighash, restored);
+		ByzanceReporter::report(REPORT_EVENT_WELCOME, confighash, restored, &reset_source, _connected_counter);
 
-		// clear restored flag
-		if(restored){
-			Configurator::set_restored(0);
-		}
+		_connected_counter++;
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
 		__DEBUG("client connection change - NOW REFUSED\n");
@@ -1284,8 +1295,7 @@ void Byzance::_receive_msg_event(){
 void Byzance::_client_connect_event(){
 	__DEBUG("dispatching _client_connect_event\n");
 	__DEBUG("_client_status = %d\n", _client_status);
-	int rc;
-	uint32_t tmp32;
+
 	if((_client_status == CLIENT_CONNECTION_STATUS_DISCONNECTED) || (_client_status == CLIENT_CONNECTION_STATUS_FAILED) || (_client_status == CLIENT_CONNECTION_STATUS_REFUSED)) {
 		__DEBUG("CLIENT is not connected yet\n");
 		worker = ByzanceWorker::init();

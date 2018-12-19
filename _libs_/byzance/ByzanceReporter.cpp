@@ -2,7 +2,7 @@
 
 REGISTER_DEBUG(Reporter);
 
-void ByzanceReporter::report(event_t event, uint32_t confighash, bool restored){
+void ByzanceReporter::report(event_t event, uint32_t confighash, bool restored, struct_resetsource* src, uint32_t cnt){
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object	json_object_outcomming;
@@ -13,11 +13,47 @@ void ByzanceReporter::report(event_t event, uint32_t confighash, bool restored){
 
 	switch(event){
 	case REPORT_EVENT_WELCOME:
-		json_object_outcomming["device"]		= picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
-		json_object_outcomming["confighash"]	= picojson::value((double)confighash);
-		json_object_outcomming["restored"]		= picojson::value((bool)restored);
+	{
+		json_object_outcomming["device"]				= picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
+		json_object_outcomming["confighash"]			= picojson::value((double)confighash);
+		json_object_outcomming["restored"]				= picojson::value((bool)restored);
+		json_object_outcomming["connected_counter"]		= picojson::value((double)cnt);
+
+		picojson::array rstlist;
+
+		if(src->lpwr){
+			rstlist.push_back(picojson::value((char*)"LPWR"));
+		}
+
+		if(src->wwdg){
+			rstlist.push_back(picojson::value((char*)"WWDG"));
+		}
+
+		if(src->iwdg){
+			rstlist.push_back(picojson::value((char*)"IWDG"));
+		}
+
+		if(src->sft){
+			rstlist.push_back(picojson::value((char*)"SFT"));
+		}
+
+		if(src->por){
+			rstlist.push_back(picojson::value((char*)"POR"));
+		}
+
+		if(src->pin){
+			rstlist.push_back(picojson::value((char*)"PIN"));
+		}
+
+		if(src->bor){
+			rstlist.push_back(picojson::value((char*)"BOR"));
+		}
+
+		json_object_outcomming["reset_source"]	= picojson::value(rstlist);
+
 		msg.topic += "connected";
 		break;
+	}
 	default:
 		return;
 	}

@@ -9,6 +9,8 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
+#include "struct_resetsource.h"
+
 /**
 * Enum description To Do 
 */
@@ -31,7 +33,7 @@ class ByzanceReporter {
 		* @param event
 		* @param confighash
 		*/
-		static void report(event_t event, uint32_t confighash, bool restored);
+		static void report(event_t event, uint32_t confighash, bool restored, struct_resetsource* reset_source, uint32_t cnt);
 		
 		/**
 		* report_state
