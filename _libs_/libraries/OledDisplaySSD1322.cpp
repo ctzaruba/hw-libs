@@ -99,13 +99,11 @@ unsigned char fontTerminal_5x8[] = {
 0x18, 0x18, 0x7E, 0x3C, 0x18   //Char ~     HEZKA SIPKA ->
 };
 
-const extern uint8_t font[];// a 5x7 font table
-
 /**--------------------------------------------------------------------
   Function Name:    setEnabled
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Description:   	 enables or disables the display
+  Inputs:       	x - 1 disabled or 0 enabled
+  Returns:        void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::setEnabled(uint8_t x){
 	if (x==0) cs = 0;
@@ -114,9 +112,9 @@ void OledDisplaySSD1322::setEnabled(uint8_t x){
 }
 /**--------------------------------------------------------------------
   Function Name:    spiWrite
-  Description:
-  Inputs:       	-
-  Returns:          -
+  Description:			sends data trough spi connection
+  Inputs:       		c - 8bytes data
+  Returns:          void
 ----------------------------------------------------------------------**/
 inline void OledDisplaySSD1322::spiWrite(uint8_t c){
 
@@ -125,9 +123,9 @@ inline void OledDisplaySSD1322::spiWrite(uint8_t c){
 }
 /**--------------------------------------------------------------------
   Function Name:    sendCommand
-  Description:
-  Inputs:       	-
-  Returns:          -
+  Description:			sets command mode and send the instruction
+  Inputs:       		c - command code
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::sendCommand(uint8_t c) {
 
@@ -137,9 +135,9 @@ void OledDisplaySSD1322::sendCommand(uint8_t c) {
 }
 /**--------------------------------------------------------------------
   Function Name:    sendData
-  Description:
-  Inputs:       	-
-  Returns:          -
+  Description:		sets data mode and sends the instruction
+  Inputs:       	c -  data
+  Returns:        void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::sendData(uint8_t c) {
 
@@ -150,9 +148,9 @@ void OledDisplaySSD1322::sendData(uint8_t c) {
 
 /**--------------------------------------------------------------------
   Function Name:    writeRAM
-  Description:
-  Inputs:       	-
-  Returns:          -
+  Description:			sends the command for writting in ram memory
+  Inputs:       	  void
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::writeRAM(void){
 
@@ -163,8 +161,8 @@ void OledDisplaySSD1322::writeRAM(void){
 /**--------------------------------------------------------------------
   Function Name:    setColumn
   Description:   		sets the starting and ending column for remaping pixels
-  Inputs:       	-
-  Returns:          -
+  Inputs:       	 a - starting column b- ending colummn  (0-127)
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::setColumn(unsigned char a, unsigned char b) {
 	if(a>127) a = 127; //boundary check (MIN xPos = 0, MAX xPos = 127)
@@ -181,9 +179,9 @@ void OledDisplaySSD1322::setColumn(unsigned char a, unsigned char b) {
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
+  Function Name:    setRow
+  Description:   	sets initial and ending row to write in ram memory
+  Inputs:       	a - starting row, b - ending row (0-63)
   Returns:          -
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::setRow(unsigned char a, unsigned char b) {
@@ -197,10 +195,10 @@ void OledDisplaySSD1322::setRow(unsigned char a, unsigned char b) {
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    setPixel
+  Description:   	sets the value of two pixels
+  Inputs:       	x - xpos, y - y pos, color1 - color of first pixel, color2- color of second pixel (0-255)
+  Returns:         void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::setPixel(uint8_t x, uint8_t y, uint8_t color1, uint8_t color2) {
   if ((x >= LCDWIDTH) || (y >= LCDHEIGHT))
@@ -216,10 +214,10 @@ void OledDisplaySSD1322::setPixel(uint8_t x, uint8_t y, uint8_t color1, uint8_t 
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    drawString
+  Description:   		draws a string in vertical mode
+  Inputs:       		x - x coordinate ,  y - y coordinate , c - string, size - text size 1 or 2, color - color of text (0-255)
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawString(uint8_t x, uint8_t y, const char *c, uint8_t size, uint8_t color) {
 
@@ -239,10 +237,10 @@ void OledDisplaySSD1322::drawString(uint8_t x, uint8_t y, const char *c, uint8_t
 		}
 }
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:   drawChar
+  Description:   	draws a character in the screen in vertical mode
+  Inputs:       	x - x coordinate, - y - y coordinate, size - char size 1 or 2 , color - color of char (0-255)
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawChar(uint8_t x,uint8_t y, char c, uint8_t size, uint8_t color){
 
@@ -305,10 +303,10 @@ void OledDisplaySSD1322::drawChar(uint8_t x,uint8_t y, char c, uint8_t size, uin
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    drawLine
+  Description:   	draws a line on the display
+  Inputs:       	x0, y0 - starting point , x1,y1 - ending point, color - color (0-255)
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawLine(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1, uint8_t color) {
 
@@ -350,10 +348,10 @@ void OledDisplaySSD1322::drawLine(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    drawRect
+  Description:   	draws a rectangle on the display
+  Inputs:       	x,y - starting point, w - width, h - height, color1 - color of first pixel , color2 -  color of second pixel
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color1, uint8_t color2 ) {
 	unsigned int i;
@@ -367,10 +365,10 @@ void OledDisplaySSD1322::drawRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, ui
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    drawCircle
+  Description:   	draws a circle on the display
+  Inputs:       	x0,y0 - center , r - radius, color - color (0-255)
+  Returns:        void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawCircle(uint8_t x0, uint8_t y0, uint8_t r,
 			uint8_t color) {
@@ -411,10 +409,10 @@ void OledDisplaySSD1322::drawCircle(uint8_t x0, uint8_t y0, uint8_t r,
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    init
+  Description:   	sends the requred initial commands to set the display correctly horizontal remapping is used
+  Inputs:       	void
+  Returns:         vpoid
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::init(void) {
 
@@ -451,10 +449,10 @@ void OledDisplaySSD1322::init(void) {
 }
 
 /**--------------------------------------------------------------------
-  Function Name:    -
-  Description:   	-
-  Inputs:       	-
-  Returns:          -
+  Function Name:    clear
+  Description:   	 clears the screen
+  Inputs:       	 void
+  Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::clear(void) {
 	unsigned int i;

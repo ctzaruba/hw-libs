@@ -1,8 +1,8 @@
 {
   "name":"Oled example",
-  "description":"This should be some long description of the example",
+  "description":"This example shows how to interact with the library OledDisplaySSD1322, to be able to draw on displays based on SSD1322",
   "version": "1.0.0",
-  "date": "1.1.2018",
+  "date": "19.12.2018",
   "category": "examples",
   "targets": [
     "BYZANCE_IODAG3E"
