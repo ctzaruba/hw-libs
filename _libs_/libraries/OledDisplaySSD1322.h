@@ -8,6 +8,9 @@
 #define LCDWIDTH 128
 #define LCDHEIGHT 64
 
+#define FONT_SIZE_8 1
+#define FONT_SIZE_16 2
+
 class OledDisplaySSD1322 {
  public:
   OledDisplaySSD1322(PinName MOSI,PinName MISO ,PinName SCLK, PinName A0, PinName RST, PinName CS) : spi(MOSI,MISO,SCLK), a0(A0), rst(RST) , cs(CS) {}
@@ -28,6 +31,7 @@ class OledDisplaySSD1322 {
   void drawLine(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1,uint8_t color);
   void drawChar(uint8_t x,uint8_t y,  char c, uint8_t size, uint8_t color);
   void drawString(uint8_t , uint8_t , const char *, uint8_t =1, uint8_t =255);
+
 
  private:
   SPI spi;

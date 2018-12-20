@@ -55,7 +55,6 @@ void init(){
 	oledDisplay->init();// Init sequence
 
 
-
 }
 
 void loop(){
@@ -70,9 +69,9 @@ void loop(){
 	pix2=pix1+50;
 
 	char *str = "Byzance";
-	oledDisplay->drawString(0,15,str,1,20); // draws a string on the screen (x,y,string,size,color)
-	oledDisplay->drawString(10,15,str,2,120);// size can be 1 or 2, color 0-255
-	oledDisplay->drawString(30,15,str,1,255);
+	oledDisplay->drawString(0,15,str,FONT_SIZE_8,20); // draws a string on the screen (x,y,string,size,color)
+	oledDisplay->drawString(10,15,str,FONT_SIZE_16,120);// size can be 1 (5x8) or 2(5x16), color 0-255
+	oledDisplay->drawString(30,15,str,FONT_SIZE_8,255);
 	oledDisplay->drawCircle(20,5,5,255);  // draws a circle (x,y,radius,color)
 	oledDisplay->drawRect(30,0,10,10,255,255); // draws a rectangle (x,y,width,height,color1,color2) two pixels at a time
 	oledDisplay->drawRect(35,2,2,5,50,50);
