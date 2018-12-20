@@ -200,8 +200,6 @@ void Watchdog::get_reset_source(struct_resetsource* src) {
 
 	load_reset_source();
 
-	__ERROR("sizeof = %d", sizeof(struct_resetsource));
-
 	memcpy(src, &_reset_source, sizeof(struct_resetsource));
 
 }
