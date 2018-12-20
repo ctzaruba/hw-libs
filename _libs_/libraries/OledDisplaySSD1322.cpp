@@ -100,6 +100,22 @@ unsigned char fontTerminal_5x8[] = {
 };
 
 /**--------------------------------------------------------------------
+  Function Name:    setRemap
+  Description:   	 selects the direction in which pixels are writen on the ram
+  Inputs:       	x - 1 Vertical or 0 Horizontal
+  Returns:        void
+----------------------------------------------------------------------**/
+void OledDisplaySSD1322::setRemapDirection(uint8_t x){
+	int8_t cmd;
+	if (x==0) cmd = 0x16;
+	else 			cmd = 0x17;
+
+	sendCommand(0xA0); //set re-map
+  sendData(cmd);
+  sendData(0x11);
+
+}
+/**--------------------------------------------------------------------
   Function Name:    setEnabled
   Description:   	 enables or disables the display
   Inputs:       	x - 1 disabled or 0 enabled
@@ -226,7 +242,8 @@ void OledDisplaySSD1322::drawString(uint8_t x, uint8_t y, const char *c, uint8_t
 		drawChar(x, y, c[0], size, color);
 		c++;
 
-		y += 6;	// 6 pixels wide  break;
+		if (verticalMode==1) y += 6;	// 6 pixels wide  break;
+		else x += 6;
 
 		if (x >= LCDWIDTH){
 			return;
@@ -244,7 +261,8 @@ void OledDisplaySSD1322::drawString(uint8_t x, uint8_t y, const char *c, uint8_t
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawChar(uint8_t x,uint8_t y, char c, uint8_t size, uint8_t color){
 
-	unsigned char ch;
+	unsigned char line1;
+	unsigned char line2;
 	int pixel1;
 	int pixel2;
 	int charW=5;
@@ -253,47 +271,82 @@ void OledDisplaySSD1322::drawChar(uint8_t x,uint8_t y, char c, uint8_t size, uin
 	switch(size){
 	case 1: charH=8;  break;
 	case 2: charH=16;  break;
-	default: charW=5; charH=8;
+	default: charH=8;
 
   }
 
-	unsigned char charData[5*8] ;
+	unsigned char charData[6*8] ;//6x8 in case of horizontal mode
+	if (x%2 !=0){x++;} // it is not possible to start from an odd column
 
-	for(int i = 0; i < 5; i++){
+ if (verticalMode==1) {
 
-		ch = fontTerminal_5x8[((c-32)*5)+i];
+	 for(int i = 0; i < 5; i++){
 
-			for(int j = 0; j < 8/2; j++){
-				pixel1 = (ch & (1<<j*2)) >> j*2;
-				pixel2 = (ch & (1<<j*2+1)) >> j*2+1;
-				charData[(8/2-i)*8+2*j]=pixel1*color;
-				charData[(8/2-i)*8+2*j+1]=pixel2*color;
-			}
+ 		line1 = fontTerminal_5x8[((c-32)*5)+i];
+ 			for(int j = 0; j < 8/2; j++){
+ 				pixel1 = (line1 & (1<<j*2)) >> j*2;
+ 				pixel2 = (line1 & (1<<j*2+1)) >> j*2+1;
+ 				charData[(8/2-i)*8+2*j]=pixel1*color;
+ 				charData[(8/2-i)*8+2*j+1]=pixel2*color;
 
-		}
-
-		if (x%2 !=0){x++;} // it is not possible to start from an odd column
+ 			}
+ 		}
 		setColumn(x,x+charH-1); //set column (x-axis) start/end address
 		setRow(y,y+charW-1); //set row (y-axis) start/end address
+
+ } else {
+
+	 for(int i = 0; i < 5; i+=2){
+		 line1 = fontTerminal_5x8[((c-32)*5)+i];
+		 if (i==4) {line2 = 0x00;}
+		 else line2 = fontTerminal_5x8[((c-32)*5)+i+1];
+
+			for(int j = 0; j < 8; j++){
+				pixel1 = (line1 & (1<<j)) >> j;
+				pixel2 = (line2 & (1<<j)) >> j;
+				charData[j*2+i/2*16]=pixel1*color;
+				charData[j*2+i/2*16+1]=pixel2*color;
+
+			}
+		}
+		setColumn(x,x+charW-1); //set column (x-axis) start/end address
+		setRow(y,y+charH-1); //set row (y-axis) start/end address
+ }
+
+
 		writeRAM(); //single byte command (0x5C) to initiate pixel data write to GDDRAM
 
 		switch(size){
-		case 1:
-		for(int i = 39; i >= 0; i--){
-			sendData(charData[i]);
-		}
-		break;
+			case 1:
+				if (verticalMode==1) {
+					for(int i = 39; i >= 0; i--){
+						sendData(charData[i]);
+					}
+				}
+				else{
+					for(int i = 0 ; i < 6*8; i++){
+						sendData(charData[i]);
+					}
+				}
+				break;
 
 		case 2:
-		for(int i = 39; i >= 0; i--){
-			sendData(charData[i]);
-			sendData(charData[i]);
-
-		}
+			if (verticalMode==1) {
+				for(int i = 39; i >= 0; i--){
+					sendData(charData[i]);
+					sendData(charData[i]);
+				}
+			}
+			else{
+				for(int i = 0 ; i < 6*8; i+=2){
+					sendData(charData[i]);
+					sendData(charData[i+1]);
+					sendData(charData[i]);
+					sendData(charData[i+1]);
+				}
+			}
 		break;
-		case 3:  break;
-		case 4:  break;
-		case 5:  break;
+
 		default: break;
 		}
 
@@ -354,9 +407,12 @@ void OledDisplaySSD1322::drawLine(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1
   Returns:          void
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::drawRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color1, uint8_t color2 ) {
+
+	if (w<1 || h<1) return;
+
 	unsigned int i;
-	 setColumn(x,x+w); //set column (x-axis) start/end address
-	 setRow(y,y+h); //set row (y-axis) start/end address
+	 setColumn(x,x+w-1); //set column (x-axis) start/end address
+	 setRow(y,y+h-1); //set row (y-axis) start/end address
 	 writeRAM(); //single byte command (0x5C) to initiate pixel data write to GDDRAM;
 	 for(i=0;i<w*h;i++){
 	 sendData(color1);
@@ -409,15 +465,33 @@ void OledDisplaySSD1322::drawCircle(uint8_t x0, uint8_t y0, uint8_t r,
 }
 
 /**--------------------------------------------------------------------
+  Function Name:    setVerticalMode
+  Description:   		allows the display to draw either in vertical or horizontal
+  Inputs:       	x - true (vertical), false (horizontal)
+  Returns:         vpoid
+----------------------------------------------------------------------**/
+void OledDisplaySSD1322::setVerticalMode(bool x){
+	if (x==true) {
+		verticalMode=1;
+		setRemapDirection(REMAPING_HORIZONTAL);
+	}else{
+		verticalMode=0;
+		setRemapDirection(REMAPING_VERTICAL);
+	}
+
+
+}
+
+/**--------------------------------------------------------------------
   Function Name:    init
   Description:   	sends the requred initial commands to set the display correctly horizontal remapping is used
   Inputs:       	void
   Returns:         vpoid
 ----------------------------------------------------------------------**/
 void OledDisplaySSD1322::init(void) {
-
  if (cs > 0) cs = 0; // CS low so it'll listen to us
  rst = 0; wait_ms(5); rst = 1; wait_ms(5);// toggle RST low to reset;
+ verticalMode=1;
  sendCommand(0xAE); //display OFF
  sendCommand(0xB3); //set CLK div. & OSC freq.
  sendData(0x91);
@@ -428,7 +502,7 @@ void OledDisplaySSD1322::init(void) {
  sendCommand(0xAB); //function selection
  sendData(0x01);
  sendCommand(0xA0); //set re-map
- sendData(0x16);
+ sendData(0x16); //0x16 horizontal 0x17 vertical
  sendData(0x11);
  sendCommand(0xC7); //master contrast current
  sendData(0x0F);

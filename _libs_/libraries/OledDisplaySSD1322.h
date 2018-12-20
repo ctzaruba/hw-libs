@@ -11,6 +11,9 @@
 #define FONT_SIZE_8 1
 #define FONT_SIZE_16 2
 
+#define REMAPING_HORIZONTAL 0
+#define REMAPING_VERTICAL 1
+
 class OledDisplaySSD1322 {
  public:
   OledDisplaySSD1322(PinName MOSI,PinName MISO ,PinName SCLK, PinName A0, PinName RST, PinName CS) : spi(MOSI,MISO,SCLK), a0(A0), rst(RST) , cs(CS) {}
@@ -18,6 +21,8 @@ class OledDisplaySSD1322 {
   void init(void);
   void clear(void);
 
+  void setVerticalMode(bool x);
+  void setRemapDirection(uint8_t x);
   void setEnabled(uint8_t x);
   void sendCommand(uint8_t c);
   void sendData(uint8_t c);
@@ -38,6 +43,7 @@ class OledDisplaySSD1322 {
   DigitalOut cs;
   DigitalOut a0;
   DigitalOut rst;
+  int8_t verticalMode;
 
   void spiWrite(uint8_t c);
 };

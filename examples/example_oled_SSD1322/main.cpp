@@ -54,14 +54,14 @@ void init(){
 
 	oledDisplay->init();// Init sequence
 
-
 }
 
 void loop(){
-	for (int x=0;x<10;x++){
-		for (int y=0;y<10;y++){
+	oledDisplay->setVerticalMode(true);// sets the display to horizontal
+	for (int x=0;x<28;x++){
+		for (int y=45;y<63;y++){
 			oledDisplay->setPixel(x,y,pix1,pix2); // sets the value of two pixels, between 0 and 255
-			ThisThread::sleep_for(50);
+			ThisThread::sleep_for(10);
 		}
 	}
 	if (pix1<255) pix1+=50;
@@ -69,14 +69,15 @@ void loop(){
 	pix2=pix1+50;
 
 	char *str = "Byzance";
-	oledDisplay->drawString(0,15,str,FONT_SIZE_8,20); // draws a string on the screen (x,y,string,size,color)
-	oledDisplay->drawString(10,15,str,FONT_SIZE_16,120);// size can be 1 (5x8) or 2(5x16), color 0-255
-	oledDisplay->drawString(30,15,str,FONT_SIZE_8,255);
-	oledDisplay->drawCircle(20,5,5,255);  // draws a circle (x,y,radius,color)
-	oledDisplay->drawRect(30,0,10,10,255,255); // draws a rectangle (x,y,width,height,color1,color2) two pixels at a time
-	oledDisplay->drawRect(35,2,2,5,50,50);
-	oledDisplay->drawLine(44,0,54,10,255);//draws a line (x1,y1,x2,y2,color)
-
+	oledDisplay->drawString(0,0,str,FONT_SIZE_8,50); // draws a string on the screen (x,y,string,size,color)
+	oledDisplay->drawString(9,0,str,FONT_SIZE_16,255); // size can be 1 (5x8) or 2(5x16), color 0-255
+	oledDisplay->drawRect(30,30,10,10,100,100);// draws a rectangle (x,y,width,height,color1,color2) two pixels at a time
+	oledDisplay->setVerticalMode(false);// sets the display to horizontal
+	oledDisplay->drawString(30,0,str,FONT_SIZE_8,100); // draws a string on the screen (x,y,string,size,color)
+	oledDisplay->drawString(30,10,str,FONT_SIZE_16,255);  // size can be 1 (5x8) or 2(5x16), color 0-255 this is in horizontal mode
+	oledDisplay->drawRect(30,41,10,10,255,255);// draws a rectangle (x,y,width,height,color1,color2) two pixels at a time
+	oledDisplay->drawCircle(50,40,7,255);  // draws a circle (x,y,radius,color)
+	oledDisplay->drawLine(60,30,70,51,255);//draws a line (x1,y1,x2,y2,color)
 
 	ThisThread::sleep_for(2000);
 }
