@@ -156,6 +156,9 @@
 #define ERROR_CODE_COMMAND_UPLOAD_NOT_RUNNING			(uint32_t) 30015
 #endif
 
+#ifndef ERROR_CODE_COMMAND_FIRMWARE_DECLINED
+#define ERROR_CODE_COMMAND_FIRMWARE_DECLINED			(uint32_t) 30016
+#endif
 
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS

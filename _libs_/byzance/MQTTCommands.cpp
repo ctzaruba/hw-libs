@@ -515,6 +515,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 	__INFO("bin in buffer seems to be OK, update continues\n");
 
 	uint32_t rc = 0;
+	uint32_t tmp32 = 0;
 
 	switch(component){
 	case BIN_COMPONENT_FIRMWARE:
@@ -530,6 +531,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 			/*
 			 * requested and current binary are the same (zero different bytes)
 			 * no need to check firmware validity, because it's running right now -> must be valid
+			 * buffer validity is checked at the begin of this method
 			 */
 			__ERROR("bin duplicity (firmware)\n");
 			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
@@ -541,11 +543,40 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 		}
 
 		/*
+		 *  if there is no valid backup and autobackup is disabled, decline fw update
+		 */
+		rc = Configurator::get_autobackup(&tmp32);
+		if(rc){
+			__ERROR("autobackup getting failed");
+			_result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
+			_req_done(&_result);
+			return;
+		}
+
+		rc = BinManager::get_state(BIN_COMPONENT_BACKUP, &tmp_state);
+		if(rc){
+			__ERROR("state getting failed");
+			_result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
+			_req_done(&_result);
+			return;
+		}
+
+		// autobackup is disabled and backup is not valid -> fw update is declined
+		// at first it's necessary to upload valid backup or enable autobackup
+		if((!tmp32)&&(tmp_state!=BINSTRUCT_STATE_VALID)){
+			__ERROR("invalid backup + disabled autobackup detected\n");
+			_result.rc = ERROR_CODE_COMMAND_FIRMWARE_DECLINED;
+			_req_done(&_result);
+			return;
+		}
+
+		/*
 		 * for IODA firmware update just enable flashflag and bootloader will do the rest
 		 * to start update process Homer must restart this device
 		 */
 		rc = Configurator::set_flashflag(1);
 		if(rc){
+			__ERROR("flashflag setting failed");
 			_result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 			_req_done(&_result);
 			return;
@@ -621,23 +652,6 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 		} else {
 			__WARNING("requested bin is different than bin in backup, diff=%d\n", rc);
 		}
-
-		/*
-		// if autobackup is enabled, static backup update is declined
-		// no longer supported, because autobackup cannot start in firmware
-		uint32_t tmp32;
-		rc = Configurator::get_autobackup(&tmp32);
-		if(rc){
-			_result.rc = ERROR_CODE_LOCK_ERROR;
-			_req_done(&_result);
-			return;
-		}
-		if(tmp32){
-			_result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;
-			_req_done(&_result);
-			return;
-		}
-		*/
 
 		__INFO("update: ioda BACKUP update start\n");
 		rc = BinManager::update_component(BIN_COMPONENT_BACKUP);
