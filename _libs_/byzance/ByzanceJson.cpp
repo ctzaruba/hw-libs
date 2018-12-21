@@ -25,7 +25,7 @@ uint32_t ByzanceJson::validate(struct_message *msg, picojson::value& json){
 
 			// incomming json doesn't contain label mid
 			} else {
-				return ERROR_CODE_JSON_MSGID_MISSING;
+				return ERROR_CODE_JSON_MID_MISSING;
 			}
 
 		// incomming json isn't object
