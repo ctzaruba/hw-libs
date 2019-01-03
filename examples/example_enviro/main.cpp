@@ -19,7 +19,7 @@ RCWL0516 mot(X02,&queue);
 LDRSensor ldr(X04);
 NoiseMeter mic(X00);
 
-#define BYZANCE_OVER_USB 0	//possible to disable permanent outputs
+#define BYZANCE_OVER_USB 1	//possible to disable permanent outputs
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
