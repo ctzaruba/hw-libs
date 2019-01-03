@@ -103,7 +103,11 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 
 			    __TRACE("\t\ti = %d, dtu[%d] = %f, dtd[%d-1] = %f\n", i, i, _dtu[i], i, _dtd[i-1]);
 			}
-			_dtu[0] = _dtu[1]*0.99;
+			if(_poster_cnt == 2){
+				_dtu[0] = _dtd[1]*1.4;
+			}else{
+				_dtu[0] = _dtu[1]*0.99;
+			}
 
 			__TRACE("Debug:\n");
 			for(uint8_t i = 0; i < POSTER_MAX_CNT; i++){
