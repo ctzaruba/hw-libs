@@ -19,7 +19,7 @@ RCWL0516 mot(X02,&queue);
 LDRSensor ldr(X04);
 NoiseMeter mic(X00);
 
-#define BYZANCE_OVER_USB 1	//possible to disable permanent outputs
+#define BYZANCE_OVER_USB 0	//possible to disable permanent outputs
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -46,6 +46,19 @@ ANALOG_OUTPUT(blocko_noise);		//in dB
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
+
+float lux_filtered;
+#define LDR_FILTER_COEFF 0.995
+
+void update_lux(){
+	static bool first_run = 1;
+	if(first_run){
+		lux_filtered = ldr.get_lux();
+		first_run = 0;
+	}
+	lux_filtered = ldr.get_lux()*(1-LDR_FILTER_COEFF) + LDR_FILTER_COEFF*lux_filtered;
+
+}
 
 void send_values(){
 	Byzance::get_uptime(&tmp32);
@@ -93,8 +106,8 @@ void send_values(){
 		Console::error("CO2 sensor error\n");
 	}
 
-	if(e >= 0.0){
-		blocko_output("light",e);
+	if(lux_filtered >= 0.0){
+		blocko_output("light",lux_filtered);
 	}else{
 		Console::error("light detector error\n");
 	}
@@ -107,7 +120,7 @@ void send_values(){
 #endif
 
 	//print values to Console and to computer
-	to_computer("t = %.2f degC\th = %2.2f \%\tco2 = %.2f ppm\tE = %.1f lux\t motion = %2.1f \%\tp = %f mB\n",t,h,co2_ppm, e, mot_percent,p);
+	to_computer("t = %.2f degC\th = %2.2f \%\tco2 = %.2f ppm\tE = %.1f lux\t motion = %2.1f \%\tp = %f mB\tnoise = %f dB\n",t,h,co2_ppm, e, mot_percent,p,noise);
 	Console::info("t = %.2f degC\th = %2.2f \%\tco2 = %.2f ppm\tE = %.1f lux\t motion = %2.1f \%\tp = %f mB\n",t,h,co2_ppm, e, mot_percent,p);
 }
 
@@ -132,6 +145,7 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
+	queue.call_every(200,update_lux);
 	queue.call_every(20,callback(&mic,&NoiseMeter::loop));
 	queue.call_every(5000,send_values);
 

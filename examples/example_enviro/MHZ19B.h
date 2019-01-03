@@ -34,7 +34,7 @@ protected:
 		_led=1;
 		_low.stop();
 		if(abs(_high.read() + _low.read() - 1.004) < 0.05){	//update ppm only if measured period is valid (1004 ms +- 5%)
-			_ppm = 2000.0 * (_high.read() - 0.002)/(_high.read() + _low.read() - 0.004);
+			_ppm = 5000.0 * (_high.read() - 0.002)/(_high.read() + _low.read() - 0.004);
 		}
 		_low.reset();
 		_high.reset();
