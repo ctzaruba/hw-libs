@@ -501,6 +501,8 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.flashflag){
 
+		__DEBUG("updating flashflag from %u to %u\n", _config.flashflag, val);
+
 		_config.flashflag = val;
 
 		// no confighash
@@ -532,6 +534,8 @@ int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.autobackup){
 
+		__DEBUG("updating autobackup from %u to %u\n", _config.autobackup, val);
+
 		_config.autobackup = val;
 
 		// save is performed inside confighash function
@@ -558,6 +562,8 @@ int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.wdenable){
+
+		__DEBUG("updating wdenable from %u to %u\n", _config.wdenable, val);
 
 		_config.wdenable = val;
 
@@ -586,6 +592,8 @@ int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.wdtime){
 
+		__DEBUG("updating wdtime from %u to %u\n", _config.wdtime, val);
+
 		_config.wdtime = val;
 
 		// save is performed inside confighash function
@@ -612,6 +620,8 @@ int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.blreport){
+
+		__DEBUG("updating blreport from %u to %u\n", _config.blreport, val);
 
 		_config.blreport = val;
 
@@ -640,6 +650,8 @@ int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.netsource){
 
+		__DEBUG("updating netsource from %u to %u\n", _config.netsource, val);
+
 		_config.netsource = val;
 
 		// save is performed inside confighash function
@@ -667,6 +679,8 @@ int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.configured){
 
+		__DEBUG("updating configured from %u to %u\n", _config.configured, val);
+
 		_config.configured = val;
 
 		// save is performed inside confighash function
@@ -693,6 +707,8 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.launched){
+
+		__DEBUG("updating launched from %u to %u\n", _config.launched, val);
 
 		_config.launched = val;
 
@@ -725,6 +741,8 @@ int Configurator::set_alias(const char* val, bool save, uint32_t ms){
 	// parameter has changed
 	if(strcmp(val, _config.alias)!=0){
 
+		__DEBUG("updating alias from %u to %u\n", _config.alias, val);
+
 		strcpy(_config.alias, val);
 
 		// save is performed inside confighash function
@@ -751,6 +769,8 @@ int Configurator::set_reconnect(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.reconnect){
+
+		__DEBUG("updating reconnect from %u to %u\n", _config.reconnect, val);
 
 		_config.reconnect = val;
 
@@ -779,6 +799,8 @@ int Configurator::set_encryption(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.encryption){
 
+		__DEBUG("updating encryption from %u to %u\n", _config.encryption, val);
+
 		_config.encryption = val;
 
 		// save is performed inside confighash function
@@ -805,6 +827,8 @@ int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.webview){
+
+		__DEBUG("updating webview from %u to %u\n", _config.webview, val);
 
 		_config.webview = val;
 
@@ -833,6 +857,8 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.webport){
 
+		__DEBUG("updating webport from %u to %u\n", _config.webport, val);
+
 		_config.webport = val;
 
 		// save is performed inside confighash function
@@ -859,6 +885,8 @@ int Configurator::set_timeoffset(int val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.timeoffset){
+
+		__DEBUG("updating timeoffset from %u to %u\n", _config.timeoffset, val);
 
 		_config.timeoffset = val;
 
@@ -887,6 +915,8 @@ int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.timesync){
 
+		__DEBUG("updating timesync from %u to %u\n", _config.timesync, val);
+
 		_config.timesync = val;
 
 		// save is performed inside confighash function
@@ -914,6 +944,8 @@ int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.lowpanbr){
 
+		__DEBUG("updating lowpanbr from %u to %u\n", _config.lowpanbr, val);
+
 		_config.lowpanbr = val;
 
 		// save is performed inside confighash function
@@ -940,6 +972,8 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.restartbl){
+
+		__DEBUG("updating restartbl from %u to %u\n", _config.restartbl, val);
 
 		_config.restartbl = val;
 
@@ -972,6 +1006,8 @@ int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.autojump){
 
+		__DEBUG("updating autojump from %u to %u\n", _config.autojump, val);
+
 		_config.autojump = val;
 
 		// save is performed inside confighash function
@@ -998,6 +1034,8 @@ int Configurator::set_lastpart(uint32_t val, bool save, uint32_t ms){
 
 	// parameter has changed
 	if(val!=_config.lastpart){
+
+		__DEBUG("updating lastpart from %u to %u\n", _config.lastpart, val);
 
 		_config.lastpart = val;
 
@@ -1035,6 +1073,8 @@ int Configurator::set_confighash(bool save, uint32_t ms){
 	} else {
 		_config.confighash++;
 	}
+
+	__DEBUG("confighash is now %u\n", _config.confighash);
 
 	// save it
 	if(save){
