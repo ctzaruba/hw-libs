@@ -19,15 +19,15 @@ int Configurator::init(ExtMem* extmem){
 	// load structs
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_ioda));
 	if(rc){
-		__ERROR("init: extmem read error (code=%d)\n", rc);
+		__ERROR("extmem read error (code=%d)\n", rc);
 		return CONFIG_ERROR_MEMORY;
 	}
 
 	rc = set_defaults();
 	if(rc>0){
-		__WARNING("init: some component set to default\n");
+		__WARNING("some component set to default\n");
 	} else if (rc<0){
-		__ERROR("init: some component set to default error\n");
+		__ERROR("some component set to default error\n");
 	}
 
 	// show structs

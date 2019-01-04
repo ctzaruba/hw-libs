@@ -13,8 +13,6 @@ Callback<void(time_t)>			MQTTCommands::_restart_function;
 
 size_t 		MQTTCommands::_cmdcount;
 
-uint32_t 		MQTTCommands::_lastpart;
-
 worker_result		MQTTCommands::_result;
 
 void MQTTCommands::init(picojson::object* json_outcomming){
@@ -23,8 +21,6 @@ void MQTTCommands::init(picojson::object* json_outcomming){
 
 	// https://stackoverflow.com/questions/1898657/result-of-sizeof-on-array-of-structs-in-c
 	_cmdcount = sizeof cmd_topics / sizeof cmd_topics[0];
-
-	_lastpart = 0;
 
 }
 
@@ -163,11 +159,12 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY_BUFFER;
 			_req_done(&_result);
 			return;
+
+		// buffer is valid
 		} else {
 
 			// there is probably a part of binary in memory, but it's not finished
 			Configurator::get_lastpart(&tmp32);
-			_lastpart=tmp32;
 			__WARNING("binary is currently in buffer, but it's not valid yet\n");
 			__WARNING("last valid part = %d\n", tmp32);
 			BinManager::buffer_set_offset(tmp32*768);
@@ -230,8 +227,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 	BinManager::upload_start();
 	__INFO("reseting last part\n");
-	_lastpart=0;
-	Configurator::set_lastpart(_lastpart);
+	Configurator::set_lastpart(_part_index_expected);
 
 	/*
 	 * send response
@@ -272,9 +268,11 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 	// legit stop -> argument = 0
 	BinManager::upload_stop(0);
 
-
-	Configurator::set_lastpart(_lastpart);
-	__INFO("Last part updated to %d\n", _lastpart);
+	/*
+	 * TODO: is it required? Shouldn't be zero?
+	 */
+	Configurator::set_lastpart(_part_index_expected);
+	__INFO("Last part updated to %d\n", _part_index_expected);
 
 	__INFO("upload/end: sucessfuly ended\n");
 	_result.rc = ERROR_CODE_OK;
@@ -401,16 +399,16 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		return;
 	}
 
-	// check if lastpart is within range
-	_lastpart++;
-
 	// save last part info in case of break connection or power loss
-	 if(_lastpart%32==0){
+	 if(_part_index_expected%32==0){
 
-		Configurator::set_lastpart(_lastpart);
-		__INFO("Last part updated to %d\n", _lastpart);
+		Configurator::set_lastpart(_part_index_expected);
+		__INFO("Last part updated to %d\n", _part_index_expected);
 	 }
 
+	 //TODO: incrementation should be here, or before %32?
+
+	 // check if lastpart is within range
 	_part_index_expected++;
 
 	_result.rc = ERROR_CODE_OK;
