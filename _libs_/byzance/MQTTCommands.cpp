@@ -5,6 +5,7 @@ REGISTER_DEBUG(MQTTCommands);
 uint32_t 	MQTTCommands::_bin_crc_calculated		= 0;
 uint32_t 	MQTTCommands::_bin_crc_received 		= 0;
 uint32_t 	MQTTCommands::_part_index_expected		= 0;
+uint32_t 	MQTTCommands::_part_index_total			= 0;
 
 Callback<void(worker_result*)>	MQTTCommands::_req_done;
 Callback<void()>				MQTTCommands::_blink_function;
@@ -94,7 +95,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 		return;
 	}
 
-	__INFO("upload/start - request accepted\n");
+	__INFO("request accepted\n");
 
 	struct_binary tmp_bin;
 
@@ -106,6 +107,16 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	tmp_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
 	tmp_bin.crc		= (uint32_t)round(json_data_incomming.get("crc").get<double>());
 	_bin_crc_received	= tmp_bin.crc;
+
+	/*
+	 * how many parts binary contains
+	 */
+	_part_index_total = tmp_bin.size/UPLOAD_BINARY_PART_SIZE;
+	if(_part_index_total%UPLOAD_BINARY_PART_SIZE){
+		_part_index_total++;
+		__DEBUG("upload expects %d parts\n", _part_index_total);
+	}
+
 	strncpy(tmp_bin.build_id, json_data_incomming.get("build_id").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 	strncpy(tmp_bin.version,  json_data_incomming.get("version").get<string>().c_str(), BINARY_VERSION_MAX_LENGTH - 1);		// Minus 1, aby byla jistota, ze je strign null terminated.
 
@@ -167,12 +178,12 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			Configurator::get_lastpart(&tmp32);
 			__WARNING("binary is currently in buffer, but it's not valid yet\n");
 			__WARNING("last valid part = %d\n", tmp32);
-			BinManager::buffer_set_offset(tmp32*768);
+			BinManager::buffer_set_offset(tmp32*UPLOAD_BINARY_PART_SIZE);
 			_part_index_expected	= tmp32;
 			_bin_crc_calculated = 0;
 
 			__WARNING("Calculating crc start\n");
-			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated);
+			BinManager::calc_partial_crc(tmp32, &_bin_crc_calculated, UPLOAD_BINARY_PART_SIZE);
 			__WARNING("Calculating crc end\n");
 			 BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INCOMPLETE);
 
@@ -200,7 +211,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	 */
 	rc = Configurator::get_flashflag(&tmp32);
 	if(rc){
-		__ERROR(" error getting flash flag from Configurator rc=%d\n",rc);
+		__ERROR("error getting flash flag from Configurator rc=%d\n",rc);
 	}else if(tmp32){
 
 		__INFO("upload/start: disabling flashflag\n");
@@ -211,7 +222,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			return;
 		}
 	} else {
-		__INFO("upload/start: flashflag wasn't enabled -> OK\n");
+		__INFO("flashflag wasn't enabled -> OK\n");
 	}
 
 	/*
@@ -259,7 +270,7 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 		// clear binary info -> erase will be forced in the next run
 		BinManager::defaults_component(BIN_COMPONENT_BUFFER);
 
-		__ERROR(" crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+		__ERROR("crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 		_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 		_req_done(&_result);
 		return;
@@ -268,13 +279,12 @@ void MQTTCommands::upload_end(picojson::value& json_data_incomming){
 	// legit stop -> argument = 0
 	BinManager::upload_stop(0);
 
-	/*
-	 * TODO: is it required? Shouldn't be zero?
-	 */
-	Configurator::set_lastpart(_part_index_expected);
-	__INFO("Last part updated to %d\n", _part_index_expected);
+	_part_index_expected = 0;
 
-	__INFO("upload/end: sucessfuly ended\n");
+	Configurator::set_lastpart(_part_index_expected);
+	__INFO("last part updated to %d\n", _part_index_expected);
+
+	__INFO("sucessfuly ended\n");
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
 	return;
@@ -285,7 +295,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 
 	int rc = 0;
 
-	__TRACE("upload/data\n");
+	__TRACE("start\n");
 
 	if(!BinManager::upload_running()){
 		__ERROR("upload is not in progress\n");
@@ -320,7 +330,8 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	part_index_received	= (uint32_t)round(json_data_incomming.get("part").get<double>());
 	part_size			= (uint32_t)round(json_data_incomming.get("size").get<double>());
 
-	__TRACE("upload/data: part_index = %d, part_size before base64 = %d bytes\n", part_index_received, json_data_incomming.get("data").get<string>().size());
+	__DEBUG("part_index = %u/%u\n", part_index_received, _part_index_total);
+	__TRACE("part_size before base64 = %d bytes\n", json_data_incomming.get("data").get<string>().size());
 
 	// TODO: #DEFINE VELIKOSTI
 	unsigned char decoded_buffer[1024];
@@ -335,7 +346,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		return;
 	}
 
-	__DEBUG("upload/data: base64 decode ok, decoded_size = %d ***\n", decoded_size);
+	__DEBUG("base64 decode ok, decoded_size = %d ***\n", decoded_size);
 
 	// at first CRC check must be done
 	// othrewise part might be invalid and operations with part may be invalid too
@@ -344,13 +355,15 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 	}
 
 	part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
-	__DEBUG("upload/data: part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
+	__DEBUG("part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
 
 	if(part_crc_received==part_crc_calculated){
-		__DEBUG("upload/data: part CRC OK\n");
+		__DEBUG("part CRC OK\n");
 	} else {
 
 		BinManager::upload_reset();
+
+		__ERROR("part CRC ERROR - received 0x%08X, calculated 0x%08X\n", part_crc_received, part_crc_calculated);
 
 		_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 		_req_done(&_result);
@@ -364,7 +377,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 
 		BinManager::upload_reset();
 
-		__ERROR(" upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
+		__ERROR("part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 		_result.rc = ERROR_CODE_COMMAND_UNEXPECTED_PART;
 		_req_done(&_result);
 		return;
@@ -390,7 +403,7 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		_bin_crc_calculated^=decoded_buffer[i];
 	}
 
-	__INFO("upload/data: receiving part %d of binary, decoded part size %d\n", part_index_received, decoded_size);
+	__INFO("receiving part %d of binary, decoded part size %d\n", part_index_received, decoded_size);
 
 	rc = BinManager::write_bin_part((char*)decoded_buffer, decoded_size);
 	if(rc){
@@ -399,17 +412,22 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		return;
 	}
 
+	 // check if lastpart is within range
+	if(_part_index_expected<(_part_index_total-1)){
+		_part_index_expected++;
+	} else {
+		__ERROR("received more parts than binary has\n", _part_index_total);
+		_part_index_expected = 0;
+	}
+
+	__INFO("in the next run its expected part %d\n", _part_index_expected);
+
 	// save last part info in case of break connection or power loss
 	 if(_part_index_expected%32==0){
 
 		Configurator::set_lastpart(_part_index_expected);
-		__INFO("Last part updated to %d\n", _part_index_expected);
+		__INFO("last part updated to %d\n", _part_index_expected);
 	 }
-
-	 //TODO: incrementation should be here, or before %32?
-
-	 // check if lastpart is within range
-	_part_index_expected++;
 
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
@@ -589,7 +607,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 
 	case BIN_COMPONENT_BOOTLOADER:
 
-		__INFO("update: ioda bootloader update start\n");
+		__INFO("ioda bootloader update start\n");
 
 		/*
 		 * Check if bin in buffer is the same as bin in bootloader
@@ -617,7 +635,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 			return;
 		}
 
-		__INFO("update: ioda bootloader updated succesfully\n");
+		__INFO("ioda bootloader updated succesfully\n");
 		_result.rc = ERROR_CODE_OK;
 		_req_done(&_result);
 		return;
@@ -659,7 +677,7 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 			return;
 		}
 
-		__INFO("update: ioda BACKUP updated succesfully\n");
+		__INFO("ioda BACKUP updated succesfully\n");
 		_result.rc = ERROR_CODE_OK;
 		_req_done(&_result);
 		return;

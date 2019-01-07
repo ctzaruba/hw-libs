@@ -395,7 +395,7 @@ class BinManager {
 		* \param
 		* \return
 		*/
-		static int calc_partial_crc(uint32_t parts, uint32_t* crc);
+		static int calc_partial_crc(uint32_t parts, uint32_t* crc, uint32_t partsize);
 
 		/**
 		*
