@@ -375,6 +375,13 @@ constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool Reporter_DEBUGGING = true;
 constexpr DebugLevel_t Reporter_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+/*
+ * ByzanceReporter
+ * this components reports various events to Homer via MQTT
+ */
+constexpr bool QrCode_DEBUGGING = true;
+constexpr DebugLevel_t QrCode_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

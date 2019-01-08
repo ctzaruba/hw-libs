@@ -247,6 +247,9 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/Modbus.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/PRO380_Mod.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/HDLC.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/BitBuffer.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/QrCode.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/QrSegment.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/Logarex.$(BUILD_TARGET).o
     
   # INCLUDE_PATHS 
