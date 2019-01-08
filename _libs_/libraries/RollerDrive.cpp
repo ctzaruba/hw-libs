@@ -469,7 +469,7 @@ bool RollerDrive::_event_check(uint32_t event){
  */
 bool RollerDrive::is_calibrated(void){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -494,7 +494,7 @@ bool RollerDrive::is_calibrated(void){
 uint8_t RollerDrive::get_poster_count(void){
 
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -519,7 +519,7 @@ uint8_t RollerDrive::get_poster_count(void){
  */
 uint8_t RollerDrive::set_poster(uint8_t dst){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -566,7 +566,7 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
  */
 uint8_t RollerDrive::set_mode(RollerMode mode){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -834,7 +834,7 @@ void RollerDrive::_sens_light_read(void){
 
 uint8_t  RollerDrive::_run_up(void){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -854,7 +854,7 @@ uint8_t  RollerDrive::_run_up(void){
 
 uint8_t  RollerDrive::_run_down(void){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -874,7 +874,7 @@ uint8_t  RollerDrive::_run_down(void){
 
 uint8_t  RollerDrive::_stop(void){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -899,7 +899,7 @@ uint8_t  RollerDrive::_stop(void){
  */
 uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -930,7 +930,7 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
  */
 uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
@@ -961,7 +961,7 @@ uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
  */
 uint8_t RollerDrive::_motors_stop(void){
 
-	if(_lock.trylock_for(100)!=osOK){
+	if(!_lock.trylock_for(100)){
 		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
