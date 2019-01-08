@@ -35,7 +35,7 @@ typedef enum{
 	#define LOGGER_MUTEX_DEFINITION_H	static Mutex _lock
 	#define LOGGER_MUTEX_DEFINITION_C	Mutex	ByzanceLogger::_lock
 	#define	LOGGER_MUTEX_LOCK \
-	if(_lock.lock(LOGGER_MUTEX_TIMEOUT)!=osOK){\
+	if(_lock.trylock_for(LOGGER_MUTEX_TIMEOUT)!=osOK){\
 		return;\
 	}
 

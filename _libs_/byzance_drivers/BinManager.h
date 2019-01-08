@@ -71,7 +71,7 @@ extern void bootloader_print(const char* format, ...);
 	#define BINMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
 	#define BINMANAGER_MUTEX_DEFINITION_C	Mutex  BinManager::_lock
 	#define	BINMANAGER_MUTEX_LOCK \
-		if(_lock.lock(ms)!=osOK){\
+		if(_lock.trylock_for(ms)!=osOK){\
 			__ERROR("mutex lock error\n");\
 			return BINMGR_ERROR_BUSY;\
 		}

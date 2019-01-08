@@ -846,7 +846,7 @@ bool USBDevice::write(uint8_t endpoint, uint8_t * buffer, uint32_t size, uint32_
 
 #ifndef BYZANCE_BOOTLOADER
 	// couldn't unlock printf mutex
-	if(_lock.lock(100)!=osOK){
+	if(_lock.trylock_for(100)!=osOK){
 		return false;
 	}
 #endif

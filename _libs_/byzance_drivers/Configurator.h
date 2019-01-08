@@ -35,7 +35,7 @@ extern void bootloader_print(const char* format, ...);
 	#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
 	#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
 	#define	CONFIGURATOR_MUTEX_LOCK \
-		if(_lock.lock(ms)!=osOK){\
+		if(_lock.trylock_for(ms)!=osOK){\
 			__ERROR("config variable was not locked\n");\
 			return CONFIG_ERROR_BUSY;\
 		}

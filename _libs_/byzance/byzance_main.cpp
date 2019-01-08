@@ -58,6 +58,6 @@ int main(int argc, char* argv[]){
 		// loop for user
 		loop();
 
-		Thread::yield();
+		ThisThread::yield();
     }
 }

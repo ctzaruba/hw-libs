@@ -12,7 +12,7 @@ char ByzanceSerializer::_value[MQTT_MAX_PAYLOAD_SIZE];
 ByzanceSerializer::ByzanceSerializer() {
 	//only one locked instance can exist due to static buffer _value
 	//try to lock static mutex to avoid multiple instances working with the same buffer
-	if(_lock.lock(10) == osEventTimeout){
+	if(_lock.trylock_for(10) == osEventTimeout){
 		__ERROR("serializer failed to lock buffer - older instance still exists\n");
 		_locked = false;
 		_invalid = true;
