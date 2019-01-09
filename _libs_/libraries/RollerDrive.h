@@ -13,9 +13,14 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 
+#define ROLLER_DRIVE_LOCK_TIMEOUT	100
 
 
-
+#define ROLLER_DRIVE_MUTEX_LOCK \
+	if(!_lock.trylock_for(ROLLER_DRIVE_LOCK_TIMEOUT)){\
+		__ERROR("roller locker was not locked\n");\
+		return 0;\
+	}
 
 
 /* --- PRINTF_BYTE_TO_BINARY macro's --- */

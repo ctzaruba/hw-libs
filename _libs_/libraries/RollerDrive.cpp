@@ -469,10 +469,7 @@ bool RollerDrive::_event_check(uint32_t event){
  */
 bool RollerDrive::is_calibrated(void){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	__TRACE("begin\n");
 
@@ -494,10 +491,7 @@ bool RollerDrive::is_calibrated(void){
 uint8_t RollerDrive::get_poster_count(void){
 
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	__TRACE("begin\n");
 
@@ -519,10 +513,7 @@ uint8_t RollerDrive::get_poster_count(void){
  */
 uint8_t RollerDrive::set_poster(uint8_t dst){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	__TRACE("begin\n");
 
@@ -566,10 +557,7 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
  */
 uint8_t RollerDrive::set_mode(RollerMode mode){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	__TRACE("begin\n");
 
@@ -834,10 +822,7 @@ void RollerDrive::_sens_light_read(void){
 
 uint8_t  RollerDrive::_run_up(void){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -854,10 +839,7 @@ uint8_t  RollerDrive::_run_up(void){
 
 uint8_t  RollerDrive::_run_down(void){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -874,10 +856,7 @@ uint8_t  RollerDrive::_run_down(void){
 
 uint8_t  RollerDrive::_stop(void){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -899,10 +878,7 @@ uint8_t  RollerDrive::_stop(void){
  */
 uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	__TRACE("motors up\n");
 
@@ -930,10 +906,7 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
  */
 uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 
-	if(!_lock.trylock_for(100)){
-		__ERROR("roller locker was not locked\n");
-		return 0;
-	}
+	ROLLER_DRIVE_MUTEX_LOCK;
 
 	__TRACE("motors down\n");
 
