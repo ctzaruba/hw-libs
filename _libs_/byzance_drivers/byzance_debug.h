@@ -380,7 +380,7 @@ constexpr DebugLevel_t Reporter_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * this components reports various events to Homer via MQTT
  */
 constexpr bool QrCode_DEBUGGING = true;
-constexpr DebugLevel_t QrCode_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t QrCode_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER

@@ -1,11 +1,14 @@
 #include "byzance.h"
 #include "BitBuffer.h"
 #include "QrCode.h"
+#include "OledDisplaySSD1322.h"
 #include <iostream>
 
 using std::uint8_t;
 using qrcodegen::QrCode;
 using qrcodegen::QrSegment;
+
+OledDisplaySSD1322 *oledDisplay;
 
 #define BYZANCE_OVER_USB 0
 
@@ -27,11 +30,18 @@ static void printQr(const QrCode &qr);
 // Prints the given QrCode object to the console.
 static void printQr(const QrCode &qr) {
 	int border = 3;
+	oledDisplay->drawRect(4,4,54,52,255,255);// draws a background rectangle
+	oledDisplay->setColumn(0,62);// sets Columns for 57+border x 57+border
+	oledDisplay->setRow(1,63); // sets Rows for 57+border x 57+border
+	oledDisplay->writeRAM();
+
 	for (int y = -border; y < qr.getSize() + border; y++) {
 		for (int x = -border; x < qr.getSize() + border; x++) {
 			(qr.getModule(x, y) ? to_computer("##"): to_computer("  "));
+			(qr.getModule(x, y) ? oledDisplay->sendData(0x00) : oledDisplay->sendData(0xFF));
 		}
 		to_computer("\n");
+		oledDisplay->sendData(0xFF);
 	}
 	to_computer("\n");
 
@@ -57,7 +67,18 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	const char *text = "http://www.byzance.cz";              // User-supplied text
+	PinName MOSI = X14;
+	PinName MISO = X12;
+	PinName CLK = X10;
+	PinName A0 = X00;
+	PinName RST = X01;
+	PinName CS = X02;
+
+	oledDisplay= new OledDisplaySSD1322(MOSI, MISO, CLK, A0, RST, CS);
+
+	oledDisplay->init();// Init sequence
+
+	const char *text = "http://www.byzance.cz";// User-supplied text, for version 10 and errCorLvl = LOW text must be maximum 271 characters
 	const QrCode::Ecc errCorLvl = QrCode::Ecc::LOW;  // Error correction level
 	const int version=10; // to unfix the size of the QrCode version set this value to 0 and the code will calculate the most suitable size
 

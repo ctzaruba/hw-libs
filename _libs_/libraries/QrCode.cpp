@@ -85,8 +85,8 @@ QrCode QrCode::encodeSegments(const vector<QrSegment> &segs, Ecc ecl,
 			if (dataUsedBits == -1)
 				__TRACE( "Segment too long");
 			else {
-				__TRACE( "Data length = %d bits", dataUsedBits);
-				__TRACE( "Max capacity = %d bits", dataCapacityBits);
+				__ERROR( "Data length = %d bits", dataUsedBits);
+				__ERROR( "Max capacity = %d bits", dataCapacityBits);
 			}
 		}
 	}
