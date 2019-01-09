@@ -67,7 +67,7 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	// todo: pořešit priority vláken
 	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048,NULL,"ByzanceClient");
 
-	ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
+	//ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
 
 	_connection_active = false;
 
@@ -178,9 +178,25 @@ void ByzanceClient::thread_connection() {
 			 * CLIENT IS CONNECTED
 			 */
 			if (_client->isConnected()) {
+
+				osEvent evt;
+
+				/*
 				// wait for signal
-				Thread::signal_wait(0, 1000);
-				osEvent evt = _send_mail.get(0);		//get mail without waiting
+				evt = Thread::signal_wait(0, 1000);
+
+				if(evt.status == osEventSignal){
+					__ERROR("signal\n");
+				} else {
+					__ERROR("hovno hovno zlata rybko\n");
+				}
+
+				__ERROR("signals = %d\n", evt.value.signals);
+
+				//ThisThread::flags_wait_any(CLIENT_SIGNAL_INCOMING_MSG);
+				 */
+
+				evt = _send_mail.get(0);		//get mail without waiting
 				while(evt.status == osEventMail) {	//while mail is present
 					__TRACE("incoming mail\n");
 					struct_message *ms = (struct_message*)evt.value.p;
@@ -584,8 +600,12 @@ int ByzanceClient::send_message(struct_message* ms, uint32_t timeout){
 	msg->topic += "/";
 	msg->topic+=ms->topic;
 	_send_mail.put(msg);				//send mail
+
+	/*
 	_thread_connection->signal_set(CLIENT_SIGNAL_INCOMING_MSG);	//set signal
 	__TRACE("signal set\n");
+	*/
+
 	return 0;
 /*
 	if(_lock.lock(timeout)!=osOK){
@@ -715,8 +735,10 @@ osPriority ByzanceClient::get_priority(void){
 	return _thread_connection->get_priority();
 }
 
+/*
 void ByzanceClient::socket_changed(void){
 	//__ERROR("CLIENT_SOCKET_CHANGED\n");
 
 	_thread_connection->signal_set(CLIENT_SIGNAL_SOCKET_CHANGED);
 }
+*/
