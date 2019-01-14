@@ -72,6 +72,19 @@ void ByzanceReporter::report_state(bin_component_t comp, char* state){
 	picojson::object	json_object_outcomming;
 	struct_message		msg;
 
+	/*
+	static bin_component_t	comp_previous;
+	static char				state_previous[16];
+
+	__TRACE("report: comp = %d, comp_previous = %d\n", comp, comp_previous);
+	__TRACE("report: state = %s, state_previous = %s\n", state, state_previous);
+
+	if((comp_previous==comp) && !strcmp(state_previous, state)){
+		__DEBUG("duplicity detected\n");
+		return;
+	}
+	*/
+
 	// in every case change to proper value!!!
 	msg.topic.assign("report_out/state");
 
@@ -96,5 +109,10 @@ void ByzanceReporter::report_state(bin_component_t comp, char* state){
 	msg.payload = str;
 
 	ByzanceClient::send_message(&msg);
+
+	/*
+	comp_previous = comp;
+	strcpy(state_previous, state);
+	*/
 
 }
