@@ -167,7 +167,7 @@ void loop(){
 			//to_computer("waiting...\n");
 		}
 
-		Thread::wait(10);
+		ThisThread::sleep_for(10);
 	}
 }
 

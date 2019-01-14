@@ -65,9 +65,9 @@ void init(){
 
 	// Reset lamp DALI driver
 	dali.send(BROADCAST_C, RESET);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	dali.send(BROADCAST_C, RESET);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	dali.init();
 
 	pwm_dac.period_us(200);
@@ -79,9 +79,9 @@ void init(){
 	for(uint32_t i = 0; i<5; i++){
 		to_computer("relay switching\n");
 		rele_out = 1;
-		Thread::wait(300);
+		ThisThread::sleep_for(300);
 		rele_out = 0;
-		Thread::wait(300);
+		ThisThread::sleep_for(300);
 	}
 
 	// rele zustane zapnuto
@@ -93,7 +93,7 @@ void init(){
 	 */
 
 	// wait needed after enabling relay
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 	// request min level
 	dali.send(BROADCAST_C, 0xA2);
@@ -101,7 +101,7 @@ void init(){
 	dali_min = dali.recieve();
 
 	// wait after receive
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 
 	// request max level
 	dali.send(BROADCAST_C, 0xA1);
@@ -122,7 +122,7 @@ void loop(){
 		set_val_dali(i);
 		to_computer("intensity = %f\n", i);
 		light_info();
-		Thread::wait(500);
+		ThisThread::sleep_for(500);
 	}
 
 	to_computer("ip = %s\n", Byzance::get_ip_address());
@@ -135,7 +135,7 @@ void loop(){
 	for(float i = 1; i>0.0; i-=0.05){
 		set_val_analog(i);
 		set_val_dali(i);
-		Thread::wait(500);
+		ThisThread::sleep_for(500);
 		light_info();
 		to_computer("intensity = %f\n", i);
 	}

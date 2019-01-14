@@ -42,7 +42,7 @@ void loop(){
 		to_computer("no heap info\n");
 	}
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 void to_computer(const char* format, ...){

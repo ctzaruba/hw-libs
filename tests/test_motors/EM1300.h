@@ -47,7 +47,7 @@ public:
 	EM1300(PinName tx, PinName rx){
 		_timeout_val = 50.0/((float)115200.0);
 		//printf("timeout val is %f\n",_timeout_val);
-		_serial = new Serial(tx,rx,9600);
+		_serial = new RawSerial(tx,rx,9600);
 		_term_counter = 0;
 		const uint8_t configuration_sentence[] = "$$$$"	//programming on
 				"#99900030;"	//factory default
@@ -63,7 +63,7 @@ public:
 		_configuration_state = EM1300_WAITING_FOR_REPLY;
 		_serial->attach( callback(this,&EM1300::_char_recieved) );
 		for(uint16_t i = 0; i< sizeof(configuration_sentence)-1;i++){
-			while(!_serial->writable());
+			while(!_serial->writeable());
 			_serial->putc(configuration_sentence[i]);
 		}
 		rec_timer.reset();
@@ -85,7 +85,7 @@ public:
 
 			//write configuration sentence on 115200
 			for(uint16_t i = 0; i< sizeof(configuration_sentence)-1;i++){
-				while(!_serial->writable());
+				while(!_serial->writeable());
 				_serial->putc(configuration_sentence[i]);
 			}
 
@@ -176,7 +176,7 @@ public:
 	}
 
 protected:
-	Serial *_serial;
+	RawSerial *_serial;
 	Timeout _timeout;
 	Mail<barcode_t,5> _buffer;
 	barcode_t* _row;

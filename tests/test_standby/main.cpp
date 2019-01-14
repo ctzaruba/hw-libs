@@ -1,5 +1,5 @@
 #include "byzance.h"
-#include "eth_arch.h"
+//#include "eth_arch.h"
 #include "WakeUp.h"
 
 Serial		pc(SERIAL_TX, SERIAL_RX);
@@ -56,7 +56,7 @@ void init(){
 	  __HAL_RCC_BACKUPRESET_FORCE();
 	  __HAL_RCC_BACKUPRESET_RELEASE();
 
-	Thread::wait(5000);
+	ThisThread::sleep_for(5000);
 
 	pc.printf("Going to mbed sleep; t = %d\n", t.read_ms());
 	//WakeUp::set_ms(5000);
@@ -94,7 +94,7 @@ void init(){
 
 	hal_deepsleep();
 
-	//Thread::wait(15000);
+	//ThisThread::sleep_for(15000);
 
 	//StandbyMode_Measure();
 	//StopMode_Measure();
@@ -143,7 +143,7 @@ void loop(){
 	}
 
 	pc.printf("Running, t = %d\n", t.read_ms());
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 }
 

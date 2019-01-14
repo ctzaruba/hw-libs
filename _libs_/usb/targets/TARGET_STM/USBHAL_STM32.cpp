@@ -138,6 +138,10 @@ void HAL_PCD_ResetCallback(PCD_HandleTypeDef *hpcd)
 /* hal pcd handler , used for STM32 HAL PCD Layer */
 
 uint32_t USBHAL::endpointReadcore(uint8_t endpoint, uint8_t *buffer) {
+
+	UNUSED(endpoint);
+	UNUSED(buffer);
+
     return 0;
 }
 
@@ -312,6 +316,9 @@ void USBHAL::unstallEndpoint(uint8_t endpoint) {
 }
 
 bool USBHAL::getEndpointStallState(uint8_t endpoint) {
+
+	UNUSED(endpoint);
+
     return false;
 }
 

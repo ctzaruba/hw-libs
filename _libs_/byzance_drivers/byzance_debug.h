@@ -169,12 +169,6 @@ constexpr bool flash_DEBUGGING = true;
 constexpr DebugLevel_t flash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * MQTT buffer třída
- */
-constexpr bool MqttBuffer_DEBUGGING = true;
-constexpr DebugLevel_t MqttBuffer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
-
-/*
  * JSON třída
  */
 constexpr bool json_DEBUGGING = true;
@@ -191,6 +185,12 @@ constexpr DebugLevel_t BinManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  */
 constexpr bool MqttManager_DEBUGGING = true;
 constexpr DebugLevel_t MqttManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Message Id buffer
+ */
+constexpr bool MsgIdBuffer_DEBUGGING = true;
+constexpr DebugLevel_t MsgIdBuffer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * I2C pin expander
@@ -374,6 +374,13 @@ constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  */
 constexpr bool Reporter_DEBUGGING = true;
 constexpr DebugLevel_t Reporter_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * ByzanceReporter
+ * this components reports various events to Homer via MQTT
+ */
+constexpr bool QrCode_DEBUGGING = true;
+constexpr DebugLevel_t QrCode_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER

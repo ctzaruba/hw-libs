@@ -14,7 +14,6 @@
 #include "MQTTSettings.h"
 #include "MQTTInfo.h"
 #include "HttpServer.h"
-#include "MqttBuffer.h"
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
 #include "KeyManager.h"
@@ -33,8 +32,10 @@
 #endif
 
 #include "mbed_config.h"
-#include "GSMInterface.h"
+#include "EasyCellularConnection.h"
+#include "CellularCommon.h"
 #include "struct_defaults.h"
+#include "BYZANCE_UBLOX_PPP_CellularSIM.h"
 
 REGISTER_DEBUG(byzance);
 
@@ -67,6 +68,8 @@ Callback<void(bool)>	Byzance::_bin_busy_callback;
 time_t		Byzance::_uptime;
 
 time_t		Byzance::_connected_time;
+
+time_t		Byzance::_connected_counter;
 
 uint32_t 	Byzance::_hook_cnt;
 
@@ -112,7 +115,7 @@ bool					Byzance::_restart_pending = false;
 
 Ticker					Byzance::_ticker;
 
-static GSMInterface *cel;
+static EasyCellularConnection *cel;
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 RFWrapper *rf_phy;
@@ -155,7 +158,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	_server_failed				= 0;
 	_server_refused				= 0;
 
-	Thread::attach_idle_hook(_idle_hook_func);
+	Kernel::attach_idle_hook(_idle_hook_func);
 
 	/*
  	 * INPUTS REGISTRATION
@@ -170,7 +173,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
-	//Thread::wait(500);
+	//ThisThread::sleep_for(500);
 
 
 
@@ -319,6 +322,23 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	} else {
 		__WARNING("launch flag missing\n");
+	}
+
+	/*
+	 * inform user about previous restore
+	 */
+    rc = Configurator::get_restored(&tmp32);
+    if(rc){
+    	ByzanceCore::catastropic_failure();
+    }
+	if(tmp32){
+
+		// flag will be cleared automatically after reporting to Homer
+		__ERROR("previous launch was unsuccessful\n");
+		__ERROR("backup firmware has been automatically restored\n");
+
+	} else {
+		__WARNING("previous launch was successful\n");
 	}
 
 
@@ -575,6 +595,13 @@ Byzance_Err_TypeDef Byzance::get_connected_time(uint32_t* val){
 	return BYZANCE_OK;
 }
 
+Byzance_Err_TypeDef Byzance::get_connected_counter(uint32_t* val){
+
+	*val = _connected_counter;
+
+	return BYZANCE_OK;
+}
+
 Byzance_Err_TypeDef Byzance::get_full_id(char* val){
 	if(_full_id){
 		strcpy(val, _full_id);
@@ -690,6 +717,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 #if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:{
 			rf_phy = new RFWrapper();
+			char mac[] = {11,12,13,14,11,12,0xaa,0xbb};
+			otp_mac_address(mac);
+			rf_phy->set_mac_address((uint8_t*)mac);
 			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
 			lowpan_nwk_struct nwk;
 			KeyManager::instance()->get_network(0, &nwk);
@@ -734,7 +764,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 #endif
 		case NETSOURCE_GSM:
 			if(cel == NULL){
-				cel = new GSMInterface();
+				cel = new EasyCellularConnection();
 				_itf = cel;
 				__DEBUG("GSM interface created\n");
 			}
@@ -765,7 +795,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 		//
 		_itf->set_blocking(false);
-		_itf->attach(_queue.event(_itf_status_changed_event));
+		_itf->attach(_itf_status_changed_event);
 		//queue link connect
 		_queue.call(_link_connect_event);
 	}
@@ -807,6 +837,32 @@ Byzance_Err_TypeDef Byzance::disconnect() {
 NetworkInterface** Byzance::get_itf(){
 
 	return &_itf;
+
+}
+
+const char* Byzance::get_imsi(){
+
+	const char* tm = BYZANCE_UBLOX_PPP_CellularSIM::get_imsi_str();
+
+	if(tm == NULL){
+		return "000000000000000";
+	}
+
+	return tm;
+
+}
+
+
+const char* Byzance::get_iccid(){
+
+	const char* tm = BYZANCE_UBLOX_PPP_CellularSIM::get_iccid_str();
+
+	if(tm == NULL){
+		return "0000000000000000000";
+	}
+
+	return tm;
+
 
 }
 
@@ -879,7 +935,7 @@ void Byzance::feed_watchdog(){
 
 void Byzance::_thread_byzance_function() {
 
-	static message_struct	*msg;
+	static struct_message	*msg;
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
@@ -956,42 +1012,65 @@ void Byzance::_client_msg_thrown(uint32_t code){
 }
 
 void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
-	__TRACE("dispatch _itf_status_changed_event\n");
-	switch(i){
-		case NSAPI_STATUS_LOCAL_UP:
-			__WARNING("***** EVENT = local up\n");
-			_queue.call(_link_up_event);	//queue link up event
+	__TRACE("dispatch _itf_status_changed_event = %d int = %d\n",evt,i);
+	if(evt == NSAPI_EVENT_CONNECTION_STATUS_CHANGE){
+		switch(i){
+			case NSAPI_STATUS_LOCAL_UP:
+				__WARNING("***** EVENT = local up\n");
+				_queue.call(_link_up_event);	//queue link up event
+				break;
+
+			case NSAPI_STATUS_GLOBAL_UP:
+				__WARNING("***** EVENT = global up\n");
+				_queue.call(_link_up_event);	//queue link up event
+				break;
+
+			case NSAPI_STATUS_DISCONNECTED:
+				__WARNING("***** EVENT = disconnected\n");
+				_queue.call(_link_down_event);	//queue link down event
+				// after link disconnection, switch to normal server and reset counters
+				_server_type	= SERVER_TYPE_NORMAL;
+				_server_failed		= 0;
+				_server_refused		= 0;
+				BinManager::set_busy(BIN_COMPONENT_BUFFER,false);
+				BinManager::upload_stop(true);
+				break;
+
+			case NSAPI_STATUS_CONNECTING:
+				__WARNING("***** EVENT = connecting\n");	//do nothing
+				break;
+
+			default:
+				__WARNING("***** EVENT = UNKNOWN\n");
+		}
+
+		_link_status = (nsapi_connection_status)i;
+		_update_rgb_module();
+		// callback for user
+		if(_link_connection_changed_callback){
+			_link_connection_changed_callback.call(_link_status);
+		}
+	}else{
+		switch(evt){
+		case CellularDeviceReady:
+			__TRACE("CellularDeviceReady\n");
 			break;
-
-		case NSAPI_STATUS_GLOBAL_UP:
-			__WARNING("***** EVENT = global up\n");
-			_queue.call(_link_up_event);	//queue link up event
+		case CellularSIMStatusChanged:
+			__TRACE("CellularSIMStatusChanged\n");
 			break;
-
-		case NSAPI_STATUS_DISCONNECTED:
-			__WARNING("***** EVENT = disconnected\n");
-			_queue.call(_link_down_event);	//queue link down event
-			// after link disconnection, switch to normal server and reset counters
-			_server_type	= SERVER_TYPE_NORMAL;
-			_server_failed		= 0;
-			_server_refused		= 0;
-			BinManager::set_busy(BIN_COMPONENT_BUFFER,false);
-			BinManager::upload_stop(true);
+		case CellularRegistrationStatusChanged:
+			__TRACE("CellularRegistrationStatusChanged\n");
 			break;
-
-		case NSAPI_STATUS_CONNECTING:
-			__WARNING("***** EVENT = connecting\n");	//do nothing
+		case CellularRegistrationTypeChanged:
+			__TRACE("CellularRegistrationTypeChanged\n");
 			break;
-
-		default:
-			__WARNING("***** EVENT = UNKNOWN\n");
-	}
-
-	_link_status = (nsapi_connection_status)i;
-	_update_rgb_module();
-	// callback for user
-	if(_link_connection_changed_callback){
-		_link_connection_changed_callback.call(_link_status);
+		case CellularCellIDChanged:
+			__TRACE("CellularCellIDChanged\n");
+			break;
+		case CellularRadioAccessTechnologyChanged:
+			__TRACE("CellularRadioAccessTechnologyChanged\n");
+			break;
+		}
 	}
 
 }
@@ -1034,8 +1113,33 @@ void Byzance::_client_connection_change_event(client_status_t status){
 
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__DEBUG("client connection change - NOW SUBSCRIBED\n");
+
+		uint32_t	confighash = 0;
+		uint32_t	restored = 0;
+		struct_resetsource		reset_source;
+		memset(&reset_source, 0, sizeof(reset_source));
+
+		Configurator::get_confighash(&confighash);
+
+		// report only during first connection
+		if(_connected_counter == 0){
+
+			Configurator::get_restored(&restored);
+
+			// clear restored flag from flash and keep only in RAM
+			if(restored){
+				Configurator::set_restored(0);
+			}
+
+			// flag is automatically cleared from flash and kept only in RAM
+			Watchdog::instance()->get_reset_source(&reset_source);
+
+		}
+
 		//report to homer that client is connected
-		ByzanceReporter::report(REPORT_EVENT_WELCOME);
+		ByzanceReporter::report(REPORT_EVENT_WELCOME, confighash, restored, &reset_source, _connected_counter);
+
+		_connected_counter++;
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
 		__DEBUG("client connection change - NOW REFUSED\n");
@@ -1149,6 +1253,10 @@ void Byzance::_update_rgb_module(){
 	if(_link_status == NSAPI_STATUS_LOCAL_UP || _link_status == NSAPI_STATUS_GLOBAL_UP){
 		if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 			_rgb_module->set(LED_COLOR_GREEN,0b1000000000000);
+		}else if(_client_status == CLIENT_CONNECTION_STATUS_REFUSED){
+			_rgb_module->set(LED_COLOR_ORANGE,0b1001000000000);
+		}else if(_client_status == CLIENT_CONNECTION_STATUS_CONNECTING){
+			//do not change blinking state while connecting
 		}else{
 			_rgb_module->set(LED_COLOR_GREEN,0b1001000000000);
 		}
@@ -1159,8 +1267,8 @@ void Byzance::_update_rgb_module(){
 
 void Byzance::_receive_msg_event(){
 	__TRACE("dispatching _receive_msg_event\n");
-	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-		message_struct* msg;
+	if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED ||  _client_status==CLIENT_CONNECTION_STATUS_CONNECTED){
+		struct_message* msg;
 		do{
 			msg = ByzanceClient::get_message();
 			if(msg != NULL){
@@ -1187,8 +1295,7 @@ void Byzance::_receive_msg_event(){
 void Byzance::_client_connect_event(){
 	__DEBUG("dispatching _client_connect_event\n");
 	__DEBUG("_client_status = %d\n", _client_status);
-	int rc;
-	uint32_t tmp32;
+
 	if((_client_status == CLIENT_CONNECTION_STATUS_DISCONNECTED) || (_client_status == CLIENT_CONNECTION_STATUS_FAILED) || (_client_status == CLIENT_CONNECTION_STATUS_REFUSED)) {
 		__DEBUG("CLIENT is not connected yet\n");
 		worker = ByzanceWorker::init();
@@ -1366,17 +1473,17 @@ void Byzance::_restart_event(time_t time){
 		_time_to_restart = time;
 	}
 	_restart_pending = true;
-	__TRACE("_restart_function called\n");
+	//__TRACE("_restart_function called\n");
 }
 
 void Byzance::_do_restart(){
 	// if there is some Byzance procedure in progress, postpone restart
 	if(BinManager::is_busy()){
-		__WARNING("_restart_follows: some byzance procedure in progress, postpone restart\n");
+		//__WARNING("_restart_follows: some byzance procedure in progress, postpone restart\n");
 		_restart_event(1);
 	// byzance is ready to restart, notify user
 	} else {
-		__INFO("_restart_follows: calling user callback\n");
+		//__INFO("_restart_follows: calling user callback\n");
 		if(_restart_follows_callback){
 			_restart_follows_callback.call();
 		}

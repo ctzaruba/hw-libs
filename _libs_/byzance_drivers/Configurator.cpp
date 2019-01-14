@@ -19,15 +19,15 @@ int Configurator::init(ExtMem* extmem){
 	// load structs
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_ioda));
 	if(rc){
-		__ERROR("init: extmem read error (code=%d)\n", rc);
+		__ERROR("extmem read error (code=%d)\n", rc);
 		return CONFIG_ERROR_MEMORY;
 	}
 
 	rc = set_defaults();
 	if(rc>0){
-		__WARNING("init: some component set to default\n");
+		__WARNING("some component set to default\n");
 	} else if (rc<0){
-		__ERROR("init: some component set to default error\n");
+		__ERROR("some component set to default error\n");
 	}
 
 	// show structs
@@ -161,6 +161,16 @@ int Configurator::set_defaults(bool forced){
 
 			if(_config.lastpart==0xFFFFFFFF){
 				_config.lastpart = DEFAULTS_CONF_LASTPART;
+				correct = 1;
+			}
+
+			if(_config.confighash==0xFFFFFFFF){
+				_config.confighash = DEFAULTS_CONF_CONFIGHASH;
+				correct = 1;
+			}
+
+			if(_config.restored==0xFFFFFFFF){
+				_config.restored = DEFAULTS_CONF_RESTORED;
 				correct = 1;
 			}
 		}
@@ -450,6 +460,34 @@ int Configurator::get_lastpart(uint32_t* val, uint32_t ms){
 	return CONFIG_OK;
 }
 
+int Configurator::get_confighash(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.confighash;
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::get_restored(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.restored;
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
 int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 
 	CONFIGURATOR_UNUSED_MS;
@@ -463,7 +501,11 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.flashflag){
 
+		__DEBUG("updating flashflag from %u to %u\n", _config.flashflag, val);
+
 		_config.flashflag = val;
+
+		// no confighash
 
 		// save it
 		if(save){
@@ -492,15 +534,15 @@ int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.autobackup){
 
+		__DEBUG("updating autobackup from %u to %u\n", _config.autobackup, val);
+
 		_config.autobackup = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -521,15 +563,15 @@ int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.wdenable){
 
+		__DEBUG("updating wdenable from %u to %u\n", _config.wdenable, val);
+
 		_config.wdenable = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -550,15 +592,15 @@ int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.wdtime){
 
+		__DEBUG("updating wdtime from %u to %u\n", _config.wdtime, val);
+
 		_config.wdtime = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -579,15 +621,15 @@ int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.blreport){
 
+		__DEBUG("updating blreport from %u to %u\n", _config.blreport, val);
+
 		_config.blreport = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -608,15 +650,15 @@ int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.netsource){
 
+		__DEBUG("updating netsource from %u to %u\n", _config.netsource, val);
+
 		_config.netsource = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -637,15 +679,15 @@ int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.configured){
 
+		__DEBUG("updating configured from %u to %u\n", _config.configured, val);
+
 		_config.configured = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -666,6 +708,8 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.launched){
 
+		__DEBUG("updating launched from %u to %u\n", _config.launched, val);
+
 		_config.launched = val;
 
 		// save it
@@ -677,6 +721,8 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 	}
+
+	// no confighash
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -695,15 +741,15 @@ int Configurator::set_alias(const char* val, bool save, uint32_t ms){
 	// parameter has changed
 	if(strcmp(val, _config.alias)!=0){
 
+		__DEBUG("updating alias from %u to %u\n", _config.alias, val);
+
 		strcpy(_config.alias, val);
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -724,15 +770,15 @@ int Configurator::set_reconnect(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.reconnect){
 
+		__DEBUG("updating reconnect from %u to %u\n", _config.reconnect, val);
+
 		_config.reconnect = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -753,15 +799,15 @@ int Configurator::set_encryption(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.encryption){
 
+		__DEBUG("updating encryption from %u to %u\n", _config.encryption, val);
+
 		_config.encryption = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -782,15 +828,15 @@ int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.webview){
 
+		__DEBUG("updating webview from %u to %u\n", _config.webview, val);
+
 		_config.webview = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -811,15 +857,15 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.webport){
 
+		__DEBUG("updating webport from %u to %u\n", _config.webport, val);
+
 		_config.webport = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -840,15 +886,15 @@ int Configurator::set_timeoffset(int val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.timeoffset){
 
+		__DEBUG("updating timeoffset from %u to %u\n", _config.timeoffset, val);
+
 		_config.timeoffset = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -869,15 +915,15 @@ int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.timesync){
 
+		__DEBUG("updating timesync from %u to %u\n", _config.timesync, val);
+
 		_config.timesync = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -898,15 +944,15 @@ int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.lowpanbr){
 
+		__DEBUG("updating lowpanbr from %u to %u\n", _config.lowpanbr, val);
+
 		_config.lowpanbr = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -927,6 +973,8 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.restartbl){
 
+		__DEBUG("updating restartbl from %u to %u\n", _config.restartbl, val);
+
 		_config.restartbl = val;
 
 		// save it
@@ -938,6 +986,8 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 	}
+
+	// no confighash
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -956,15 +1006,15 @@ int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.autojump){
 
+		__DEBUG("updating autojump from %u to %u\n", _config.autojump, val);
+
 		_config.autojump = val;
 
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
+		// save is performed inside confighash function
+		rc = set_confighash(save, ms);
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
 		}
 	}
 
@@ -985,7 +1035,74 @@ int Configurator::set_lastpart(uint32_t val, bool save, uint32_t ms){
 	// parameter has changed
 	if(val!=_config.lastpart){
 
+		__DEBUG("updating lastpart from %u to %u\n", _config.lastpart, val);
+
 		_config.lastpart = val;
+
+		// save it
+		if(save){
+			rc = _save_config();
+			if(rc){
+				CONFIGURATOR_MUTEX_UNLOCK;
+				return CONFIG_ERROR_MEMORY;
+			}
+		}
+	}
+
+	// no confighash
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::set_confighash(bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// overflow caused by incrementation
+	if(_config.confighash==0xFFFFFFFF){
+		_config.confighash = DEFAULTS_CONF_CONFIGHASH;
+
+	// normal incrementation
+	} else {
+		_config.confighash++;
+	}
+
+	__DEBUG("confighash is now %u\n", _config.confighash);
+
+	// save it
+	if(save){
+		rc = _save_config();
+		if(rc){
+			CONFIGURATOR_MUTEX_UNLOCK;
+			return CONFIG_ERROR_MEMORY;
+		}
+	}
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::set_restored(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(val!=_config.restored){
+
+		_config.restored = val;
 
 		// save it
 		if(save){
@@ -1032,4 +1149,6 @@ void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
 	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
 	conf->lastpart				= DEFAULTS_CONF_LASTPART;
+	conf->confighash			= DEFAULTS_CONF_CONFIGHASH;
+	conf->restored				= DEFAULTS_CONF_RESTORED;
 }

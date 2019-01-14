@@ -70,7 +70,7 @@ void pre_init(){
 void init(){
 
 	// wait to settle
-	Thread::wait(10000);
+	ThisThread::sleep_for(10000);
 
 	request[0] = COSEM_1_0_01_08_00_255_METER_READING_PA;
 	request[1] = COSEM_1_0_31_07_00_255_CURRENT_L1;
@@ -279,15 +279,12 @@ void loop() {
 					to_computer("some device disconnected, new search is required\n");
 				}
 
-				Thread::wait(50);
-
-				// all devices
-
+				ThisThread::sleep_for(50);
 			}
 
 			// all COSEM'S
+			ThisThread::sleep_for(50);
 
-			Thread::wait(50);
 
 		}
 	}
@@ -297,7 +294,7 @@ void loop() {
 		to_computer("cleared %d unexpected incomming messages\n", rc);
 	}
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(60000);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);

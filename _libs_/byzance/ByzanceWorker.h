@@ -4,7 +4,6 @@
 #include "mbed.h"
 #include "byzance_debug.h"
 #include "support_functions.h"
-#include "MqttBuffer.h"
 #include "ByzanceJson.h"
 #include "ByzanceCore.h"
 #include "struct_worker_result.h"
@@ -17,7 +16,6 @@
 #include "MQTTCommands.h"
 
 #include "byzance_config.h"
-#include "MqttBuffer.h"
 
 #include "picojson.h"
 
@@ -61,7 +59,7 @@ class ByzanceWorker{
 		* \param 
 		* \return
 		*/
-		char process(message_struct* msg_in);
+		char process(struct_message* msg_in);
 
 		~ByzanceWorker(){
 	        instanceFlag = false;

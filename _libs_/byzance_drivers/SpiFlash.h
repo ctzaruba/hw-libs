@@ -58,9 +58,9 @@ COMPATIBLE COMMANDS
 	#define SPIFLASH_ASYNC_READ		1
 	#define SPIFLASH_ASYNC_WRITE	1
 
-	#define SPI_LOCK	_flash_spi->_mutex.lock(osWaitForever)
+	#define SPI_LOCK	_flash_spi->_mutex.trylock_for(osWaitForever)
 	#define SPI_UNLOCK	_flash_spi->_mutex.unlock()
-	#define RTOS_WAIT Thread::wait(1)
+	#define RTOS_WAIT ThisThread::sleep_for(1)
 
 #endif
  

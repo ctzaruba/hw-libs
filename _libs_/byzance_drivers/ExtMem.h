@@ -17,7 +17,7 @@
 	#define EXTMEM_MUTEX_DEFINITION_H	static Mutex _lock
 	#define EXTMEM_MUTEX_DEFINITION_C	Mutex	ExtMem::_lock
 	#define	EXTMEM_MUTEX_LOCK \
-		if(_lock.lock(EXTMEM_MUTEX_TIMEOUT)!=osOK){\
+		if(!_lock.trylock_for(EXTMEM_MUTEX_TIMEOUT)){\
 			return EXTMEM_TIMEOUT;\
 		}
 	#define	EXTMEM_MUTEX_UNLOCK _lock.unlock()

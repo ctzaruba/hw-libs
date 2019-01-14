@@ -45,7 +45,7 @@ void loop(){
 	Console::warn("this is some warning\n");
 	Console::info("this is some info\n");
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 }
 

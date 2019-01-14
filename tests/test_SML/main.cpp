@@ -44,7 +44,7 @@ SML_Message* msgList[3];
 
 void init(){
 
-	//Thread::wait(5000);
+	//ThisThread::sleep_for(5000);
 
 	/*******************************************
 	 *
@@ -220,7 +220,7 @@ void loop() {
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 }
 

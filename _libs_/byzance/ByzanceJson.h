@@ -5,9 +5,9 @@
 #include "ByzanceLogger.h"
 #include "byzance_debug.h"
 #include "byzance_config.h"
-#include "MqttBuffer.h"
 #include "picojson.h"
 #include "error_codes.h"
+#include "struct_message.h"
 
 /**
 * \class ByzanceJson 
@@ -25,7 +25,7 @@ class ByzanceJson {
 		* \param 
 		* \return
 		*/
-		static uint32_t validate(message_struct *msg, picojson::value& json);
+		static uint32_t validate(struct_message *msg, picojson::value& json);
 		
 		/**
 		* show 

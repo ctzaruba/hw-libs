@@ -64,7 +64,7 @@ void loop() {
 		ledBlue		= !ledBlue;
 	}
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 void to_computer(const char* format, ...){

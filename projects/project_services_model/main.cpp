@@ -274,7 +274,7 @@ void init(){
 	 // sSven_segment
 	    seven_segment = new TripleSevenSeg();
 	    seven_segment->is_initialized();
-	    Thread::wait(100);
+	    ThisThread::sleep_for(100);
 	    // PWM driver init
 	    pwm_driver = new TLC59116();
 	    pwm_driver->initialize(X07, X06);     // I2C SDA, I2C SCL
@@ -338,7 +338,7 @@ void init(){
 	glcd->display();
 	glcd2->display();
 	testProgram();
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	//LCD Update
 	lcdUpdate.attach(&updateLCD, 0.1);// LCD update Timer inizialization
 //=======
@@ -515,7 +515,7 @@ void loop(){
  //sendData to pc
  //to_computer("P1:%d:P2:%d:P3:%d:P4:%d:B1:%d:B2:%d:Bikelocked1:%d:Bikelocked2:%d:NFCID1:%s:NFCID2:%s:BustTime:%d:BusPosX:%d:BusPosY:%d:LightsTime:%d:personDetected:%d:TrashCan:%d:FactoryState:%d:Nproducts:%d:Light:%d:Temperature:%d:Humidity:%d:EmergencyStop:%d:\n",Parking1,Parking2,Parking3,Parking4,bicyclePark,bicyclePark2,bicycleLocked,bicycleLocked2,cardID,cardID2,secondsTimerS,busPosX,busPosY,secondsLeftToDimm,personDet,trashEmpty,factoryOn,numberOfElements,l,t,h,emergencyStop);
 
-Thread::wait(50);
+ThisThread::sleep_for(50);
 }
 
 
@@ -784,7 +784,7 @@ void testProgram(){
 	expander[0]->writePin(13,0);
 	expander[0]->writePin(10,0);
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	expander[0]->writePin(0,0);
 	expander[0]->writePin(2,0);
 	expander[0]->writePin(4,0);
@@ -797,10 +797,10 @@ void testProgram(){
 	expander[0]->writePin(9,1);
 	expander[0]->writePin(13,1);
 	expander[0]->writePin(10,1);
-	Thread::wait(900);
+	ThisThread::sleep_for(900);
 	Buzzer.period( 0.0003f );
 	Buzzer.write( 0.5f );
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 	Buzzer.write( 0.0f );
     expander[0]->writePin(10,0);
     expander[0]->writePin(8,0);
@@ -853,7 +853,7 @@ if(emergencyStop!=-1){
 void beepSound(float frec){
 	Buzzer.period( frec );
 	Buzzer.write( 0.5f );
-	Thread::wait(80);
+	ThisThread::sleep_for(80);
 	Buzzer.write( 0.0f );
 	Buzzer.period( 0.0003f );
 

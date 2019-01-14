@@ -77,6 +77,8 @@ void MQTTInfo::target(picojson::value& json_data_incomming){
 
 }
 
+
+
 void MQTTInfo::cpuload(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);
@@ -258,6 +260,28 @@ void MQTTInfo::autojump(picojson::value& json_data_incomming){
 	return;
 }
 
+void MQTTInfo::confighash(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting confighash\n");
+
+	uint32_t tmp32 = 0;
+
+	int rc = Configurator::get_confighash(&tmp32);
+	if(rc){
+		_result.rc = ERROR_CODE_LOCK_ERROR;
+	}else{
+		(*_result.json_out)["confighash"] = picojson::value((double)tmp32);
+
+		__INFO("confighash = %d\n", (int)tmp32);
+
+		_result.rc = ERROR_CODE_OK;
+	}
+	_req_done(&_result);
+	return;
+}
+
 void MQTTInfo::restartbl(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);
@@ -369,6 +393,41 @@ void MQTTInfo::mac(picojson::value& json_data_incomming){
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
 	return;
+
+}
+
+void MQTTInfo::imsi(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+	__TRACE("homer is requesting imsi\n");
+
+	const char *imsi;
+	imsi = Byzance::get_imsi();
+
+	(*_result.json_out)["imsi"] = picojson::value(imsi);
+	__INFO("imsi: %s\n", imsi);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
+}
+
+void MQTTInfo::iccid(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+	__TRACE("homer is requesting iccid\n");
+
+	const char *iccid;
+	iccid = Byzance::get_iccid();
+
+	(*_result.json_out)["iccid"] = picojson::value(iccid);
+	__INFO("iccid: %s\n", iccid);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+
 
 }
 
@@ -824,6 +883,24 @@ void MQTTInfo::revision(picojson::value& json_data_incomming){
 	return;
 }
 
+void MQTTInfo::resetsource(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting resetsource\n");
+
+	char buffer[64];
+	Watchdog::instance()->get_reset_source(buffer);
+
+	(*_result.json_out)["resetsource"] = picojson::value(buffer);
+
+	__INFO("resetsource = %s\n", buffer);
+
+	_result.rc = ERROR_CODE_OK;
+	_req_done(&_result);
+	return;
+}
+
 void MQTTInfo::threads(picojson::value& json_data_incomming){
 
 	UNUSED(json_data_incomming);
@@ -908,6 +985,63 @@ void MQTTInfo::lowpan_credentials(picojson::value& json_data_incomming){
 	_req_done(&_result);
 	return;
 }
+
+
+void MQTTInfo::supply_voltage(picojson::value& json_data_incomming){
+
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting supply_voltage\n");
+
+	float tmp32f = 0.0;
+	Byzance::get_supply_voltage(&tmp32f);
+	(*_result.json_out)["supply_voltage"] = picojson::value((double)tmp32f);
+	__INFO("supply_voltage = %d\n", (double)tmp32f);
+
+		_result.rc = ERROR_CODE_OK;
+
+	_req_done(&_result);
+	return;
+}
+
+void MQTTInfo::vref_int(picojson::value& json_data_incomming){
+
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting vref_int\n");
+
+	float tmp32f = 0.0;
+	Byzance::get_vref_int(&tmp32f);
+	(*_result.json_out)["vref_int"] = picojson::value((double)tmp32f);
+	__INFO("vref_int = %d\n", (double)tmp32f);
+
+		_result.rc = ERROR_CODE_OK;
+
+	_req_done(&_result);
+	return;
+}
+
+void MQTTInfo::core_temp(picojson::value& json_data_incomming){
+
+
+	UNUSED(json_data_incomming);
+
+	__TRACE("homer is requesting core_temp\n");
+
+	float tmp32f = 0.0;
+	Byzance::get_core_temp(&tmp32f);
+	(*_result.json_out)["core_temp"] = picojson::value((double)tmp32f);
+	__INFO("core_temp = %d\n", (double)tmp32f);
+
+		_result.rc = ERROR_CODE_OK;
+
+	_req_done(&_result);
+	return;
+}
+
+
 
 void MQTTInfo::attach_done(void (*function)(worker_result*)) {
 	__TRACE("attaching done callback\n");

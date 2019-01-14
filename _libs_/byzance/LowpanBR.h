@@ -23,7 +23,7 @@
 #include "support_functions.h"
 #include "ethernet_mac_api.h"
 #if BYZANCE_SUPPORTS_ETHERNET
-#include "eth_arch.h"
+//#include "eth_arch.h"
 #include "nat64_dri.h"
 #endif
 #include "net_interface.h"

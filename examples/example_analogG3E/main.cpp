@@ -47,7 +47,7 @@ void loop(){
 	pc.printf("ain pc02 - Y24 = %3.3f% (V)\n", ain_pc02.read());
 	pc.printf("ain pa05 - Y25 = %3.3f% (V)\n", ain_pa05.read());
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 

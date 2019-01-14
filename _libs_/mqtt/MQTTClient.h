@@ -182,8 +182,8 @@ private:
     bool ping_waiting;
     bool cleansession;
 
-    uint32_t _total_bytes_sent;
-    uint32_t _total_bytes_rcvd;
+    static uint32_t _total_bytes_sent;
+    static uint32_t _total_bytes_rcvd;
 
     PacketId packetid;
 

@@ -49,7 +49,7 @@ void pre_init(){
     ledRed		= LED_STATE_ON;
     ledGreen	= LED_STATE_ON;
     ledBlue		= LED_STATE_ON;
-    Thread::wait(100);
+    ThisThread::sleep_for(100);
     ledRed		= LED_STATE_OFF;
 	ledGreen	= LED_STATE_OFF;
 	ledBlue		= LED_STATE_OFF;
@@ -120,7 +120,7 @@ void init(){
 void loop(){
 	/*
 	dbg.printf("Hello world from tested ioda debug\n");
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 	*/
 
 	if(t.read_ms()>1000){
@@ -129,7 +129,7 @@ void loop(){
 		ledBlue		=! ledBlue;
 		//dbg.printf("Hello world from tested ioda debug\n");
 		//connector.write("test connector\n");
-		//Thread::wait(100);
+		//ThisThread::sleep_for(100);
 		t.reset();
 	}
 
@@ -138,7 +138,7 @@ void loop(){
 
 		rc = connector.read(msg);
 		dbg.printf("msg (%d) = %s\n", rc, msg);
-		//Thread::wait(100);
+		//ThisThread::sleep_for(100);
 
 		if(strcmp(msg, "ping")==0){
 			dbg.printf("ping rcvd\n");

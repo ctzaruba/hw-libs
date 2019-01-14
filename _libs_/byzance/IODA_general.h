@@ -15,7 +15,6 @@
 #include "ByzanceSpi.h"
 
 #include "support_functions.h"
-#include "MqttBuffer.h"
 #include "struct_config_ioda.h"
 #include "struct_wifi_module.h"
 #include "struct_binary.h"
@@ -355,13 +354,21 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef get_uptime(uint32_t* val);
 
-	/** Connected time counter
+	/** Connected time
 	 *
-	 * How long is device connected to the Byzance servers
+	 * How long is device connected to the Byzance servers in current connection (in seconds)
 	 *
 	 * \return time
 	 */
 	static Byzance_Err_TypeDef get_connected_time(uint32_t* val);
+
+	/** Connected time counter
+	 *
+	 * How many times was device connected to the Byzance servers from last restart
+	 *
+	 * \return time
+	 */
+	static Byzance_Err_TypeDef get_connected_counter(uint32_t* val);
 
 	/** Get Full ID
 	 *
@@ -451,6 +458,24 @@ class Byzance {
 	 * \return interface
 	 */
 	static NetworkInterface** get_itf();
+
+	/** Get IMSI
+	 *
+	 * Get SIM card International Mobile Subscriber Identity
+	 *
+	 * \return IMSI in ASCII format of 15 digits 
+	 */
+	static const char* get_imsi();
+
+
+	/** Get ICCID 
+	 *
+	 * Get SIM card ICCID
+	 *
+	 * \return ICCID in ASCII format of 18 digits
+	 */
+	static const char* get_iccid();
+
 
 	/** Get IP address
 	 *
@@ -819,6 +844,8 @@ protected:
     static time_t		_uptime;
 
     static time_t		_connected_time;
+
+    static time_t		_connected_counter;
 
     static uint32_t 	_hook_cnt;
 

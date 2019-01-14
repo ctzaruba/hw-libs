@@ -28,13 +28,3 @@ bool client_fill_topics(char* client_id, char** topics){
 
 	return 0;
 }
-
-bool client_clear_buffer(MqttBuffer *buffer){
-	if(buffer->lock() == MQTT_BUFFER_OK){
-		buffer->clear();
-		buffer->unlock();
-		return 0;
-	}
-
-	return 1;
-}

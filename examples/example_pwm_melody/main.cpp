@@ -150,14 +150,14 @@ void loop() {
             pwm.write(0.5f);
         }
 
-        Thread::wait(noteDuration*1000);
+        ThisThread::sleep_for(noteDuration*1000);
         pwm.write(0.0f);
 
 
         float pauseBetweenNotes = noteDuration * 1.30;
 
 
-        Thread::wait(pauseBetweenNotes*1000);
+        ThisThread::sleep_for(pauseBetweenNotes*1000);
 
     }
 
@@ -178,12 +178,12 @@ void loop() {
             pwm.write(0.5f);
         }
 
-        Thread::wait(noteDuration*1000);
+        ThisThread::sleep_for(noteDuration*1000);
 
         pwm.write(0.0f);
 
         float pauseBetweenNotes = noteDuration * 1.30;
-        Thread::wait(pauseBetweenNotes*1000);
+        ThisThread::sleep_for(pauseBetweenNotes*1000);
     }
 
 }

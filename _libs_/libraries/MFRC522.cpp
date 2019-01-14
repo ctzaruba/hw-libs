@@ -311,7 +311,7 @@ uint8_t MFRC522::PCD_CalculateCRC(uint8_t *data, uint8_t length, uint8_t *result
 			return STATUS_TIMEOUT;
 		}
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 	}
 
 	// Stop calculating CRC for new content in the FIFO.
@@ -439,7 +439,7 @@ int MFRC522::PCD_Reset() {
 		}
 
 		// PCD still restarting - unlikely after waiting 50ms, but better safe than sorry.
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 		__ERROR("CommandReg is not cleared\n");
 	}
 
@@ -602,7 +602,7 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 			return STATUS_TIMEOUT;
 		}
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 	}
 
 	__TRACE("***after while***\n");
@@ -956,7 +956,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 				}
 			}
 
-			Thread::wait(1);
+			ThisThread::sleep_for(1);
 
 		} // End of while ( ! selectDone)
 
@@ -996,7 +996,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 			uid->sak = responseBuffer[0];
 		}
 
-		Thread::wait(1);
+		ThisThread::sleep_for(1);
 
 	} // End of while ( ! uidComplete)
 

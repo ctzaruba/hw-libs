@@ -97,7 +97,7 @@ void init(){
 
 void loop() {
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 }
 

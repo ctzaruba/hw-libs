@@ -6,6 +6,12 @@
 #include "ByzanceLogger.h"
 #include "support_functions.h"
 
+/*
+ * USED FOR CONNECTING TWO BOARDS TOGETHER VIA UART
+ *
+ * for example in Garfield
+ */
+
 #define CONNECTOR_MESSAGE_SIZE 512
 
 // CRC for incomming messages is required

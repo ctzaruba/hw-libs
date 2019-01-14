@@ -184,7 +184,7 @@ void loop(){
 	}
 
 
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 }
 
 void to_computer(const char* format, ...){

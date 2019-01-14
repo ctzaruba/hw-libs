@@ -2,6 +2,8 @@
 
 Watchdog* Watchdog::_inst = NULL;
 
+#define CHECK_BIT(var,pos) ((var) & (1<<(pos)))
+
 REGISTER_DEBUG(Watchdog);
 
 Watchdog* Watchdog::instance(){
@@ -22,40 +24,9 @@ Watchdog::Watchdog() {
 
 	__TRACE("constructor\n");
 
-    // capture the cause of the previous reset
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) {
-    	_reset_source |= RESET_SOURCE_IWD;
-    	__TRACE("RCC_FLAG_IWDGRST\n");
-    }
+	memset(&_reset_source, 0, sizeof(_reset_source));
 
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PINRST)) {
-    	_reset_source |= RESET_SOURCE_PIN;
-    	__TRACE("RCC_FLAG_PINRST\n");
-
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST)) {
-    	_reset_source |= RESET_SOURCE_POR;
-    	__TRACE("RCC_FLAG_PORRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST)) {
-    	_reset_source |= RESET_SOURCE_SW;
-    	__TRACE("RCC_FLAG_SFTRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_WWDGRST)) {
-    	_reset_source |= RESET_SOURCE_WWD;
-    	__TRACE("RCC_FLAG_WWDGRST\n");
-    }
-
-    if (__HAL_RCC_GET_FLAG(RCC_FLAG_LPWRRST)) {
-    	_reset_source |= RESET_SOURCE_LOW_POWER;
-    	__TRACE("RCC_FLAG_LPWRRST\n");
-    }
-
-	__HAL_RCC_CLEAR_RESET_FLAGS();
-	__TRACE("flags cleared (cleared)\n");
+	//_reset_source = 0;
 
 }
 
@@ -165,42 +136,112 @@ void Watchdog::service() {
 /**
  *  Get the flag to indicate if the watchdog causes the reset.
  */
-uint8_t Watchdog::caused_reset() {
+void Watchdog::load_reset_source() {
 
-	__TRACE("caused_reset\n");
+	__TRACE("start\n");
 
-    return _reset_source;
-}
+	// https://www.st.com/content/ccc/resource/technical/document/reference_manual/3d/6d/5a/66/b4/99/40/d4/DM00031020.pdf/files/DM00031020.pdf/jcr:content/translations/en.DM00031020.pdf
+	// 6.3.21 RCC clock control & status register (RCC_CSR)
 
-uint8_t Watchdog::caused_reset(char * txt) {
+	uint32_t tmp_rstsrc = 0;
 
-	__TRACE("caused_reset\n");
+	// load 7 highest bits to RAM
+	tmp_rstsrc |= (RCC->CSR & (0x7F<<25));
 
-	switch (_reset_source) {
-		case RESET_SOURCE_PIN:
-			strcpy(txt, "PIN");
-			break;
-		case RESET_SOURCE_POR:
-			strcpy(txt, "POR");
-			break;
-		case RESET_SOURCE_SW:
-			strcpy(txt, "SW");
-			break;
-		case RESET_SOURCE_IWD:
-			strcpy(txt, "IWD");
-			break;
-		case RESET_SOURCE_WWD:
-			strcpy(txt, "WWD");
-			break;
-		case RESET_SOURCE_LOW_POWER:
-			strcpy(txt, "LOW_POWER");
-			break;
-		default:
-			strcpy(txt, "unknown");
-			break;
+	__DEBUG("reset_source = 0x%08X\n", tmp_rstsrc);
+
+	// clear RMVF bit (if some of the 7 highest bits are set)
+	if(RCC->CSR & (0x7F<<25)){
+		__HAL_RCC_CLEAR_RESET_FLAGS();
+		__DEBUG("flags cleared, new RCC->CSR = 0x%08X\n", RCC->CSR);
+	} else {
+		__DEBUG("flags are already clear\n");
 	}
 
-    return _reset_source;
+	// print the cause of the previous reset
+	if (tmp_rstsrc & RCC_CSR_LPWRRSTF) {
+		__DEBUG("RCC_FLAG_LPWRRST\n");
+		_reset_source.lpwr = true;
+	}
+
+	if (tmp_rstsrc & RCC_CSR_WWDGRSTF) {
+		__DEBUG("RCC_FLAG_WWDGRST\n");
+		_reset_source.wwdg = true;
+	}
+
+	if (tmp_rstsrc & RCC_CSR_IWDGRSTF) {
+		__DEBUG("RCC_FLAG_IWDGRST\n");
+		_reset_source.iwdg = true;
+	}
+
+	if (tmp_rstsrc & RCC_CSR_SFTRSTF) {
+		__DEBUG("RCC_FLAG_SFTRST\n");
+		_reset_source.sft = true;
+	}
+
+	if (tmp_rstsrc & RCC_CSR_PORRSTF) {
+		__DEBUG("RCC_FLAG_PORRST\n");
+		_reset_source.por = true;
+	}
+
+	if (tmp_rstsrc & RCC_CSR_PINRSTF) {
+		__DEBUG("RCC_FLAG_PINRST\n");
+		_reset_source.pin = true;
+	}
+
+	if (tmp_rstsrc & RCC_CSR_BORRSTF) {
+		__DEBUG("RCC_FLAG_BOR\n");
+		_reset_source.bor = true;
+	}
+
+}
+
+void Watchdog::get_reset_source(struct_resetsource* src) {
+
+	load_reset_source();
+
+	memcpy(src, &_reset_source, sizeof(struct_resetsource));
+
+}
+
+void Watchdog::get_reset_source(char * txt) {
+
+	__TRACE("caused_reset\n");
+
+	// load to RAM using previous function
+	load_reset_source();
+
+	txt[0] = 0x00;
+
+	// print the cause of the previous reset
+	if (_reset_source.lpwr) {
+		strcat(txt, "LPWR;");
+	}
+
+	if (_reset_source.wwdg) {
+		strcat(txt, "WWDG;");
+	}
+
+	if (_reset_source.iwdg) {
+		strcat(txt, "IWDG;");
+	}
+
+	if (_reset_source.sft) {
+		strcat(txt, "SFT;");
+	}
+
+	if (_reset_source.por) {
+		strcat(txt, "POR;");
+	}
+
+	if (_reset_source.pin) {
+		strcat(txt, "PIN;");
+	}
+
+	if (_reset_source.bor) {
+		strcat(txt, "BOR;");
+	}
+
 }
 
 

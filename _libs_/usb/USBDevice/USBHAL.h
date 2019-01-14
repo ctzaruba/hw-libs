@@ -64,9 +64,15 @@ protected:
     virtual void EP0setupCallback(void){};
     virtual void EP0out(void){};
     virtual void EP0in(void){};
-    virtual void connectStateChanged(unsigned int connected){};
-    virtual void suspendStateChanged(unsigned int suspended){};
-    virtual void SOF(int frameNumber){};
+    virtual void connectStateChanged(unsigned int connected){
+    	UNUSED(connected);
+    };
+    virtual void suspendStateChanged(unsigned int suspended){
+    	UNUSED(suspended);
+    };
+    virtual void SOF(int frameNumber){
+    	UNUSED(frameNumber);
+    };
 
 #if defined(TARGET_NUC472) || defined(TARGET_M451)
     // NUC472/M451 USB doesn't support configuration of the same EP number for IN/OUT simultaneously.

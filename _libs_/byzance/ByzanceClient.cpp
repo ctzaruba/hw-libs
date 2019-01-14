@@ -40,9 +40,9 @@ Callback<void(void)>					ByzanceClient::_msg_rcvd_callback;
 Callback<void(client_status_t)>		ByzanceClient::_connection_change_callback;
 
 
-Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
+Mail<struct_message, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
 Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_SEND_MAIL_SIZE);
-Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
+Mail<struct_message, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
 //Mutex						ByzanceClient::_lock;
 
 bool						ByzanceClient::_connection_active;
@@ -61,13 +61,13 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	_connection_attempts = 0;
 	__DEBUG("number of connection attempts = %d\n", _connection_attempts);
-  
+
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
 	// todo: pořešit priority vláken
 	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048,NULL,"ByzanceClient");
 
-	ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
+	//ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
 
 	_connection_active = false;
 
@@ -139,7 +139,7 @@ void ByzanceClient::thread_connection() {
 
     		__TRACE("thread active but connection not enabled\n");
 
-    		Thread::wait(100);
+    		ThisThread::sleep_for(100);
     		continue;
     	}
 
@@ -178,15 +178,31 @@ void ByzanceClient::thread_connection() {
 			 * CLIENT IS CONNECTED
 			 */
 			if (_client->isConnected()) {
+
+				osEvent evt;
+
+				/*
 				// wait for signal
-				Thread::signal_wait(0, 1000);
-				osEvent evt = _send_mail.get(0);		//get mail without waiting
+				evt = Thread::signal_wait(0, 1000);
+
+				if(evt.status == osEventSignal){
+					__ERROR("signal\n");
+				} else {
+					__ERROR("hovno hovno zlata rybko\n");
+				}
+
+				__ERROR("signals = %d\n", evt.value.signals);
+
+				//ThisThread::flags_wait_any(CLIENT_SIGNAL_INCOMING_MSG);
+				 */
+
+				evt = _send_mail.get(0);		//get mail without waiting
 				while(evt.status == osEventMail) {	//while mail is present
 					__TRACE("incoming mail\n");
-					message_struct *ms = (message_struct*)evt.value.p;
+					struct_message *ms = (struct_message*)evt.value.p;
 					//publish message
 					rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
-					ms->~message_struct();	//call destructor
+					ms->~struct_message();	//call destructor
 					_send_mail.free(ms);		//free mailbox
 					_send_sem.release();	//release semaphore
 					__TRACE("publish returned %d\n", rc);
@@ -211,7 +227,7 @@ void ByzanceClient::thread_connection() {
 					}
 				}
 
-				//Thread::wait(1);
+				//ThisThread::sleep_for(1);
 
 			} else {
 
@@ -240,7 +256,7 @@ void ByzanceClient::thread_connection() {
 						connection_failed(CLIENT_CONNECTION_STATUS_FAILED);
 					}
 					__TRACE("client is destroyed\n");
-					Thread::wait(500);
+					ThisThread::sleep_for(500);
 				} else {
 					__INFO("connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
 
@@ -279,7 +295,7 @@ void ByzanceClient::thread_connection() {
 					}
 				}
 
-				Thread::wait(1);
+				ThisThread::sleep_for(1);
 
 			}
 
@@ -359,7 +375,7 @@ void ByzanceClient::thread_connection() {
     	}
 
     	//__ERROR("**** otocilo se ****\n");
-        Thread::wait(1);
+        ThisThread::sleep_for(1);
     }
 }
 
@@ -430,7 +446,7 @@ void ByzanceClient::destroy_socket(){
 
 		__TRACE("socket destroyed\n");
 
-		Thread::wait(500);
+		ThisThread::sleep_for(500);
 	}
 }
 
@@ -464,13 +480,13 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 					return -cnt;
 				}
 
-				Thread::wait(timeout);
+				ThisThread::sleep_for(timeout);
 
 			} else {
 				send_attempt = 0;
 			}
 
-			Thread::wait(1);
+			ThisThread::sleep_for(1);
 
 		} while(rc);
 
@@ -531,7 +547,7 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 			}
 			return;
 		}
-		message_struct* msg = new(mem) message_struct;	//call constructor
+		struct_message* msg = new(mem) struct_message;	//call constructor
 
 		msg->topic.assign(topic_tmp.substr(pos+1));
 		msg->payload.assign((char*)md.message.payload, md.message.payloadlen);
@@ -550,9 +566,9 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 /*
  * vymaže zprávu z přijímacího mailu
  */
-void ByzanceClient::delete_incomming_msg(message_struct* ms){
+void ByzanceClient::delete_incomming_msg(struct_message* ms){
 	__TRACE("deleting msg from mail\n");
-	ms->~message_struct();
+	ms->~struct_message();
 	_recv_mail.free(ms);
 }
 
@@ -562,7 +578,7 @@ void ByzanceClient::delete_incomming_msg(message_struct* ms){
  *
  * prefix AAAAAAAABBBBBBBBCCCCCCCC/ is added automatically
  */
-int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
+int ByzanceClient::send_message(struct_message* ms, uint32_t timeout){
 
 	if(_connection_status != CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__WARNING("not connected or subscribed yet\n");
@@ -578,14 +594,18 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 		return -2;
 	}
 
-	message_struct* msg = new(mem) message_struct;	//call constructor to init strings
+	struct_message* msg = new(mem) struct_message;	//call constructor to init strings
 	msg->payload = ms->payload;		//fill mail
 	msg->topic = _client_id;
 	msg->topic += "/";
 	msg->topic+=ms->topic;
 	_send_mail.put(msg);				//send mail
+
+	/*
 	_thread_connection->signal_set(CLIENT_SIGNAL_INCOMING_MSG);	//set signal
 	__TRACE("signal set\n");
+	*/
+
 	return 0;
 /*
 	if(_lock.lock(timeout)!=osOK){
@@ -623,7 +643,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	_lock.unlock();
 
-	Thread::wait(1);
+	ThisThread::sleep_for(1);
 
 	return rc;
 	*/
@@ -633,11 +653,11 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
  * Vrací pointer, pokud je nějaká zpráva k přečtení
  * jinak vrací NULL
  */
-message_struct* ByzanceClient::get_message(uint32_t timeout){
+struct_message* ByzanceClient::get_message(uint32_t timeout){
 	__TRACE("picking from mail\n");
 	osEvent evt = _recv_mail.get(timeout);
 	if(evt.status == osEventMail){
-		return (message_struct*) evt.value.p;
+		return (struct_message*) evt.value.p;
 	}
 	return NULL;
 }
@@ -715,8 +735,10 @@ osPriority ByzanceClient::get_priority(void){
 	return _thread_connection->get_priority();
 }
 
+/*
 void ByzanceClient::socket_changed(void){
 	//__ERROR("CLIENT_SOCKET_CHANGED\n");
 
 	_thread_connection->signal_set(CLIENT_SIGNAL_SOCKET_CHANGED);
 }
+*/

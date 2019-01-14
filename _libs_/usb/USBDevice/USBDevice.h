@@ -145,7 +145,12 @@ public:
     * @param buf buffer received on endpoint 0
     * @param length length of this buffer
     */
-    virtual void USBCallback_requestCompleted(uint8_t * buf, uint32_t length) {};
+    virtual void USBCallback_requestCompleted(uint8_t * buf, uint32_t length) {
+
+    	UNUSED(buf);
+    	UNUSED(length);
+
+    };
 
     /*
     * Called by USBDevice layer. Set configuration of the device.
@@ -153,7 +158,12 @@ public:
     *
     * @param configuration Number of the configuration
     */
-    virtual bool USBCallback_setConfiguration(uint8_t configuration) { return false; };
+    virtual bool USBCallback_setConfiguration(uint8_t configuration) {
+
+    	UNUSED(configuration);
+
+    	return false;
+    };
 
     /*
      * Called by USBDevice layer. Set interface/alternate of the device.
@@ -162,7 +172,13 @@ public:
      * @param alternate Number of the alternate to be configured
      * @returns true if class handles this request
      */
-    virtual bool USBCallback_setInterface(uint16_t interface, uint8_t alternate) { return false; };
+    virtual bool USBCallback_setInterface(uint16_t interface, uint8_t alternate) {
+
+    	UNUSED(interface);
+    	UNUSED(alternate);
+
+    	return false;
+    };
 
     /*
     * Get device descriptor.

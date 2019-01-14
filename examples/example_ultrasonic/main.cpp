@@ -38,7 +38,7 @@ void loop() {
 		pc.printf("Distance = %d cm\n", distance_cm);
 	}
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 }
 
 

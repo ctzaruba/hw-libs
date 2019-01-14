@@ -88,7 +88,7 @@ int MQTTSocket::read(unsigned char* buffer, int len, int timeout) {
 				break;
 			}else{	//error - would block
 				__TRACE("reading would block, waiting\n");
-				Thread::wait(50);	//wait and try it once again
+				ThisThread::sleep_for(50);	//wait and try it once again
 			}
 		}else{	//data were read
 			__INFO("read %d bytes in time %d\n",rc,t.read_ms());
@@ -127,7 +127,7 @@ int MQTTSocket::write(unsigned char* buffer, int len, int timeout) {
 				break;
 			}else{
 				__TRACE("sending would block, waiting\n");
-				Thread::wait(50);
+				ThisThread::sleep_for(50);
 			}
 		}else{
 			__INFO("sending %d bytes in time %d\n",bytes,t.read_ms());

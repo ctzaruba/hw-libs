@@ -96,38 +96,38 @@ void Atsense::init(float* offsets, uint8_t phases){
 	// Step 4 - Release the internal reset
 	write_cmd(ATSENSE_SOFT_NRESET, ATSENSE_SOFT_NRESET_RELEASE);
 	__ERROR("Step 4 finished\n");
-	Thread::wait(50);
+	ThisThread::sleep_for(50);
 
 	// Step 5 - If used, start the VDDA regulator
 	write_cmd(ATSENSE_ANA_CTRL, ATSENSE_ANA_CTRL_ONLDO_ON);
 	__ERROR("Step 5 finished\n");
-	Thread::wait(50);
+	ThisThread::sleep_for(50);
 
 	// Step 6 - Start the analog BIAS generator
 	write_cmd(ATSENSE_ANA_CTRL, ATSENSE_ANA_CTRL_ONLDO_ON | ATSENSE_ANA_CTRL_ONBIAS_ON);
 	__ERROR("Step 6 finished\n");
-	Thread::wait(50);
+	ThisThread::sleep_for(50);
 
 
 	// Step 7 - If used, start the voltage reference
 	write_cmd(ATSENSE_ANA_CTRL, ATSENSE_ANA_CTRL_ONLDO_ON | ATSENSE_ANA_CTRL_ONREF_ON | ATSENSE_ANA_CTRL_ONBIAS_ON);
 	__ERROR("Step 7 finished\n");
-	Thread::wait(200);	// minimum 100ms
+	ThisThread::sleep_for(200);	// minimum 100ms
 
 	// step 7.5
 	write_cmd(ATSENSE_ATCFG, ATSENSE_ATCFG_MSB_32 | ATSENSE_ATCFG_OSR_64);
 	__ERROR("Step 7.5 finished\n");
-	Thread::wait(50);
+	ThisThread::sleep_for(50);
 
 	// Step 8 - Enable the interrupts
 	write_cmd(ATSENSE_ITCR, ATSENSE_ITCR_ADC_RDY_EN_ON);
 	__ERROR("Step 8 finished\n");
-	//Thread::wait(50);
+	//ThisThread::sleep_for(50);
 
 	// Step 9 - Enable the output interrupt line
 	write_cmd(ATSENSE_ITOUTCR, ATSENSE_ITOUTCR_ADC_RDY_OUT_ON);
 	__ERROR("Step 9 finished\n");
-	//Thread::wait(50);
+	//ThisThread::sleep_for(50);
 
 	// Step 10
 
@@ -135,33 +135,33 @@ void Atsense::init(float* offsets, uint8_t phases){
 	// not used in this design
 	// channel I0 ON with gain x8
 	write_cmd(ATSENSE_SDI0, 0x31);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 	*/
 
 	//channel I1 ON with gain x8
 	write_cmd(ATSENSE_SDI1, ATSENSE_SDI1_ADC_GAINX8 | ATSENSE_SDI1_ONADC_ON);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 
 	//channel V1 ON
 	write_cmd(ATSENSE_SDV1, ATSENSE_SDV1_ONADC_ON);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 
 #if !SINGLE_PHASE
 	// channel I2 ON with gain x8
 	write_cmd(ATSENSE_SDI2, ATSENSE_SDI2_ADC_GAINX8 | ATSENSE_SDI2_ONADC_ON);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 
 	// channel V2 ON
 	write_cmd(ATSENSE_SDV2, ATSENSE_SDV2_ONADC_ON);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 
 	// channel I3 ON with gain x8
 	write_cmd(ATSENSE_SDI3, ATSENSE_SDI3_ADC_GAINX8 | ATSENSE_SDI3_ONADC_ON);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 
 	// channel V3 ON
 	write_cmd(ATSENSE_SDV3, ATSENSE_SDV3_ONADC_ON);
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 #endif
 
 	__ERROR("Step 10 finished\n");
@@ -369,7 +369,7 @@ void Atsense::thread_function(void){
 
 
 #else
-	Thread::wait(10);
+	ThisThread::sleep_for(10);
 #endif
 
 	}

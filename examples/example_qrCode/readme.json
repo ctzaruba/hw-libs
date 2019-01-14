@@ -1,0 +1,10 @@
+{
+  "name":"qrCode example",
+  "description":"This example shows how to generate a qrCode and show it in the computer",
+  "version": "1.0.0",
+  "date": "1.1.2018",
+  "category": "examples",
+  "targets": [
+    "BYZANCE_IODAG3E"
+  ]
+}

@@ -147,7 +147,7 @@ void loop(){
 	#endif
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 
 	Byzance::get_supply_voltage(&tmpf);
 	to_computer("main: supply_voltage: %f\n", tmpf);

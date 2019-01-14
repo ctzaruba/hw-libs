@@ -122,7 +122,7 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 	//switch off motors
 	if(_running_direction){	//running up
 		_motor_top->stop();	//stop top motor
-		__TRACE("stopping top motor\n");
+		__INT_LOG("stopping top motor\n");
 		if(overlap > 0.001){	//break bottom motor with delay
 			__INT_LOG("powering on bottom motor with delay %f\n",overlap);
 			_stop_timeout.attach(callback(this,&MotorsManager::_motor_bot_power_on_wrap), overlap );
@@ -134,10 +134,10 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
 		_motor_bot->stop();	//break top motor
 		__INT_LOG("stopping bottom motor\n");
 		if(overlap > 0.001){	//break bottom motor with delay
-			__TRACE("powering on top motor with delay %f\n",overlap);
+			__INT_LOG("powering on top motor with delay %f\n",overlap);
 			_stop_timeout.attach(callback(this,&MotorsManager::_motor_top_power_on_wrap), overlap );
 		}else{
-			__TRACE("powering on top motor now\n",overlap);
+			__INT_LOG("powering on top motor now\n",overlap);
 			_motor_top->power_on();
 		}
 	}
@@ -147,7 +147,7 @@ void MotorsManager::stop(float overlap, Callback<void(void)> done_cb ){
  * Immediately stop both motors. You can be done by any instance.
  */
 void MotorsManager::emergency_stop(){
-	__TRACE("emergency stopping motors");
+	__INT_LOG("emergency stopping motors");
 	_running = MM_MotorsStopped;
 	_gravity_compensation_timeout.detach();
 	_motor_bot->stop();

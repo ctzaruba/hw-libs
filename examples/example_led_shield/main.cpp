@@ -45,7 +45,7 @@ void init(){
     // sSven_segment
 	seven_segment = new TripleSevenSeg();
 	seven_segment->is_initialized();
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 
 	// PWM driver init
 	pwm_driver = new TLC59116();
@@ -73,7 +73,7 @@ void loop(){
 	pwm_driver->set_all_channels(pole);
 
 	// Wait some time
-	Thread::wait(50);
+	ThisThread::sleep_for(50);
 }
 
 

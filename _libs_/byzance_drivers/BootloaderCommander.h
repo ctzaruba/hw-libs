@@ -70,6 +70,7 @@ class BootloaderCommander{
 		static int cmd_fullid(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_launch_reset(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_defaults(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_restored(cmd_type_t type, const char* arg, char* resp);
 
 #if BYZANCE_SUPPORTS_DEVLIST
 		static int cmd_devlist_clear(cmd_type_t type, const char* arg, char* resp);
@@ -111,6 +112,7 @@ class BootloaderCommander{
 		static int cmd_revision(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_autojump(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_lastpart(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_confighash(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_lowpan_credentials(cmd_type_t type, const char* arg, char* resp);
 
 		static int cmd_info(cmd_type_t type, const char* arg, char* resp);
@@ -178,6 +180,8 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_WITHOUT, "launch_reset",		BootloaderCommander::cmd_launch_reset},
 	{COMMAND_TYPE_WITHOUT, "defaults",			BootloaderCommander::cmd_defaults},
 	{COMMAND_TYPE_WITHOUT, "lastpart",			BootloaderCommander::cmd_lastpart},
+	{COMMAND_TYPE_WITHOUT, "confighash",		BootloaderCommander::cmd_confighash},
+	{COMMAND_TYPE_WITHOUT, "restored",			BootloaderCommander::cmd_restored},
 
 #if BYZANCE_SUPPORTS_DEVLIST
 	{COMMAND_TYPE_WITHOUT, "devlist_clear",		BootloaderCommander::cmd_devlist_clear},
@@ -219,7 +223,7 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "revision",					BootloaderCommander::cmd_revision},
 	{COMMAND_TYPE_BOTH, "autojump",					BootloaderCommander::cmd_autojump},
 	{COMMAND_TYPE_BOTH, "lowpan_credentials",		BootloaderCommander::cmd_lowpan_credentials},
-  
+
 #if BYZANCE_SUPPORTS_WIFI
 	{COMMAND_TYPE_BOTH, "wifi_ssid",	BootloaderCommander::cmd_wifi_ssid},
 	{COMMAND_TYPE_BOTH, "wifi_pass",	BootloaderCommander::cmd_wifi_pass},

@@ -54,7 +54,7 @@ uint32_t tmp32 = 0;
 
 void loop(){
 
-	Thread::wait(1000);
+	ThisThread::sleep_for(1000);
 
 
 }

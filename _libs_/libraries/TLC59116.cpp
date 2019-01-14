@@ -37,13 +37,13 @@ uint8_t TLC59116::initialize(PinName sda, PinName scl) {
 
 	_initialized = true;
 
-	Thread::wait(100);
+	ThisThread::sleep_for(100);
 
 	// Set driver to default state.
 	if(reset_sw()){
 		return 3;
 	}
-	Thread::wait(50);
+	ThisThread::sleep_for(50);
 
 	// Set basic control registers
 	reg[0] = 0b10000000 + TLC59116_MODE1;	// Control Register + Starting data register

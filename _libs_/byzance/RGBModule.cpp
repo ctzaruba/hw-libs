@@ -45,9 +45,13 @@ void RGBModule::_update(){
 	_data_protect.release();
 
 	if( sequence & (1 << counter) ){
-		_rgb_bus = _get_color(color);
+		_rgb_bus[0] = _get_color(color)&1;
+		_rgb_bus[1] = _get_color(color)&2;
+		_rgb_bus[2] = _get_color(color)&4;
 	}else{
-		_rgb_bus = _get_color(LED_COLOR_BLACK);
+		_rgb_bus[0] = _get_color(LED_COLOR_BLACK)&1;
+		_rgb_bus[1] = _get_color(LED_COLOR_BLACK)&2;
+		_rgb_bus[2] = _get_color(LED_COLOR_BLACK)&4;
 	}
 	counter++;
 	uint8_t highest_bit=0;

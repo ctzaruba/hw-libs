@@ -25,7 +25,7 @@ void init(){
 	// Display grafical memory
 	glcd->display();
 
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 
 	// Clear graphic memory and display blank page
 	glcd->clear();
@@ -54,7 +54,7 @@ void loop(){
 	// Display changes
 	glcd->display();
 
-	Thread::wait(500);
+	ThisThread::sleep_for(500);
 }
 
 

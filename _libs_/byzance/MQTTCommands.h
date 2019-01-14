@@ -39,6 +39,8 @@
         }                                                   \
 } while(false)
 
+#define UPLOAD_BINARY_PART_SIZE	768
+
 
 /** 
 * \class MQTTCommands
@@ -119,6 +121,7 @@ protected:
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;
 	static uint32_t		_part_index_expected;
+	static uint32_t		_part_index_total;
 
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
@@ -126,8 +129,6 @@ protected:
 	static Callback<void(time_t)>			_restart_function;
 
 	static size_t 		_cmdcount;
-
-	static uint32_t		_lastpart;
 
 private:
     

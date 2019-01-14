@@ -141,7 +141,7 @@ bool Console::send(Logtype_t type, char* data){
 
 	string str = picojson::value(json).serialize();
 
-	message_struct 	msg;
+	struct_message 	msg;
 	msg.topic+="console_out/message";
 	msg.payload = str;
 

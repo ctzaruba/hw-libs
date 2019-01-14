@@ -187,7 +187,7 @@ void MQTTSettings::autobackup(picojson::value& json_data_incomming){
 		// if there is no valid backup, autobackup cannot be disabled
 		BinManager::get_state(BIN_COMPONENT_BACKUP, &state);
 		if(state!=BINSTRUCT_STATE_VALID){
-			_result.rc = ERROR_CODE_COMMAND_BACKUP_MISSING;
+			_result.rc = ERROR_CODE_SETTINGS_BACKUP_MISSING;
 			// enable autobackup for response
 			val = 1;
 		}

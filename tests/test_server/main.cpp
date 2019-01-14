@@ -29,7 +29,7 @@ int main() {
 
     EthernetInterface eth;
 
-    //Thread::wait(1000);
+    //ThisThread::sleep_for(1000);
 
     do{
     	rc = eth.connect();
@@ -42,7 +42,7 @@ int main() {
 
     } while(rc);
 
-    //Thread::wait(1000);
+    //ThisThread::sleep_for(1000);
 
     pc1.printf(">>> jsme pripojeni\n");
 

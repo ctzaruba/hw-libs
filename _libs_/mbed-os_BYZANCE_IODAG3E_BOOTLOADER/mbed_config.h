@@ -22,17 +22,25 @@
 #define __MBED_CONFIG_DATA__
 
 // Configuration parameters
-#define MBED_CONF_DRIVERS_UART_SERIAL_RXBUF_SIZE      256              // set by library:drivers
-#define MBED_CONF_DRIVERS_UART_SERIAL_TXBUF_SIZE      256              // set by library:drivers
-#define MBED_CONF_PLATFORM_STDIO_CONVERT_TTY_NEWLINES 0                // set by library:platform
-#define MBED_CONF_PLATFORM_DEFAULT_SERIAL_BAUD_RATE   9600             // set by library:platform
-#define MBED_CONF_PLATFORM_STDIO_CONVERT_NEWLINES     0                // set by library:platform
-#define MBED_CONF_PLATFORM_FORCE_NON_COPYABLE_ERROR   0                // set by library:platform
-#define HSE_VALUE                                     25000000         // set by target:BYZANCE_IODAG3E_BOOTLOADER
-#define MBED_CONF_PLATFORM_STDIO_BAUD_RATE            9600             // set by library:platform
-#define CLOCK_SOURCE                                  USE_PLL_HSE_XTAL // set by target:BYZANCE_IODAG3E_BOOTLOADER
-#define MBED_CONF_PLATFORM_STDIO_BUFFERED_SERIAL      0                // set by library:platform
-#define CLOCK_SOURCE_USB                              1                // set by target:BYZANCE_IODAG3E_BOOTLOADER
-#define MBED_CONF_PLATFORM_STDIO_FLUSH_AT_EXIT        1                // set by library:platform
+#define CLOCK_SOURCE                                      USE_PLL_HSE_XTAL                                                               // set by target:BYZANCE_IODAG3E_BOOTLOADER
+#define CLOCK_SOURCE_USB                                  1                                                                              // set by target:BYZANCE_IODAG3E_BOOTLOADER
+#define HSE_VALUE                                         25000000                                                                       // set by target:BYZANCE_IODAG3E_BOOTLOADER
+#define MBED_CONF_DRIVERS_UART_SERIAL_RXBUF_SIZE          256                                                                            // set by library:drivers
+#define MBED_CONF_DRIVERS_UART_SERIAL_TXBUF_SIZE          256                                                                            // set by library:drivers
+#define MBED_CONF_PLATFORM_DEFAULT_SERIAL_BAUD_RATE       9600                                                                           // set by library:platform
+#define MBED_CONF_PLATFORM_ERROR_ALL_THREADS_INFO         0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_ERROR_DECODE_HTTP_URL_STR      "\nFor more info, visit: https://armmbed.github.io/mbedos-error/?error=0x%08X" // set by library:platform
+#define MBED_CONF_PLATFORM_ERROR_FILENAME_CAPTURE_ENABLED 0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_ERROR_HIST_ENABLED             0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_ERROR_HIST_SIZE                4                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_FORCE_NON_COPYABLE_ERROR       0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_MAX_ERROR_FILENAME_LEN         16                                                                             // set by library:platform
+#define MBED_CONF_PLATFORM_POLL_USE_LOWPOWER_TIMER        0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_STDIO_BAUD_RATE                9600                                                                           // set by library:platform
+#define MBED_CONF_PLATFORM_STDIO_BUFFERED_SERIAL          0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_STDIO_CONVERT_NEWLINES         0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_STDIO_CONVERT_TTY_NEWLINES     0                                                                              // set by library:platform
+#define MBED_CONF_PLATFORM_STDIO_FLUSH_AT_EXIT            1                                                                              // set by library:platform
+#define MBED_MEM_TRACING_ENABLED                          0                                                                              // set by library:platform
 
 #endif

@@ -188,16 +188,16 @@ void RollerManager::thread_function(void){
 	piezo->period_us(336);
 
 	piezo->write(0.5);
-	Thread::wait(250);
+	ThisThread::sleep_for(250);
 	piezo->write(0.0);
-	Thread::wait(250);
+	ThisThread::sleep_for(250);
 	piezo->write(0.5);
-	Thread::wait(250);
+	ThisThread::sleep_for(250);
 	piezo->write(0.0);
 
 
 	//init and handle barcode reader
-	br = new EM1300(CLV_EM1300_PIN_TX,CLV_EM1300_PIN_RX);
+	br = new EM1300(CLV_EM1300_PIN_TX, CLV_EM1300_PIN_RX);
 	if(br->get_state()){
 		_handle_error_event(ROLLER_ERROR_BARCODE_READER_INIT);
 		__ERROR("barcode reader init error %d\n",br->get_state());
@@ -263,63 +263,51 @@ void RollerManager::start_poster_change(int8_t poster_count){
  * logic level on MCU goes from 1 to 0
  */
 void RollerManager::button_pushed(uint8_t but){
-	__INT_LOG("released button %d\n",but);
+	__INT_LOG("Pushed button %d\n",but);
 	switch(but){
-	case RMControllerONOFF:
-		__INFO("powering off motors\n");
-		mm1.power_on();
-	break;
+		case RMControllerDOWN:
 
-	case RMControllerDOWN:
-		__INT_LOG("running motors down\n");
-		if(!rm->get_state(RMControllerMAN)){
-			if(!rm->get_state(RMControllerONOFF)){
-				mm1.run_down(50.0);
+			if(!rm->get_state(RMControllerMAN)){
+				__INT_LOG("running motors down\n");
+					mm1.run_down(50.0);
+			}else{
+				__INT_LOG("Run poster DOWN.\n");
+				pm.poster_down();
 			}
-		}else{
-			pm.poster_down();
-		}
-	break;
+		break;
 
-	case RMControllerUP:
-		if(!rm->get_state(RMControllerMAN)){
-			if(!rm->get_state(RMControllerONOFF)){
+		case RMControllerUP:
+			if(!rm->get_state(RMControllerMAN)){
+				__INT_LOG("running motors down\n");
 				mm1.run_up(50.0);
+			}else{
+				__INT_LOG("Run poster UP.\n");
+				pm.poster_up();
 			}
-		}else{
-			pm.poster_up();
-		}
-		__INFO("running up\n");
-	break;
+		break;
 
-	case RMControllerMAN:
-		__INT_LOG("Button MANUAL: manual active\n");
-		pm.unlock_mm();
-		mm1.lock();
-		poster_changing = false;
-	break;
+		case RMControllerMAN:
+			__INT_LOG("Button MANUAL: manual active\n");
+			pm.unlock_mm();
+			mm1.lock();
+			poster_changing = false;
+		break;
 
-	case RMControllerXX:
-#if CLV_HW_REVISION == CLV_180711
-		__INFO("emergency stopping\n");
-		mm1.emergency_stop();
+		case RMControllerXX:
+			__INT_LOG("Button BRAKE: ");
 
-#elif CLV_HW_REVISION == CLV_181018
-		__INT_LOG("Button BRAKE: ");
+			// Manual mode switch = 1  -> LED in OC is lighting -> logic level on MCU is 0
+			if(!rm->get_state(RMControllerMAN)){
+				// Brake switch = 1 -> brake active -> LED in OC is lighting -> logic level on MCU is 0
+				mm1.power_on();
+				__INT_LOG("turn ON\n");
+			} else {
+				__INT_LOG("available in manual mode only\n");
+			}
+		break;
 
-		// Manual mode switch = 1  -> LED in OC is lighting -> logic level on MCU is 0
-		if(!rm->get_state(RMControllerMAN)){
-			// Brake switch = 1 -> brake active -> LED in OC is lighting -> logic level on MCU is 0
-			mm1.power_on();
-			__INT_LOG("turn ON\n");
-		} else {
-			__INT_LOG("available in manual mode only\n");
-		}
-#endif
-	break;
-
-	default:
-		__INT_LOG("unknown button\n");
+		default:
+			__INT_LOG("unknown button\n");
 	}
 }
 
@@ -328,66 +316,54 @@ void RollerManager::button_pushed(uint8_t but){
  * logic level on MCU goes from 1 to  0
  */
 void RollerManager::button_released(uint8_t but){
-	__INT_LOG("released button %d\n",but);
+	__INT_LOG("Released button %d\n",but);
 	switch(but){
-	case RMControllerONOFF:
-		__INT_LOG("powering on motors\n");
-		mm1.power_off();
+		case RMControllerDOWN:
+		case RMControllerUP:
+			if(!rm->get_state(RMControllerMAN)){
+				__INT_LOG("stopping motors\n");
+				mm1.stop();
 
-	break;
-
-	case RMControllerDOWN:
-	case RMControllerUP:
-		if(!rm->get_state(RMControllerMAN)){
-			__INT_LOG("stopping motors\n");
-			mm1.stop();
-#if CLV_HW_REVISION == CLV_181018
-			// Manual mode switch = 1  -> LED in OC is lighting -> logic level on MCU is 0
-			if(!rm->get_state(RMControllerXX)){
-				// Brake switch = 1 -> brake active -> LED in OC is lighting -> logic level on MCU is 0
-				mm1.power_on();
-				__INT_LOG("turn brake ON\n");
-			} else {
-				mm1.power_off();
-				__INT_LOG("turn brake OFF\n");
+				// Manual mode switch = 1  -> LED in OC is lighting -> logic level on MCU is 0
+				if(!rm->get_state(RMControllerXX)){
+					// Brake switch = 1 -> brake active -> LED in OC is lighting -> logic level on MCU is 0
+					mm1.power_on();
+					__INT_LOG("turn brake ON\n");
+				} else {
+					mm1.power_off();
+					__INT_LOG("turn brake OFF\n");
+				}
 			}
-#endif
-		}
-	break;
+		break;
 
-	case RMControllerMAN:
-		__INT_LOG("Button MANUAL: automatic active\n");
-		mm1.unlock();
-		if(br->get_state() == EM1300_CONFIGURED){
-			pm.lock_mm();
-			poster_changing = true;
-			evt.call(this, &RollerManager::calibrate_wrap);
-		}else{
-			__INT_LOG("cant lock poster manager - barcode reader not properly initiated\n");
-		}
+		case RMControllerMAN:
+			__INT_LOG("Button MANUAL: automatic active\n");
+			mm1.unlock();
+			if(br->get_state() == EM1300_CONFIGURED){
+				pm.lock_mm();
+				poster_changing = true;
+				evt.call(this, &RollerManager::calibrate_wrap);
+			}else{
+				__INT_LOG("cant lock poster manager - barcode reader not properly initiated\n");
+			}
 
-	break;
+		break;
 
-	case RMControllerXX:
-#if CLV_HW_REVISION == CLV_180711
-		__INT_LOG("already emergency stopped\n");
+		case RMControllerXX:
+			__INT_LOG("Button BRAKE: ");
 
-#elif CLV_HW_REVISION == CLV_181018
-		__INT_LOG("Button BRAKE: ");
+			// Manual mode switch = 1  -> LED in OC is lighting -> logic level on MCU is 0
+			if(!rm->get_state(RMControllerMAN)){
+				// Brake switch = 1 -> brake active -> LED in OC is lighting -> logic level on MCU is 0
+				mm1.power_off();
+				__INT_LOG("turn OFF\n");
+			} else {
+				__INT_LOG("available in manual mode only\n");
+			}
+		break;
 
-		// Manual mode switch = 1  -> LED in OC is lighting -> logic level on MCU is 0
-		if(!rm->get_state(RMControllerMAN)){
-			// Brake switch = 1 -> brake active -> LED in OC is lighting -> logic level on MCU is 0
-			mm1.power_off();
-			__INT_LOG("turn OFF\n");
-		} else {
-			__INT_LOG("available in manual mode only\n");
-		}
-#endif
-	break;
-
-	default:
-		__INT_LOG("unknown button\n");
+		default:
+			__INT_LOG("unknown button\n");
 	}
 }
 

@@ -100,7 +100,7 @@ void init(){
 void loop(){
 	Byzance::get_uptime(&uptime);
 	to_computer("IP=%s, uptime=%d\n", Byzance::get_ip_address(), uptime);
-	Thread::wait(2000);
+	ThisThread::sleep_for(2000);
 
 #if USE_PHOTO_DIODE
 	// Photodiode
@@ -108,9 +108,9 @@ void loop(){
 	sprintf(text_array, "Photodiode: %3.1f%%\n", photo_diod);
 	to_computer(text_array);
 	blocko_photo_diod(photo_diod);
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 	blocko_photo_diod_string(text_array);
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 #endif
 
 #if USE_METEO
@@ -118,9 +118,9 @@ void loop(){
 	t = ms.calcTemp();
 	p = ms.calcPressure();
 	blocko_temp1(t);
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 	blocko_pressure(p);
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 	sprintf(text_array, "Temp1=%3.1f. Pressure=%3.1f\n", t, p);
 	to_computer(text_array);
 
@@ -128,13 +128,13 @@ void loop(){
 	t = sht.readTemp();
 	h = sht.readHumidity();
 	blocko_temp2(t);
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 	blocko_humidity(h);
-	Thread::wait(20);
+	ThisThread::sleep_for(20);
 	sprintf(text_array, "Temp2=%3.1f. Humidity=%3.1f\n", t, h);
 	to_computer(text_array);
 
-	Thread::wait(2000);
+	ThisThread::sleep_for(2000);
 #endif
 
 }

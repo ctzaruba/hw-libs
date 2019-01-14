@@ -35,7 +35,7 @@ extern void bootloader_print(const char* format, ...);
 	#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
 	#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
 	#define	CONFIGURATOR_MUTEX_LOCK \
-		if(_lock.lock(ms)!=osOK){\
+		if(!_lock.trylock_for(ms)){\
 			__ERROR("config variable was not locked\n");\
 			return CONFIG_ERROR_BUSY;\
 		}
@@ -86,6 +86,12 @@ class Configurator {
 		static int get_restartbl(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_autojump(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_lastpart(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int get_restored(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+
+		/*
+		 * confighash getter is public, setter is private (setting is automatic)
+		 */
+		static int get_confighash(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		/*
 		 * param setters
@@ -109,8 +115,11 @@ class Configurator {
 		static int set_restartbl(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_autojump(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_lastpart(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int set_restored(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 	private:
+
+		static int set_confighash(bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		static	int					_save_config();
 
@@ -126,7 +135,7 @@ class Configurator {
 
 		Configurator(){};
 		~Configurator(){};
-  
+
 };
 
 #endif /* CONFIGURATOR_H */

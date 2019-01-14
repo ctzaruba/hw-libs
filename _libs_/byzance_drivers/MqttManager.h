@@ -37,7 +37,7 @@ typedef enum : int {
 	#define MQTTMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
 	#define MQTTMANAGER_MUTEX_DEFINITION_C	Mutex	MqttManager::_lock
 	#define	MQTTMANAGER_MUTEX_LOCK \
-		if(_lock.lock(ms)!=osOK){\
+		if(!_lock.trylock_for(ms)){\
 			__ERROR(" mutex lock error\n");\
 			return MQTTMGR_ERROR_BUSY;\
 		}

@@ -13,8 +13,8 @@
 
 #include "MQTTSocket.h"
 #include "MQTTClient.h"
+#include "struct_message.h"
 
-#include "MqttBuffer.h"
 #include "picojson.h"
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
@@ -31,8 +31,10 @@
 #define BYZANCE_CLIENT_RECV_MAIL_SIZE 5
 #define CLIENT_TIMEOUT 3000
 
+/*
 #define CLIENT_SIGNAL_SOCKET_CHANGED	0x01
 #define CLIENT_SIGNAL_INCOMING_MSG		0x02
+*/
 
 /**
  * CONNECTION TYPE
@@ -152,7 +154,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-		static int send_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
+		static int send_message(struct_message* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
 		/**
 	     * Recieve message from homer
@@ -161,7 +163,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static message_struct* get_message(uint32_t timeout=0);
+	    static struct_message* get_message(uint32_t timeout=0);
 
 	    /**
 	     * Buffer overflow callback
@@ -242,7 +244,7 @@ class ByzanceClient {
 	    static uint32_t get_max_stack(void);
 	    static Thread::State get_state(void);
 	    static osPriority get_priority(void);
-	    static void delete_incomming_msg(message_struct* ms);
+	    static void delete_incomming_msg(struct_message* ms);
 
 	protected:
 
@@ -299,15 +301,6 @@ class ByzanceClient {
 		static void thread_connection();
 
 		/**
-	     * TO DO 
-		 * 
-		 * \param  
-		 * \param
-	     * \return
-		 */
-		static int send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout);
-
-		/**
 	     * TO DO
 		 *
 		 * \param
@@ -356,7 +349,7 @@ class ByzanceClient {
 	    /*
 	     * mail_box can hold up to BYZANCE_CLIENT_SEND_MAIL_SIZE of message_structs
 	     */
-	    static Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> _send_mail;
+	    static Mail<struct_message, BYZANCE_CLIENT_SEND_MAIL_SIZE> _send_mail;
 
 	    /*
 	     * _send_sem avoids allocation faults in mail_box
@@ -365,7 +358,7 @@ class ByzanceClient {
 	     */
 	    static Semaphore _send_sem;
 
-	    static Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> _recv_mail;
+	    static Mail<struct_message, BYZANCE_CLIENT_RECV_MAIL_SIZE> _recv_mail;
 
 		/**
 	     * TO DO
