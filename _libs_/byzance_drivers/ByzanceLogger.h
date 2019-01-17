@@ -17,6 +17,18 @@ enum DebugLevel_t {
     DEBUG_LEVEL_TRACE = 5
 };
 
+#if !BYZANCE_BOOTLOADER		//only for interrupt logger
+typedef struct {
+	char arg[256];
+	char comp[16];
+	char func[32];
+	int  line;
+
+} interrupt_log_t;
+
+#define INTERRUPTLOGGER_BUFF_LEN 10
+#endif
+
 typedef enum{
 	LOGGER_SOURCE_SERIAL	= 0,
 	LOGGER_SOURCE_USB		= 1,
@@ -25,6 +37,8 @@ typedef enum{
 #define LOGGER_BUFFER_SIZE	256
 
 #define LOGGER_MUTEX_TIMEOUT 100
+
+
 
 #if BYZANCE_BOOTLOADER
 	#define LOGGER_MUTEX_DEFINITION_H
@@ -67,6 +81,11 @@ public:
 	static void new_log(DebugLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...);
 	static void prefix_str(DebugLevel_t lvl, char* prefix);
 
+#if !BYZANCE_BOOTLOADER		//only for interrupt logger
+	static void init_ISR_logger(EventQueue *queue);
+	static uint32_t get_alloc_error();
+#endif
+
 protected:
 
 	static Serial		*_serial;
@@ -87,6 +106,13 @@ protected:
 	LOGGER_MUTEX_DEFINITION_H;
 
 	static void write_to_itf(const char* data);
+
+#if !BYZANCE_BOOTLOADER		//only for interrupt logger
+	static MemoryPool<interrupt_log_t, INTERRUPTLOGGER_BUFF_LEN> *_mpool;
+	static Event<void(interrupt_log_t *p)> *_event;
+	static uint32_t _alloc_error;
+	static void _isr_print(interrupt_log_t *p);
+#endif
 
 private:
 
