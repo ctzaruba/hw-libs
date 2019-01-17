@@ -16,7 +16,7 @@
 typedef struct {
 	char arg[256];
 	char prefix[32];
-} interrupt_log_t;
+} int_log_t;
 
 class InterruptLogger{
 
@@ -29,11 +29,11 @@ public:
 	static uint32_t get_alloc_error();
 
 protected:
-	static MemoryPool<interrupt_log_t, INTERRUPTLOGGER_BUFF_LEN> *_mpool;
-	static Event<void(interrupt_log_t *p)> *_event;
+	static MemoryPool<int_log_t, INTERRUPTLOGGER_BUFF_LEN> *_mpool;
+	static Event<void(int_log_t *p)> *_event;
 	static uint32_t _alloc_error;
 
-	static void _myprint(interrupt_log_t *p);
+	static void _myprint(int_log_t *p);
 
 private:
 	InterruptLogger();
