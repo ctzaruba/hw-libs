@@ -9,30 +9,37 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-bool lamp1 = false;
-bool lamp2 = false;
-bool lamp3 = false;
-
-DigitalOut lamp1_pin(X03);
-DigitalOut lamp2_pin(X05);
-DigitalOut lamp3_pin(X07);
-
-DIGITAL_INPUT(lamp_1, {
-    lamp1 = true;
-})
-
-DIGITAL_INPUT(lamp_2, {
-	lamp2 = true;
-})
-
-DIGITAL_INPUT(lamp_3, {
-	lamp3 = true;
-})
-
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
+
+struct strips_state {
+	uint8_t		header; // padding to %32bit struct
+	uint8_t		strip;	// strip number 0..2
+	uint8_t		value;	// value 0/1
+	uint8_t		effect;	// effect number 0..n
+	uint32_t	color;	// color (6 bytes aligned to right)
+};
+
+Serial		nodemcu(X06, X07); // tx, rx
+
+strips_state lamps;
+
+bool send_update = 0;
+
+// strip, value, effect, color
+MESSAGE_INPUT(strip_input, INTEGER, INTEGER, INTEGER, INTEGER, {
+    to_computer("received message input strip=%d, value=%d, effect=%d, color=0x%08X\n", (int)arg1, (int)arg2, (int)arg3, (unsigned int)arg4);
+
+	lamps.strip		= arg1;
+	lamps.value		= arg2;
+	lamps.effect	= arg3;
+	lamps.color		= arg4;
+
+	send_update = 1;
+
+});
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -57,39 +64,41 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
+	nodemcu.baud(115200);
+
+	// defaults
+	lamps.header	= 0xAA;
+	lamps.strip		= 0x00;
+	lamps.value		= 0x00;
+	lamps.effect	= 0x00;
+	lamps.color		= 0x000000;
+
 	t.start();
 
 }
 
 void loop(){
 
-	if(t.read_ms()>1000){
+	if(t.read_ms()>5000){
 		to_computer("ip=%s\n", Byzance::get_ip_address());
+
 		t.reset();
 	}
 
-	if(lamp1){
-		to_computer("lamp1 request\n");
-		lamp1_pin = true;
-		ThisThread::sleep_for(20);
-		lamp1_pin = false;
-		lamp1 = false;
-	}
+	/*
+	 * send structure over UART to nodeMCU
+	 */
+	if(send_update){
 
-	if(lamp2){
-		to_computer("lamp2 request\n");
-		lamp2_pin = true;
-		ThisThread::sleep_for(20);
-		lamp2_pin = false;
-		lamp2 = false;
-	}
+		to_computer("updating color\n");
 
-	if(lamp3){
-		to_computer("lamp3 request\n");
-		lamp3_pin = true;
-		ThisThread::sleep_for(20);
-		lamp3_pin = false;
-		lamp3 = false;
+		uint8_t *p;
+		p=(uint8_t *)&lamps;
+		for(uint8_t i = 0; i<sizeof(strips_state); i++){
+			nodemcu.putc(*p++);
+		}
+
+		send_update = 0;
 	}
 
 	ThisThread::sleep_for(10);
@@ -112,6 +121,5 @@ void to_computer(const char* format, ...){
 	#endif
 
 }
-
 
 
