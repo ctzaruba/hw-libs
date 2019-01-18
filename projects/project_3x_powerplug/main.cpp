@@ -41,6 +41,10 @@ MESSAGE_INPUT(strip_input, INTEGER, INTEGER, INTEGER, INTEGER, {
 
 });
 
+// strip, value, effect, color
+MESSAGE_OUTPUT(strip_output, INTEGER, INTEGER, INTEGER, INTEGER);
+
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -82,6 +86,13 @@ void loop(){
 	if(t.read_ms()>5000){
 		to_computer("ip=%s\n", Byzance::get_ip_address());
 
+		/*
+		lamps.effect = 3;
+		lamps.color = rand()%0xFFFFFF;
+		lamps.value = !lamps.value;
+		send_update = true;
+		*/
+
 		t.reset();
 	}
 
@@ -97,6 +108,12 @@ void loop(){
 		for(uint8_t i = 0; i<sizeof(strips_state); i++){
 			nodemcu.putc(*p++);
 		}
+
+		/*
+		 * Feedback
+		 */
+		// strip, value, effect, color
+		strip_output(lamps.strip, lamps.value, lamps.effect, lamps.color);
 
 		send_update = 0;
 	}
