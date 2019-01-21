@@ -90,27 +90,34 @@ void loop(){
 	uint8_t circular[RS_MAX_MSG_LEN];					//circular recieving buffer
 	pc.attach(new_char,RawSerial::RxIrq);							//attach interrupt which sets NEW_MSG signal
 
+	uint32_t flags = 0;
+
 	while(1){
 		to.attach_us(timeout_rs,RS_DELAY);			//timeout
-		osEvent evt = Thread::signal_wait(0);		//wait for any signal forever (timeout or new char)
+
+		flags = ThisThread::flags_wait_any(RS_SIGNAL_TIMEOUT | RS_SIGNAL_NEW_CHAR);
+		if(!flags){
+			continue;
+		}
+
 		to.detach();								//detach timeout
-		if (evt.status == osEventSignal){			//if event is signal
-			if(evt.value.signals & RS_SIGNAL_TIMEOUT ){		//signal by timeout
-				if(counter>0){								//if any data
-					RSTransciever::send(circular,counter);	//send it to lowpan
-				}
-				counter=0;
-				ledRed=LED_STATE_OFF;
+
+		if(flags&RS_SIGNAL_TIMEOUT){
+
+			if(counter>0){								//if any data
+				RSTransciever::send(circular,counter);	//send it to lowpan
 			}
-			else if(evt.value.signals & RS_SIGNAL_NEW_CHAR){	//signal by recieving new char
-				ledRed=LED_STATE_ON;
-				NVIC_DisableIRQ(UART4_IRQn);
-				circular[counter]=buffer;						//store char to circular buffer
-				NVIC_EnableIRQ(UART4_IRQn);
-				counter++;									//prepare for next step
-				if(counter>=RS_MAX_MSG_LEN){					//if buffer overflows
-					counter=0;								//set it to zero - this should never happen due to right RS_MAX_MSG_LEN
-				}
+			counter=0;
+			ledRed=LED_STATE_OFF;
+
+		} else if(flags&RS_SIGNAL_NEW_CHAR){
+			ledRed=LED_STATE_ON;
+			NVIC_DisableIRQ(UART4_IRQn);
+			circular[counter]=buffer;						//store char to circular buffer
+			NVIC_EnableIRQ(UART4_IRQn);
+			counter++;									//prepare for next step
+			if(counter>=RS_MAX_MSG_LEN){					//if buffer overflows
+				counter=0;								//set it to zero - this should never happen due to right RS_MAX_MSG_LEN
 			}
 		}
 	}

@@ -115,10 +115,6 @@ void HttpServer::_thread_http_function() {
 		/*
 		 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
 		 */
-
-		//osEvent evt = Thread::signal_wait(0, osWaitForever);
-		//if ((evt.value.signals & THREAD_SIGNAL_SERVER_EVENT) && evt.status == osEventSignal){
-
 		if(ThisThread::flags_wait_any(THREAD_SIGNAL_SERVER_EVENT)){
 
 			__DEBUG("server signal processing\n", rc);
@@ -390,7 +386,7 @@ void HttpServer::_print_request(struct_http_request* r){
 }
 
 void HttpServer::_state_changed(void){
-	_thread_http->signal_set(THREAD_SIGNAL_SERVER_EVENT);
+	_thread_http->flags_set(THREAD_SIGNAL_SERVER_EVENT);
 
 }
 
