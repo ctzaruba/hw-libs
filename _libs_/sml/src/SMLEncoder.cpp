@@ -1527,6 +1527,9 @@ uint16_t SMLEncoder::p_calc_crc(uint8_t* data, uint8_t len){
 
 void SMLEncoder::printBinaryResult(const char* field, SML_Encode_Binary_Result* result) {
 
+	UNUSED(field);
+	UNUSED(result);
+
 	/*
 	uint32_t i;
 

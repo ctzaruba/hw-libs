@@ -1766,7 +1766,6 @@ uint16_t SMLParser::p_calc_crc(uint8_t* data, uint8_t len){
 	uint8_t		tmp	= 0x00;
 
 	for(uint32_t i = 0; i<len; i++) {
-		uint16_t res = 0;
 
 		tmp = data[i];
 
