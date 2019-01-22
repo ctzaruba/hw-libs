@@ -242,7 +242,6 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/ST7565.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/OledDisplaySSD1322.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/iButton.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/libraries/SalesModel.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/Modbus.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/PRO380_Mod.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/HDLC.$(BUILD_TARGET).o
