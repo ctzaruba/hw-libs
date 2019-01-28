@@ -48,6 +48,10 @@ bool RollerManager::is_calibrated(void){
 	return pm.is_calibrated();
 }
 
+bool RollerManager::get_poster_changing(){
+	return poster_changing;
+}
+
 
 // Set new period
 int	RollerManager::set_changer_period(uint32_t period_ms){
@@ -203,6 +207,7 @@ void RollerManager::thread_function(void){
 		__ERROR("barcode reader init error %d\n",br->get_state());
 	}
 	br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
+	if (br->get_state() == EM1300_CONFIGURED) br->lED_sleep(false);
 
 
 	// Poster manager
@@ -218,6 +223,7 @@ void RollerManager::thread_function(void){
 		pm.lock_mm();
 		evt.call_in(2000, this, &RollerManager::calibrate_wrap);
 		poster_changing = true;
+		br->lED_sleep(false);
 	}else{
 		mm1.lock();
 		if(rm->get_state(RMControllerONOFF) && rm->is_connected()){
@@ -246,6 +252,7 @@ void RollerManager::start_poster_change(int8_t poster_count){
 	_cali_failed_cnt = 0;
 	__INFO("Calibration done!!! (poster count=%d)\n\n", poster_count);
 	poster_changing = true;
+	if (br->get_state() == EM1300_CONFIGURED) br->lED_sleep(false);
 
 	// Define default values for poster changing
 	_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_DEFAULT;
@@ -291,6 +298,7 @@ void RollerManager::button_pushed(uint8_t but){
 			pm.unlock_mm();
 			mm1.lock();
 			poster_changing = false;
+			if (br->get_state() == EM1300_CONFIGURED) br->lED_sleep(true);
 		break;
 
 		case RMControllerXX:
@@ -342,6 +350,7 @@ void RollerManager::button_released(uint8_t but){
 			if(br->get_state() == EM1300_CONFIGURED){
 				pm.lock_mm();
 				poster_changing = true;
+				br->lED_sleep(false);
 				evt.call(this, &RollerManager::calibrate_wrap);
 			}else{
 				__INT_LOG("cant lock poster manager - barcode reader not properly initiated\n");
@@ -389,7 +398,11 @@ void RollerManager::new_bc(){
 
 	}else{
 		char pole[32];
-		sprintf(pole, "BC: %s\n", rec->code);
+		 if (strcmp(rec->code,"!99900102;^^^^")==0)				{sprintf(pole,"Led Off\n");}
+		 else if (strcmp(rec->code,"@@@@")==0)							{sprintf(pole, "instruction\n");}
+		 else if (strcmp(rec->code,"^^^^")==0)						{sprintf(pole, "Led ON\n");}
+		 else 																					{sprintf(pole, "BC: %s\n", rec->code);}
+
 		__INT_LOG(pole);
 	}
 	memcpy(&last,rec,sizeof(last));
@@ -398,9 +411,6 @@ void RollerManager::new_bc(){
 	for(uint8_t i = 0; i < rec->len; i++){
 		__INT_LOG("%c",rec->code[i]);
 	}*/
-
-
-
 
 	if(rec != NULL){
 		if(EM1300::ean8_checksum(rec)){
@@ -470,13 +480,3 @@ void 	RollerManager::_handle_error_event(int err){
 	}
 
 }
-
-
-
-
-
-
-
-
-
-

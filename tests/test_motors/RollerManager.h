@@ -90,6 +90,8 @@ public:
 
 	int get_barcode_state();
 
+	bool get_poster_changing();
+
 	int get_internal_error();
 
 

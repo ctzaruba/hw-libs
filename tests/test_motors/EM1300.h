@@ -138,6 +138,27 @@ public:
 		sprintf(ps+p->len,"\0");
 	}
 
+	void lED_sleep(bool status){
+
+
+		 const uint8_t sleeping_sentence[] = "$$$$#99900102;%%%%\0";	//LED off
+		 const uint8_t wakeup_sentence[] = "$$$$%%%%\0";	//LED off
+
+		if(status == true){
+		for(uint16_t i = 0; i< sizeof(sleeping_sentence)-1;i++){
+			while(!_serial->writeable());
+			_serial->putc(sleeping_sentence[i]);
+			}
+		}
+		else {
+			for(uint16_t i = 0; i< sizeof(wakeup_sentence)-1;i++){
+			while(!_serial->writeable());
+			_serial->putc(wakeup_sentence[i]);
+			}
+		}
+
+	}
+
 	int get_state(){
 		return _configuration_state;
 	}
