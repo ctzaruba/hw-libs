@@ -17,25 +17,13 @@ public:
 		_drv2 = 0;
 	}
 
-	void run_clockwise(){
-		_drv1 = 1;
-		_drv2 = 0;
-	}
+	void run_clockwise();
 
-	void run_anticlockwise(){
-		_drv1 = 0;
-		_drv2 = 1;
-	}
+	void run_anticlockwise();
 
-	void disable(){
-		_drv1 = 0;
-		_drv2 = 0;
-	}
+	void disable();
 
-	void break_motor(){
-		_drv1 = 1;
-		_drv2 = 1;
-	}
+	void break_motor();
 
 protected:
 	DigitalOut _drv1;
