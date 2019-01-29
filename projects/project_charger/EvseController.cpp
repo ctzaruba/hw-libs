@@ -35,7 +35,7 @@ int EvseController::start_charging(float current){
 		__ERROR("cp not ready\n");
 		return -2;	//cp not ready
 	}
-	_change_evese_state(EVSE_INITIATING_CHARGE);//_charging_state = EVSE_INITIATING_CHARGE;
+	_change_evese_state(EVSE_INITIATING_CHARGE);
 
 	float max_current = _get_pp_max_current(_pp_state);
 	if(max_current > current){
@@ -59,7 +59,7 @@ int EvseController::stop_charging(){
 		__ERROR("cant stop charging - cp in wrong state\n");
 		return -2;	//cp not ready
 	}
-	_change_evese_state(EVSE_DEINITIATING_CHARGE);//_charging_state = EVSE_DEINITIATING_CHARGE;
+	_change_evese_state(EVSE_DEINITIATING_CHARGE);
 	_p_stop_timeout = _queue.call_in(3000,callback(this,&EvseController::_stop_timeout));
 
 	_pwm = 1.0;
@@ -90,15 +90,15 @@ void EvseController::cancel_charging(){
 	__WARNING("canceling charging\n");
 	if(_p_start_timeout){
 		__TRACE("canceling start timeout");
-		_p_start_timeout = NULL;
 		_queue.cancel(_p_start_timeout);
+		_p_start_timeout = 0;
 	}
 	if(_p_stop_timeout){
 		__TRACE("canceling stop timeout\n");
-		_p_stop_timeout = NULL;
 		_queue.cancel(_p_stop_timeout);
+		_p_stop_timeout = 0;
 	}
-	_change_evese_state(EVSE_NOT_CHARGING);//_charging_state = EVSE_NOT_CHARGING;
+	_change_evese_state(EVSE_NOT_CHARGING);
 	_pwm = 1;
 	_relay = 0;
 }
@@ -130,13 +130,13 @@ int8_t EvseController::get_evse_state(){
 
 void EvseController::_start_timeout(){
 	__ERROR("vehicle init timeout\n");
-	_p_start_timeout = NULL;
+	_p_start_timeout = 0;
 	cancel_charging();
 }
 
 void EvseController::_stop_timeout(){
 	__ERROR("vehicle deinit timeout\n");
-	_p_stop_timeout = NULL;
+	_p_stop_timeout = 0;
 	cancel_charging();
 }
 
@@ -210,15 +210,15 @@ void EvseController::_cp_state_changed(int8_t state){
 
 	if((_charging_state == EVSE_INITIATING_CHARGE) && (state == CP_STATE_C || state == CP_STATE_D)){
 		__INFO("vehicle initiated successfully\n");
-		_p_start_timeout = NULL;
 		_queue.cancel(_p_start_timeout);
-		_change_evese_state(EVSE_CHARGING);//_charging_state = EVSE_CHARGING;
+		_p_start_timeout = 0;
+		_change_evese_state(EVSE_CHARGING);
 		_relay = 1;
 	}else if(_charging_state == EVSE_DEINITIATING_CHARGE && state == CP_STATE_B){
 		__INFO("deinit successfully done\n");
-		_p_stop_timeout = NULL;
 		_queue.cancel(_p_stop_timeout);
-		_change_evese_state(EVSE_NOT_CHARGING);//_charging_state = EVSE_NOT_CHARGING;
+		_p_stop_timeout = 0;
+		_change_evese_state(EVSE_NOT_CHARGING);
 		_relay = 0;
 	}else if(_charging_state == EVSE_CHARGING){
 		//is charging and transit not expected
