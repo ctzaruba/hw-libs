@@ -30,14 +30,23 @@
 #define ROLLERDRIVE_CHANGER_PERIOD_DEFAULT	((uint32_t) 20000)	// ms
 
 
-enum{
+enum RollerError{
 	ROLLER_NO_ERROR = 0,
 	ROLLER_ERROR_BARCODE_READER_INIT = 1,
 	ROLLER_ERROR_CALIBRATION_FAILED_RETRY,
 	ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY,
 	ROLLER_ERROR_NO_BARCODES,
-	ROLLER_ERROR_NO_BOTTOM_STOP
-
+	ROLLER_ERROR_NO_BOTTOM_STOP,
+	ROLLER_ERROR_CHANGER_RANGE_OUT_OF_RANGE,
+	ROLLER_ERROR_CHANGER_PERIOD_OVERFLOW,
+	ROLLER_ERROR_CHANGER_PERIOD_UNDERFLOW,
+	ROLLER_ERROR_START_CALIBRATION_FAILED,
+	ROLLER_ERROR_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER,
+	ROLLER_ERROR_EM1300_CONFIGURATION_TIMEOUT,
+	ROLLER_ERROR_EM1300_WAITING_FOR_REPLY,
+	ROLLER_ERROR_EM1300_SENDING_CONFIG,
+	ROLLER_ERROR_EM1300_READER_NOT_EXIST,
+	ROLLER_ERROR_EM1300_UNIMPLEMENTED_ERROR
 };
 
 /* testovani chyb
@@ -80,17 +89,18 @@ public:
 	bool is_calibrated(void);
 
 	// Set new period
-	int	set_changer_period(uint32_t period_ms);
-	int	set_changer_range(uint8_t start, uint8_t end);
+	RollerError	set_changer_period(uint32_t period_ms);
+	RollerError	set_changer_range(uint8_t start, uint8_t end);
 
 
-	int start_calibration(void);
+	RollerError start_calibration(void);
 
-	void attach_error_cb(Callback<void(int)> func);
+	void attach_error_cb(Callback<void(RollerError)> func);
+	void attach_poster_changed_cb(Callback<void(int)> func);
 
-	int get_barcode_state();
+	RollerError get_barcode_state();
 
-	int get_internal_error();
+	RollerError get_internal_error();
 
 
 protected:
@@ -103,12 +113,13 @@ protected:
 	EventQueue 		evt;
 	bool 			poster_changing;
 	Thread 			_roller_thread;
-	Callback<void(int)> _error_cb;
+	Callback<void(RollerError)> _error_cb;
+	Callback<void(int)> _poster_changed_cb;
 	uint8_t			_cali_failed_cnt;
 
 	uint32_t		_changer_period_ms;
 	int				_changer_poster_start, _changer_poster_end, _changer_now;
-	int 			_internal_error;
+	RollerError 	_internal_error;
 
 
 	void _epic_error_occured(int err);
@@ -147,7 +158,7 @@ protected:
 
 	void calibration_failed();
 
-	void _handle_error_event(int err);
+	void _handle_error_event(RollerError err);
 
 };
 

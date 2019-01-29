@@ -14,7 +14,7 @@
 
 REGISTER_DEBUG(RollerManager);
 
-#define RollerManager_DEBUGGING 1
+#define RollerManager_DEBUGGING 0
 
 #ifdef __INT_LOG
 #undef __INT_LOG
@@ -50,73 +50,96 @@ bool RollerManager::is_calibrated(void){
 
 
 // Set new period
-int	RollerManager::set_changer_period(uint32_t period_ms){
+RollerError	RollerManager::set_changer_period(uint32_t period_ms){
 	__INFO("call set_changer_period(%d)\n", period_ms);
 	if(period_ms < ROLLERDRIVE_CHANGER_PERIOD_MIN){
 		__WARNING("correcting period (underflow)\n");
 		_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MIN;
-		return 1;
+		return ROLLER_ERROR_CHANGER_PERIOD_UNDERFLOW;
 	} else {
 		if(period_ms > ROLLERDRIVE_CHANGER_PERIOD_MAX){
 			__WARNING("correcting period (overflow)\n");
 			_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MAX;
-			return 2;
+			return ROLLER_ERROR_CHANGER_PERIOD_OVERFLOW;
 		}
 	}
 	_changer_period_ms = period_ms;
 
-	return 0;
+	return ROLLER_NO_ERROR;
 }
 
-int	RollerManager::set_changer_range(uint8_t start, uint8_t end){
+RollerError	RollerManager::set_changer_range(uint8_t start, uint8_t end){
 	__INFO("call set_changer_range(%d, %d), cnt=%d\n", start, end, pm.get_poster_count());
 
 	if((start > end) || (start == 0) || (end > pm.get_poster_count())){
-		return 1;
+		return ROLLER_ERROR_CHANGER_RANGE_OUT_OF_RANGE;
 	}
 
 	_changer_poster_start = start;
 	_changer_poster_end = end;
-	return 0;
+	return ROLLER_NO_ERROR;
 }
 
 
 
 
-int RollerManager::start_calibration(void){
-	return pm.calibrate();
+RollerError RollerManager::start_calibration(void){
+	if (pm.calibrate() == POSTER_NO_ERROR){
+		return ROLLER_NO_ERROR;
+	} else {
+		return ROLLER_ERROR_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER;
+	}
 }
 
-void RollerManager::attach_error_cb(Callback<void(int)> func){
+void RollerManager::attach_error_cb(Callback<void(RollerError)> func){
 	_error_cb = callback(func);
 }
 
-int RollerManager::get_barcode_state(){
-	if(br){
-		return br->get_state();
-	}
-	return -1;	//barcode reader does not exist
+void RollerManager::attach_poster_changed_cb(Callback<void(int)> func){
+	_poster_changed_cb = callback(func);
 }
 
-int RollerManager::get_internal_error(){
+RollerError RollerManager::get_barcode_state(){
+	if(br){
+		switch (br->get_state()){
+			case EM1300_CONFIGURED:
+				return ROLLER_NO_ERROR;
+			case EM1300_CONFIGURATION_TIMEOUT:
+				return ROLLER_ERROR_EM1300_CONFIGURATION_TIMEOUT;
+			case EM1300_WAITING_FOR_REPLY:
+				return ROLLER_ERROR_EM1300_WAITING_FOR_REPLY;
+			case EM1300_SENDING_CONFIG:
+				return ROLLER_ERROR_EM1300_SENDING_CONFIG;
+			default:
+				return ROLLER_ERROR_EM1300_UNIMPLEMENTED_ERROR;
+		}
+	}
+
+	// Barcode reader object does not exist
+	return ROLLER_ERROR_EM1300_READER_NOT_EXIST;
+}
+
+RollerError RollerManager::get_internal_error(){
 	return _internal_error;
 }
 
 
 void RollerManager::_epic_error_occured(int err){
-	pm.unlock_mm();
 	__ERROR("epic error (%d) occured on poster manager, unlocking\n",err);
+	pm.unlock_mm();
 	switch(err){
-	case POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT:
-		_handle_error_event(ROLLER_ERROR_NO_BOTTOM_STOP);
-		break;
-	case POSTER_EPIC_ERROR_NO_BARCODE:
-		_handle_error_event(ROLLER_ERROR_NO_BARCODES);
-		break;
-	default:
-		__ERROR("unknown error %d\n",err);
+		case POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT:
+			_handle_error_event(ROLLER_ERROR_NO_BOTTOM_STOP);
+			break;
+		case POSTER_EPIC_ERROR_NO_BARCODE:
+			_handle_error_event(ROLLER_ERROR_NO_BARCODES);
+			break;
+		default:
+			__ERROR("unknown error %d\n",err);
 	}
 }
+
+
 
 void RollerManager::print_logger_error(){
 	__INT_LOG("logger errors: %d\n",InterruptLogger::get_alloc_error());
@@ -166,6 +189,11 @@ void RollerManager::poster_changer(){
 				__WARNING("Changer DOWN error rc=%d\n", rc);
 			}
 		}
+
+		// Call callback with actual poster (motors are running to reach this poster at the moment).
+		if(_poster_changed_cb){
+			_poster_changed_cb.call(_changer_now);
+		}
 	}
 	evt.call_in(_changer_period_ms, this, &RollerManager::poster_changer);
 }
@@ -208,7 +236,7 @@ void RollerManager::thread_function(void){
 	// Poster manager
 	pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
 	pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
-	pm.attach_epic_error_cb(evt.event(callback(this,&RollerManager::_epic_error_occured)));
+	pm.attach_epic_error_cb(evt.event(callback(this, &RollerManager::_epic_error_occured)));
 
 	//init and handle remote controller after power on
 	rm = new RMController(CLV_RM_ONOFF, CLV_RM_DOWN, CLV_RM_UP, CLV_RM_MAN, CLV_RM_CONN, CLV_RM_XX);
@@ -443,32 +471,33 @@ void 	RollerManager::calibration_failed(){
 	}
 }
 
-void 	RollerManager::_handle_error_event(int err){
+void RollerManager::_handle_error_event(RollerError err){
 	switch(err){
-	case ROLLER_ERROR_BARCODE_READER_INIT:
-		//switch internal status
-		_internal_error = ROLLER_ERROR_BARCODE_READER_INIT;
-	break;
-	case ROLLER_ERROR_CALIBRATION_FAILED_RETRY:
-		//do nothing
-	break;
-	case ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY:
-		//switch internal status
-		_internal_error = ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY;
-	break;
-	case ROLLER_ERROR_NO_BARCODES:
-		_internal_error = ROLLER_ERROR_NO_BARCODES;
-		//switch internal status
-	break;
-	case ROLLER_ERROR_NO_BOTTOM_STOP:
-		_internal_error = ROLLER_ERROR_NO_BOTTOM_STOP;
-		//switch internal status
-	break;
+		case ROLLER_ERROR_BARCODE_READER_INIT:
+			//switch internal status
+			_internal_error = ROLLER_ERROR_BARCODE_READER_INIT;
+			break;
+		case ROLLER_ERROR_CALIBRATION_FAILED_RETRY:
+			//do nothing
+			break;
+		case ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY:
+			//switch internal status
+			_internal_error = ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY;
+			break;
+		case ROLLER_ERROR_NO_BARCODES:
+			_internal_error = ROLLER_ERROR_NO_BARCODES;
+			//switch internal status
+			break;
+		case ROLLER_ERROR_NO_BOTTOM_STOP:
+			_internal_error = ROLLER_ERROR_NO_BOTTOM_STOP;
+			//switch internal status
+			break;
+		default:
+			__TRACE("Unhandled error case %d\n", (uint32_t) err);
 	}
 	if(_error_cb){
 		_error_cb.call(err);
 	}
-
 }
 
 

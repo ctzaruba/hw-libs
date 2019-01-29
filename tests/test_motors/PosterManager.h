@@ -29,9 +29,12 @@ enum{
 	POSTERS_CALIBRATION_DONE	//calibration done
 };
 
-enum{
+enum PosterManagerError{
+	POSTER_NO_ERROR,
 	POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT = 1,	//barcode timeout in calibration phase 1
-	POSTER_EPIC_ERROR_NO_BARCODE				//expected barcode not received multiple times
+	POSTER_EPIC_ERROR_NO_BARCODE,				//expected barcode not received multiple times
+	POSTER_EPIC_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER,
+	POSTER_EPIC_STOP_WITHOUT_BARCODE
 };
 
 
@@ -121,7 +124,7 @@ public:
 	/**
 	 * Run calibration proccess.
 	 */
-	int calibrate();
+	PosterManagerError calibrate();
 
 	bool is_calibrated(void);
 

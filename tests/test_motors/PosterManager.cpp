@@ -10,15 +10,14 @@
 #include "byzance_debug.h"
 #include "PosterManager.h"
 #include "InterruptLogger.h"
-constexpr bool CLV_PosterManager_DEBUGGING = true;
-constexpr DebugLevel_t CLV_PosterManager_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 
 REGISTER_DEBUG(CLV_PosterManager);
 
 const char top_stop_bc[] = "99999988\0";
 const char bot_stop_bc[] = "99999995\0";
 
-#define POSTERMANAGER_DEBUGGING 1
+#define POSTERMANAGER_DEBUGGING 0
 
 #ifdef __INT_LOG
 #undef __INT_LOG
@@ -195,9 +194,9 @@ void PosterManager::barcode_received_cb(barcode_t* rec){
 
 					//print barcodes
 					char temp[64];
-					EM1300::print_bc(temp,p);
+					EM1300::print_bc(temp, p);
 					__TRACE("desired barcode '%s'\n",temp);
-					EM1300::print_bc(temp,rec);
+					EM1300::print_bc(temp, rec);
 					__TRACE("found barcode '%s'\n",temp);
 
 					if(*p == *rec){	//found desired barcode
@@ -342,19 +341,19 @@ int PosterManager::unlock_mm(){
 /**
  * Run calibration proccess.
  */
-int PosterManager::calibrate(){
+PosterManagerError PosterManager::calibrate(){
 	//check cal status first
 	__TRACE("calibration requested\n");
 	if(!_mm.is_controlled()){	//motors are owned by somebody else
 		__WARNING("requesting calibration when motors are not controlled by PosterManager\n");
-		return -1;
+		return POSTER_EPIC_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER;
 	}
 	__INFO("Calibrating\n");
 	_poster_cnt = 0;
 	_calibration_phase = POSTERS_PHASE_1;
 	_calibration_timeout.attach(callback(this,&PosterManager::_cali_to), 7.0*POSTER_RATIO);
 	_mm.run_up(50.0);	//try to find bot stop
-	return 0;
+	return POSTER_NO_ERROR;
 }
 bool PosterManager::is_calibrated(void){
 	if(_calibration_phase == POSTERS_CALIBRATION_DONE){
@@ -427,6 +426,7 @@ void PosterManager::_stop_wrapper(){
 			_epic_error_cb.call(POSTER_EPIC_ERROR_NO_BARCODE);
 		}
 	}
+
 	__INT_LOG("without barcode = %d\n",_rolls_without_bc);
 	if(_mm.is_running_down()){		//calibration done
 		__INT_LOG("requesting to stop after setting poster after %d ms\n",_run_time.read_ms());

@@ -33,7 +33,7 @@ typedef struct barcode {
     }
 } barcode_t;
 
-enum{
+enum EM1300Error {
 	EM1300_CONFIGURED = 0,
 	EM1300_CONFIGURATION_TIMEOUT,
 	EM1300_WAITING_FOR_REPLY,
@@ -138,7 +138,7 @@ public:
 		sprintf(ps+p->len,"\0");
 	}
 
-	int get_state(){
+	EM1300Error get_state(){
 		return _configuration_state;
 	}
 
@@ -186,7 +186,7 @@ protected:
 	int _term_counter;
 
 
-	volatile int _configuration_state;
+	volatile EM1300Error _configuration_state;
 
 
 	void _timeout_cb(){
