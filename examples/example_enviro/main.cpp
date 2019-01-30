@@ -6,6 +6,10 @@
 #include "SHT21_ncleee.h"
 #include "NoiseMeter.h"
 
+// HW-1408
+#define SHT_TEMPERATURE_OFFSET		10.67
+#define SHT_HUMIDITY_COEFFICIENT	1.75
+
 #define NUMBER_OF_VALUES 7
 #define LDR_FILTER_COEFF 0.995
 #define UPDATE_PERIOD_MIN	1000			//1 s
@@ -61,6 +65,7 @@ void send_values(uint32_t arr){
 	switch(arr){
 	case ARR_TEMPERATURE:
 		value = sht.readTemp();
+		value -= SHT_TEMPERATURE_OFFSET;
 		if(value > -60.0  && value < 80.0 ){
 			blocko_output("temperature",value);
 		}else{
@@ -69,6 +74,7 @@ void send_values(uint32_t arr){
 		break;
 	case ARR_HUMUDITY:
 		value = sht.readHumidity();
+		value *= SHT_HUMIDITY_COEFFICIENT;
 		if(value >= 0.0 && value <= 100.0){
 			blocko_output("humidity",value);
 		}else{
