@@ -161,6 +161,11 @@ private:
     void enable_interrupts();
     void disable_interrupts();
 
+    // added following 3 functions
+    bool autonego_enabled();
+    bool set_capabilities();
+    bool link_up();
+
     mbed_rtos_storage_thread_t thread_cb;
 #if defined (STM32F767xx) || defined (STM32F769xx) || defined (STM32F777xx)\
     || defined (STM32F779xx)
@@ -172,8 +177,24 @@ private:
     emac_link_state_change_cb_t emac_link_state_cb; /**< Link state change callback */
     EMACMemoryManager *memory_manager; /**< Memory manager */
 
-    uint32_t phy_status;
     int phy_task_handle; /**< Handle for phy task event */
+
+    /*
+     * added following variables
+     */
+    uint32_t	phyreg = 0;
+
+    uint32_t	capabilities_advertised	= 0;
+    uint32_t	capabilities_partner	= 0;
+
+    // variable contains timestamp with initial ms_tick or 0 if autonego is not running
+    uint32_t	autonego_running = 0;
+
+    bool		autonego_done = 0;
+
+    bool		link_previous = 0;
+
+
 };
 
 #endif /* K64F_EMAC_H_ */
