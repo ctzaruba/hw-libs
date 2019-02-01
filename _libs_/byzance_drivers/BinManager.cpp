@@ -23,6 +23,8 @@ BINMANAGER_MUTEX_DEFINITION_C;
 
 Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_changed;
 
+Callback<void(void)>									BinManager::_param_changed;
+
 Callback<void(void)>									BinManager::_led_blink;
 
 Ticker 			BinManager::_ticker;
@@ -1778,6 +1780,11 @@ int BinManager::defaults_component(bin_component_t comp){
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
 	__TRACE("attaching state changed callback\n");
 	_state_changed = callback(function);
+}
+
+void BinManager::attach_param_changed(void (*function)(void)) {
+	__TRACE("attaching param changed callback\n");
+	_param_changed = callback(function);
 }
 
 void BinManager::attach_led_blink(void (*function)(void)) {

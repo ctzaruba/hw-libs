@@ -64,6 +64,27 @@ class Configurator {
 		 */
 		static int set_defaults(bool forced = 0);
 
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+		static void attach_param_changed(void (*function)(void));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_param_changed(T *object, void (T::*member)(void)) {
+			_param_changed.attach(object, member);
+		}
+
 		/*
 		 * param getters
 		 */
@@ -130,6 +151,9 @@ class Configurator {
 		static	struct_config_ioda	_config;
 
 		static bool 				_initialised;
+
+		// some setting has changed
+		static Callback<void(void)>	_param_changed;
 
 		CONFIGURATOR_MUTEX_DEFINITION_H;
 

@@ -242,12 +242,16 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::catastropic_failure();
 	}
 
+	Configurator::attach_param_changed(&_configuration_changed);
+
 	/*
 	 * Init KeyManager
 	 */
 	if(KeyManager::instance(_extmem)==NULL){
 		__ERROR("key manager not initiased\n");
 	}
+
+	KeyManager::attach_param_changed(&_configuration_changed);
 
 	/*
 	 * Init mqtt manager
@@ -257,6 +261,8 @@ Byzance_Err_TypeDef Byzance::init(){
 		__ERROR("init: mqtt manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
+
+	MqttManager::attach_param_changed(&_configuration_changed);
 
 	/*
 	 * Init binary manager
@@ -268,6 +274,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	BinManager::attach_state_changed(&_callback_binmgr_state_changed);
+
+	BinManager::attach_param_changed(&_configuration_changed);
 
 	/*
 	 * FIX BUILD ID
@@ -1083,6 +1091,10 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 			break;
 		}
 	}
+
+}
+
+void Byzance::_configuration_changed(void){
 
 }
 

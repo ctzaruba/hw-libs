@@ -376,11 +376,18 @@ constexpr bool Reporter_DEBUGGING = true;
 constexpr DebugLevel_t Reporter_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * ByzanceReporter
- * this components reports various events to Homer via MQTT
+ * QrCode
+ * QR code library
  */
 constexpr bool QrCode_DEBUGGING = true;
 constexpr DebugLevel_t QrCode_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Confighash class
+ * generates hash after every change of configuration
+ */
+constexpr bool Confighash_DEBUGGING = true;
+constexpr DebugLevel_t Confighash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER

@@ -27,7 +27,11 @@ class Confighash {
 
 	public:
 
+		static int update_confighash();
+
 		static ExtMem* _extmem;
+
+		static uint32_t _confighash;
 
 };
 

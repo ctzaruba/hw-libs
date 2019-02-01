@@ -453,6 +453,27 @@ class BinManager {
 	     * @param bool
 	     *
 	     */
+		static void attach_param_changed(void (*function)(void));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_param_changed(T *object, void (T::*member)(void)) {
+			_param_changed.attach(object, member);
+		}
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
 		static void attach_led_blink(void (*function)(void));
 
 		/** TODO add brief
@@ -513,6 +534,9 @@ class BinManager {
 
 		// state changed callback
 		static Callback<void(bin_component_t comp, bin_state_t state)>	_state_changed;
+
+		// some setting has changed
+		static Callback<void(void)>	_param_changed;
 
 		// led blink callback
 		static Callback<void(void)>	_led_blink;

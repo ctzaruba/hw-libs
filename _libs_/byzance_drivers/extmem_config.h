@@ -127,20 +127,18 @@ typedef enum {
 
 /***************************************************************
  ***************************************************************
- * 						DEVLIST
+ * 						CONFIGHASH
  ***************************************************************
  **************************************************************/
 
-/*
- Offset a velikost (v bytech) device listu; samotny device list je alokovany od adresy 2048
- */
 #define EXTMEM_OFFSET_SECURE_BLOCK		(uint32_t)2048
-#define EXTMEM_SIZEOF_DEVLIST_COUNTER		(uint32_t)4
+#define EXTMEM_SIZEOF_SECURE_BLOCK 		512
 
-/*
- Offset a maximalni velikost (v bytech) device listu
- */
-#define EXTMEM_OFFSET_DEVLIST_PLACE		(uint32_t)4096
-#define EXTMEM_SIZEOF_DEVLIST_PLACE		(uint32_t)4096
+/***************************************************************
+ ***************************************************************
+ * 						CONFIGHASH
+ ***************************************************************
+ **************************************************************/
+#define EXTMEM_OFFSET_CONFIGHASH		(uint32_t)3072
 
 #endif /* EXTMEM_CONFIG_H */

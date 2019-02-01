@@ -5,6 +5,8 @@ ExtMem*					Configurator::_extmem;
 struct_config_ioda		Configurator::_config;
 bool 					Configurator::_initialised = false;
 
+Callback<void(void)>	Configurator::_param_changed;
+
 CONFIGURATOR_MUTEX_DEFINITION_C;
 
 // TODO: add bootloader - interface bootloader_print
@@ -182,7 +184,10 @@ int Configurator::set_defaults(bool forced){
 			_defaults_struct_config_ioda(&_config);
 			__DEBUG("set_defaults: set\n");
 		}
-		rc = _save_config();
+
+		//rc = _save_config();
+		// automatically saves config (first parameter = true)
+		rc = set_confighash(true, CONFIGURATOR_DEFAULT_TIMEOUT);
 		if(rc){
 			return -1;
 		}
@@ -1151,4 +1156,9 @@ void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->lastpart				= DEFAULTS_CONF_LASTPART;
 	conf->confighash			= DEFAULTS_CONF_CONFIGHASH;
 	conf->restored				= DEFAULTS_CONF_RESTORED;
+}
+
+void Configurator::attach_param_changed(void (*function)(void)) {
+	__TRACE("attaching param changed callback\n");
+	_param_changed = callback(function);
 }

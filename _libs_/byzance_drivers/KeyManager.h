@@ -14,8 +14,7 @@
 #include "ByzanceLogger.h"
 #include "mbed.h"
 
-#define SECURE_BLOCK_SIZE 	512
-#define KEY_MANAGER_VALID_ROW 		0xe4d1
+#define KEY_MANAGER_VALID_ROW 			0xe4d1
 #define KEY_MANAGER_INVALID_ROW 		0xa9c2
 
 struct lowpan_nwk_struct{
@@ -39,6 +38,28 @@ public:
 	static bool parse_string2hex(std::string key_str, char key_bin[16]);
 
 	static bool parse_string2nwk(const char *str, lowpan_nwk_struct *nwk);
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+	static void attach_param_changed(void (*function)(void));
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+	static void attach_param_changed(T *object, void (T::*member)(void)) {
+		_param_changed.attach(object, member);
+	}
+
 protected:
 	KeyManager(ExtMem *mem);
 
@@ -49,10 +70,13 @@ protected:
 	lowpan_nwk_struct *_get_network_pointer(uint8_t i);
 
 	static KeyManager *_instance;
-	char _secure[SECURE_BLOCK_SIZE];
+	char _secure[EXTMEM_SIZEOF_SECURE_BLOCK];
 	bool _initiased = false;
 	ExtMem *_extmem;
 	uint8_t _num_of_networks;
+
+	// some setting has changed
+	static Callback<void(void)>	_param_changed;
 
 };
 

@@ -8,6 +8,8 @@ mqtt_credentials	MqttManager::_credentials_broker;
 
 bool 			MqttManager::_initialised = false;
 
+Callback<void(void)>	MqttManager::_param_changed;
+
 MQTTMANAGER_MUTEX_DEFINITION_C;
 
 // TODO: add bootloader - interface bootloader_print
@@ -497,4 +499,9 @@ void MqttManager::_defaults_mqtt_connection(mqtt_type_t type, mqtt_connection *c
 void MqttManager::_defaults_mqtt_credentials(mqtt_credentials *cred){
 	strcpy(cred->username, DEFAULTS_MQTT_USERNAME);
 	strcpy(cred->password, DEFAULTS_MQTT_PASSWORD);
+}
+
+void MqttManager::attach_param_changed(void (*function)(void)) {
+	__TRACE("attaching param changed callback\n");
+	_param_changed = callback(function);
 }
