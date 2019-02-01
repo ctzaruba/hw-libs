@@ -17,6 +17,7 @@
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
 #include "KeyManager.h"
+#include "Confighash.h"
 #include "error_codes.h"
 
 #include "byzance_extern_declaration.h"
@@ -223,6 +224,16 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_intmem->init();
 
 	/*
+	 * Init Confighash class
+	 * must be performed before configurator, keymanager, mqttmanager and binarymanager
+	 */
+	rc = Confighash::init(_extmem);
+	if(rc){
+		__ERROR("init: confighash init failed (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
+	/*
 	 * Init configurator
 	 */
 	rc = Configurator::init(_extmem);
@@ -232,7 +243,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
-	 * Init configurator
+	 * Init KeyManager
 	 */
 	if(KeyManager::instance(_extmem)==NULL){
 		__ERROR("key manager not initiased\n");
