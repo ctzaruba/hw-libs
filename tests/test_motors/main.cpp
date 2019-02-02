@@ -11,11 +11,11 @@
 
 // List of modules in CLV unit. Every module can be turned on/off independently.
 #define USE_ROLLER					1
-#define USE_BACKLIGHT				1
-#define USE_REED					1
-#define USE_IBUTTON					(1 && (CLV_HW_REVISION == CLV_181018))
+#define USE_BACKLIGHT				0
+#define USE_REED					0
+#define USE_IBUTTON					(0 && (CLV_HW_REVISION == CLV_181018))
 #define	USE_TEMP_MONITOR			(1 && (CLV_HW_REVISION == CLV_181121))
-#define	USE_POE_OUTPUT				(1 && (CLV_HW_REVISION == CLV_181121))
+#define	USE_POE_OUTPUT				(0 && (CLV_HW_REVISION == CLV_181121))
 
 
 #define	FB_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER		(101)
@@ -217,10 +217,16 @@ uint32_t 			uptime, connected_time;
 	/**
 	 * Asynchronous callback returns number of target poster. Motors are running to desired poster when function called.
 	 */
-	void roller_poster_changed(int actual_poster_number){
-		roller_poster_now(actual_poster_number);
-		to_computer("Roller changed to poster: %d\n", actual_poster_number);
+	void roller_poster_changing(int num){
+		to_computer("Roller running to poster: %d\n", num);
 	}
+
+	void roller_poster_reached(int num){
+		roller_poster_now(num);
+		to_computer("Roller reached poster: %d\n\n", num);
+	}
+
+
 #endif
 
 #if USE_POE_OUTPUT
@@ -467,8 +473,9 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 
 	#if USE_ROLLER
-		//roller.attach_error_cb(roller_error_occured);
-		//roller.attach_poster_changed_cb(roller_poster_changed);
+		roller.attach_error_cb(roller_error_occured);
+		roller.attach_poster_changing_cb(roller_poster_changing);
+		roller.attach_poster_reached_cb(roller_poster_reached);
 	#endif
 }
 

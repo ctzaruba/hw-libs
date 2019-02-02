@@ -90,6 +90,8 @@ public:
 	 */
 	void barcode_received_cb(barcode_t* rec);
 
+	void attach_poster_reached_cb(Callback<void(int)> func);
+
 	/**
 	 * Set poster.
 	 *
@@ -151,6 +153,7 @@ protected:
 	Timer 		_last_bc_timer;
 	Timer 		_run_time;
 	bool 		_setting_in_progress;
+	Callback<void(int)> _poster_reached_cb;
 
 	/**
 	 * Function to be called on when delayed stop required. ISR context.
@@ -177,6 +180,7 @@ protected:
 	Callback<void(int8_t)> _cali_done_cb;
 	Callback<void(void)> _cali_timeout_cb;
 	Callback<void(int)> _epic_error_cb;
+
 
 	barcode_t _poster_bc[10];
 

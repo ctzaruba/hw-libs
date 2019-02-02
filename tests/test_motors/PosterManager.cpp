@@ -59,6 +59,11 @@ void PosterManager::attach_epic_error_cb(Callback<void(int)> func){
 	_epic_error_cb = callback(func);
 }
 
+
+void PosterManager::attach_poster_reached_cb(Callback<void(int)> func){
+	_poster_reached_cb = callback(func);
+}
+
 /**
  * This function should be called by upper layer when new barcode is received.
  *
@@ -464,6 +469,11 @@ void PosterManager::_stop_done(void){
 		__INT_LOG("stop done after setting poster\n");
 		//stop done - setting poster done
 		_setting_in_progress = false;
+
+		// New poster reached at the moment. Call callback with actual poster number.
+		if(_poster_reached_cb){
+			_poster_reached_cb.call(_actual_poster);
+		}
 		return;
 	}
 }

@@ -32,7 +32,8 @@
 
 enum RollerError{
 	ROLLER_NO_ERROR = 0,
-	ROLLER_ERROR_BARCODE_READER_INIT = 1,
+	ROLLER_ERROR_IN_MANUAL = 1,
+	ROLLER_ERROR_BARCODE_READER_INIT,
 	ROLLER_ERROR_CALIBRATION_FAILED_RETRY,
 	ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY,
 	ROLLER_ERROR_NO_BARCODES,
@@ -96,7 +97,23 @@ public:
 	RollerError start_calibration(void);
 
 	void attach_error_cb(Callback<void(RollerError)> func);
-	void attach_poster_changed_cb(Callback<void(int)> func);
+
+	/**
+	 * Callback called when new poster should be displayed,
+	 * that is motors start running and callback is called.
+	 *
+	 * @param int - number of the target poster
+	 */
+	void attach_poster_changing_cb(Callback<void(int)> func);
+
+	/**
+	 * Callback called whew new poster settings is finished,
+	 * ie. called when motors stop.
+	 *
+	 * @param int - number of the reached poster
+	 */
+	void attach_poster_reached_cb(Callback<void(int)> func);
+
 
 	RollerError get_barcode_state();
 
@@ -115,7 +132,8 @@ protected:
 	bool 			poster_changing;
 	Thread 			_roller_thread;
 	Callback<void(RollerError)> _error_cb;
-	Callback<void(int)> _poster_changed_cb;
+	Callback<void(int)> _poster_changing_cb;
+	Callback<void(int)> _poster_reached_cb;
 	uint8_t			_cali_failed_cnt;
 
 	uint32_t		_changer_period_ms;
@@ -124,6 +142,7 @@ protected:
 
 
 	void _epic_error_occured(int err);
+	void _poster_reached(int num);
 
 	void print_logger_error();
 

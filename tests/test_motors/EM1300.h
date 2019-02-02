@@ -143,6 +143,8 @@ public:
 		 const uint8_t sleeping_sentence[] = "$$$$#99900102;%%%%\0";	//LED off
 		 const uint8_t wakeup_sentence[] = "$$$$%%%%\0";	//LED off
 
+		//InterruptLogger::log("LED_sleep: %s\n", status == true ? "true" : "false");
+
 		if(status == true){
 		for(uint16_t i = 0; i< sizeof(sleeping_sentence)-1;i++){
 			while(!_serial->writeable());
