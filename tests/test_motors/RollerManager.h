@@ -101,6 +101,7 @@ public:
 	RollerError get_barcode_state();
 
 	RollerError get_internal_error();
+	bool get_poster_changing();
 
 
 protected:
