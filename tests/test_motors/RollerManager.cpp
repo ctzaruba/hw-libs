@@ -366,7 +366,7 @@ void RollerManager::button_pushed(uint8_t but){
 			pm.unlock_mm();
 			mm1.lock();
 			poster_changing = false;
-			br->LED_sleep(false);
+			br->LED_sleep(true);
 		break;
 
 		case RMControllerXX:
@@ -450,8 +450,8 @@ void RollerManager::piezo_stop(){
 
 void RollerManager::new_bc(){
 	br_timer.stop();
-	//int time_from_last = br_timer.read_ms();
-	//__INT_LOG("new barcode in %d ms\n",time_from_last);
+	// int time_from_last = br_timer.read_ms();
+	// __INT_LOG("new barcode in %d ms\n",time_from_last);
 	br_timer.reset();
 	br_timer.start();
 	barcode_t* rec = br->get_next();
@@ -459,30 +459,33 @@ void RollerManager::new_bc(){
 	piezo->write(0.5);
 	evt.call_in(100, this, &RollerManager::piezo_stop);
 
-
 	static barcode_t last;
-	if(*rec == last){
+	if (*rec == last) {
 
-	}else{
+	} else {
 		char pole[32];
-		 if (strcmp(rec->code,"!99900102;^^^^")==0)				{sprintf(pole,"Led Off\n");}
-		 else if (strcmp(rec->code,"@@@@")==0)							{sprintf(pole, "instruction\n");}
-		 else if (strcmp(rec->code,"^^^^")==0)						{sprintf(pole, "Led ON\n");}
-		 else 																					{sprintf(pole, "BC: %s\n", rec->code);}
-
+		if (strcmp(rec->code, "!99900102;^^^^") == 0) {
+			sprintf(pole, "Led Off\n");
+		} else if (strcmp(rec->code, "@@@@") == 0) {
+			sprintf(pole, "instruction\n");
+		} else if (strcmp(rec->code, "^^^^") == 0) {
+			sprintf(pole, "Led ON\n");
+		} else {
+			sprintf(pole, "BC: %s\n", rec->code);
+		}
 		__INT_LOG(pole);
 	}
-	memcpy(&last,rec,sizeof(last));
+	memcpy(&last, rec, sizeof(last));
 
-/*	__INT_LOG("bc ptr %p len %d: ",rec, rec->len);
-	for(uint8_t i = 0; i < rec->len; i++){
-		__INT_LOG("%c",rec->code[i]);
-	}*/
+	/*	__INT_LOG("bc ptr %p len %d: ",rec, rec->len);
+	 for(uint8_t i = 0; i < rec->len; i++){
+	 __INT_LOG("%c",rec->code[i]);
+	 }*/
 
-	if(rec != NULL){
-		if(EM1300::ean8_checksum(rec)){
+	if (rec != NULL) {
+		if (EM1300::ean8_checksum(rec)) {
 			pm.barcode_received_cb(rec);
-		}else{
+		} else {
 			__INT_LOG("invalid code\n");
 		}
 		br->delete_code(rec);

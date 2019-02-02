@@ -138,7 +138,7 @@ public:
 
 	EM1300State LED_sleep(bool status) {
 		const uint8_t sleeping_sentence[] = "$$$$#99900102;%%%%\0";	//LED off
-		const uint8_t wakeup_sentence[] = "$$$$%%%%\0";	//LED off
+		const uint8_t wakeup_sentence[] = "$$$$%%%%\0";	//LED on
 
 		// Change sleep mode if and only if device is configured
 		if (_configuration_state != EM1300_CONFIGURED){
