@@ -88,18 +88,12 @@ RollerError	RollerManager::set_changer_range(uint8_t start, uint8_t end){
 
 
 RollerError RollerManager::start_calibration(void){
-
-	if (br->get_state() == EM1300_CONFIGURED){
-		br->LED_sleep(false);
-	}
+	br->LED_sleep(false);
 
 	if (pm.calibrate() == POSTER_NO_ERROR){
 		return ROLLER_NO_ERROR;
 	} else {
-
-		if (br->get_state() == EM1300_CONFIGURED){
-			br->LED_sleep(true);
-		}
+		br->LED_sleep(true);
 		return ROLLER_ERROR_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER;
 	}
 }
@@ -159,9 +153,7 @@ void RollerManager::_epic_error_occured(int err){
 
 void RollerManager::_poster_reached(int num){
 	// Turn off code scanner
-	if (br->get_state() == EM1300_CONFIGURED){
-		br->LED_sleep(true);
-	}
+	br->LED_sleep(true);
 
 	// Call callback with actual poster number.
 	if(_poster_reached_cb){
@@ -208,10 +200,8 @@ void RollerManager::poster_changer(){
 		if(direction){
 			int rc = pm.poster_up();
 			if(rc == 0){
-				if (br->get_state() == EM1300_CONFIGURED){
-					br->LED_sleep(false);
-				}
 				_changer_now++;
+				br->LED_sleep(false);
 			}else{
 				__WARNING("Changer UP error rc=%d\n", rc);
 			}
@@ -219,9 +209,7 @@ void RollerManager::poster_changer(){
 			int rc = pm.poster_down();
 			if(rc == 0){
 				_changer_now--;
-				if (br->get_state() == EM1300_CONFIGURED){
-					br->LED_sleep(false);
-				}
+				br->LED_sleep(false);
 			}else{
 				__WARNING("Changer DOWN error rc=%d\n", rc);
 			}
@@ -269,9 +257,7 @@ void RollerManager::thread_function(void){
 		__ERROR("barcode reader init error %d\n",br->get_state());
 	}
 	br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
-	if (br->get_state() == EM1300_CONFIGURED){
-		br->LED_sleep(false);
-	}
+	br->LED_sleep(false);
 
 
 	// Poster manager
@@ -327,9 +313,7 @@ void RollerManager::start_poster_change(int8_t poster_count){
 	_cali_failed_cnt = 0;
 	__INFO("Calibration done!!! (poster count=%d)\n\n", poster_count);
 	poster_changing = true;
-	if (br->get_state() == EM1300_CONFIGURED){
-		br->LED_sleep(true);
-	}
+	br->LED_sleep(true);
 
 	// Define default values for poster changing
 	_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_DEFAULT;
@@ -356,10 +340,9 @@ void RollerManager::button_pushed(uint8_t but){
 			}else{
 				__INT_LOG("Run poster DOWN.\n");
 
-				if (br->get_state() == EM1300_CONFIGURED){
+				if(pm.poster_down() == 0){
 					br->LED_sleep(false);
 				}
-				pm.poster_down();
 			}
 		break;
 
@@ -370,23 +353,20 @@ void RollerManager::button_pushed(uint8_t but){
 			}else{
 				__INT_LOG("Run poster UP.\n");
 
-				if (br->get_state() == EM1300_CONFIGURED){
+				if(pm.poster_up() == 0){
 					br->LED_sleep(false);
 				}
-				pm.poster_up();
 			}
 		break;
 
 		case RMControllerMAN:
 			__INT_LOG("Button MANUAL: manual active\n");
+			_handle_error_event(ROLLER_ERROR_IN_MANUAL);
+
 			pm.unlock_mm();
 			mm1.lock();
 			poster_changing = false;
-
-			_handle_error_event(ROLLER_ERROR_IN_MANUAL);
-			if (br->get_state() == EM1300_CONFIGURED) {
-				br->LED_sleep(true);
-			}
+			br->LED_sleep(false);
 		break;
 
 		case RMControllerXX:
@@ -435,9 +415,7 @@ void RollerManager::button_released(uint8_t but){
 		case RMControllerMAN:
 			__INT_LOG("Button MANUAL: automatic active\n");
 			mm1.unlock();
-			if(br->get_state() == EM1300_CONFIGURED){
-				br->LED_sleep(false);
-
+			if(br->LED_sleep(false) == EM1300_NO_ERROR){
 				pm.lock_mm();
 				poster_changing = true;
 				evt.call(this, &RollerManager::calibrate_wrap);
@@ -540,9 +518,8 @@ void RollerManager::calibration_failed(){
 		pm.unlock_mm();
 		_handle_error_event(ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY);
 	}
-	if (br->get_state() == EM1300_CONFIGURED){
-		br->LED_sleep(true);
-	}
+
+	br->LED_sleep(true);
 }
 
 void RollerManager::_handle_error_event(RollerError err){

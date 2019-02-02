@@ -31,8 +31,9 @@ typedef struct barcode {
 	}
 } barcode_t;
 
-enum EM1300Error {
-	EM1300_CONFIGURED = 0,
+enum EM1300State {
+	EM1300_NO_ERROR = 0,
+	EM1300_CONFIGURED = 1,
 	EM1300_CONFIGURATION_TIMEOUT,
 	EM1300_WAITING_FOR_REPLY,
 	EM1300_SENDING_CONFIG
@@ -135,9 +136,14 @@ public:
 		sprintf(ps + p->len, "\0");
 	}
 
-	void LED_sleep(bool status) {
+	EM1300State LED_sleep(bool status) {
 		const uint8_t sleeping_sentence[] = "$$$$#99900102;%%%%\0";	//LED off
 		const uint8_t wakeup_sentence[] = "$$$$%%%%\0";	//LED off
+
+		// Change sleep mode if and only if device is configured
+		if (_configuration_state != EM1300_CONFIGURED){
+			return _configuration_state;
+		}
 
 		if (status == true) {
 			for (uint16_t i = 0; i < sizeof(sleeping_sentence) - 1; i++) {
@@ -151,9 +157,10 @@ public:
 				_serial->putc(wakeup_sentence[i]);
 			}
 		}
+		return EM1300_NO_ERROR;
 	}
 
-	EM1300Error get_state() {
+	EM1300State get_state() {
 		return _configuration_state;
 	}
 
@@ -200,7 +207,7 @@ protected:
 	Callback<void(void)> _new_bc_cb;
 	int _term_counter;
 
-	volatile EM1300Error _configuration_state;
+	volatile EM1300State _configuration_state;
 
 	void _timeout_cb() {
 		//_serial->detach();
