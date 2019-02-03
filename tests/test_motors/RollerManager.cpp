@@ -172,54 +172,58 @@ void RollerManager::print_logger_error(){
 
 void RollerManager::poster_changer(){
 	static bool direction = 1;
+
+	// Should poster changer actually running?
 	if(!poster_changing){
 		return;
 	}
 
+	// Read out actual poster number
 	_changer_now = pm.get_poster_actual();
 	__TRACE("changer dir = %d, get_poster_actual=%d\n", direction, _changer_now);
 
+	// If some error occurs, try it next times again. Otherwise change poster.
 	if(_changer_now < 0){
-		__ERROR("changer chyba: %d\n\n", _changer_now);
-		return;
-	}
-
-
-	// Reached top poster position?
-	if(_changer_now >= _changer_poster_end){
-		direction = 0;	// Reverse direction
-	}
-	// Reached bottom poster position?
-	if(_changer_now <= _changer_poster_start){
-		direction = 1;	// Reverse direction
-	}
-
-	// If only range is only one poster and roller has already reached this poster, don't change poster position
-	if(!((_changer_poster_end == _changer_poster_start) &&  (_changer_poster_start == _changer_now))){
-		// Poster up or down
-		if(direction){
-			int rc = pm.poster_up();
-			if(rc == 0){
-				_changer_now++;
-				br->LED_sleep(false);
-			}else{
-				__WARNING("Changer UP error rc=%d\n", rc);
-			}
-		}else{
-			int rc = pm.poster_down();
-			if(rc == 0){
-				_changer_now--;
-				br->LED_sleep(false);
-			}else{
-				__WARNING("Changer DOWN error rc=%d\n", rc);
-			}
+		__ERROR("changer error: %d\n\n", _changer_now);
+	} else {
+		// Reached top poster position?
+		if(_changer_now >= _changer_poster_end){
+			direction = 0;	// Reverse direction
+		}
+		// Reached bottom poster position?
+		if(_changer_now <= _changer_poster_start){
+			direction = 1;	// Reverse direction
 		}
 
-		// Call callback with actual poster (motors are running to reach this poster at the moment).
-		if(_poster_changing_cb){
-			_poster_changing_cb.call(_changer_now);
+		// If only range is only one poster and roller has already reached this poster, don't change poster position
+		if(!((_changer_poster_end == _changer_poster_start) && (_changer_poster_start == _changer_now))){
+			// Poster up or down
+			if(direction){
+				int rc = pm.poster_up();
+				if(rc == 0){
+					_changer_now++;
+					br->LED_sleep(false);
+				}else{
+					__WARNING("Changer UP error rc=%d\n", rc);
+				}
+			}else{
+				int rc = pm.poster_down();
+				if(rc == 0){
+					_changer_now--;
+					br->LED_sleep(false);
+				}else{
+					__WARNING("Changer DOWN error rc=%d\n", rc);
+				}
+			}
+
+			// Call callback with actual poster (motors are running to reach this poster at the moment).
+			if(_poster_changing_cb){
+				_poster_changing_cb.call(_changer_now);
+			}
 		}
 	}
+
+	// In case of error or after settings poster, call this function again.
 	evt.call_in(_changer_period_ms, this, &RollerManager::poster_changer);
 }
 
@@ -313,7 +317,7 @@ void RollerManager::start_poster_change(int8_t poster_count){
 	_cali_failed_cnt = 0;
 	__INFO("Calibration done!!! (poster count=%d)\n\n", poster_count);
 	poster_changing = true;
-	br->LED_sleep(true);
+	br->LED_sleep(true);	// TODO CHECK IF THIS IS VALID STATEMENT - false?
 
 	// Define default values for poster changing
 	_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_DEFAULT;
