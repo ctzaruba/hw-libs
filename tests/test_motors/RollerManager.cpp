@@ -157,7 +157,7 @@ void RollerManager::_poster_reached(int num){
 
 	// Call callback with actual poster number.
 	if(_poster_reached_cb){
-		_poster_reached_cb.call(_changer_now);
+		_poster_reached_cb.call(num);
 	}
 }
 
@@ -235,7 +235,7 @@ void RollerManager::calibrate_wrap(){
 
 
 void RollerManager::thread_function(void){
-	poster_changing = true;
+	//poster_changing = true;
 
 	//interrupt logger
 	InterruptLogger::init(&evt);
@@ -281,7 +281,7 @@ void RollerManager::thread_function(void){
 	if(rm->get_state(RMControllerMAN) && br->get_state() == EM1300_CONFIGURED){
 		pm.lock_mm();
 		evt.call_in(2000, this, &RollerManager::calibrate_wrap);
-		poster_changing = true;
+		//poster_changing = true;
 	} else {
 		mm1.lock();
 
@@ -295,7 +295,6 @@ void RollerManager::thread_function(void){
 			mm1.power_off();
 		}
 	}
-
 	piezo->write(0);
 
 	//attach error callback for motors
@@ -313,20 +312,23 @@ void RollerManager::thread_function(void){
 
 
 void RollerManager::start_poster_change(int8_t poster_count){
+	__INFO("Calibration done!!! (poster count=%d)\n\n", poster_count);
 	_internal_error = ROLLER_NO_ERROR;
 	_cali_failed_cnt = 0;
-	__INFO("Calibration done!!! (poster count=%d)\n\n", poster_count);
-	poster_changing = true;
-	br->LED_sleep(true);	// TODO CHECK IF THIS IS VALID STATEMENT - false?
+
+	// Barcode scanner can be turned off after finishing calibration.
+	br->LED_sleep(true);
 
 	// Define default values for poster changing
 	_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_DEFAULT;
 	_changer_now = pm.get_poster_actual();
 	_changer_poster_start = 1;
 	_changer_poster_end = pm.get_poster_count();
-	evt.call_in(10000, this, &RollerManager::poster_changer);	// Call poster_changer after xxx ms firstime
 
-	__DEBUG("Poster changer start with T=%dms, range <%d, %d>, actual poster %d\n", _changer_period_ms, _changer_poster_start, _changer_poster_end, _changer_now);
+	// Enable poster changer and create changer event
+	poster_changing = true;
+	evt.call_in(10000, this, &RollerManager::poster_changer);	// Call poster_changer after xxx ms firstime
+	__DEBUG("Poster changer will start with T=%dms, range <%d, %d>, actual poster %d\n", _changer_period_ms, _changer_poster_start, _changer_poster_end, _changer_now);
 }
 
 
