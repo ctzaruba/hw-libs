@@ -14,7 +14,7 @@
 
 REGISTER_DEBUG(RollerManager);
 
-#define RollerManager_DEBUGGING 1
+#define RollerManager_DEBUGGING 0
 
 #ifdef __INT_LOG
 #undef __INT_LOG
@@ -48,75 +48,121 @@ bool RollerManager::is_calibrated(void){
 	return pm.is_calibrated();
 }
 
+bool RollerManager::get_poster_changing(){
+	return poster_changing;
+}
+
 
 // Set new period
-int	RollerManager::set_changer_period(uint32_t period_ms){
+RollerError	RollerManager::set_changer_period(uint32_t period_ms){
 	__INFO("call set_changer_period(%d)\n", period_ms);
 	if(period_ms < ROLLERDRIVE_CHANGER_PERIOD_MIN){
 		__WARNING("correcting period (underflow)\n");
 		_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MIN;
-		return 1;
+		return ROLLER_ERROR_CHANGER_PERIOD_UNDERFLOW;
 	} else {
 		if(period_ms > ROLLERDRIVE_CHANGER_PERIOD_MAX){
 			__WARNING("correcting period (overflow)\n");
 			_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_MAX;
-			return 2;
+			return ROLLER_ERROR_CHANGER_PERIOD_OVERFLOW;
 		}
 	}
 	_changer_period_ms = period_ms;
 
-	return 0;
+	return ROLLER_NO_ERROR;
 }
 
-int	RollerManager::set_changer_range(uint8_t start, uint8_t end){
+RollerError	RollerManager::set_changer_range(uint8_t start, uint8_t end){
 	__INFO("call set_changer_range(%d, %d), cnt=%d\n", start, end, pm.get_poster_count());
 
 	if((start > end) || (start == 0) || (end > pm.get_poster_count())){
-		return 1;
+		return ROLLER_ERROR_CHANGER_RANGE_OUT_OF_RANGE;
 	}
 
 	_changer_poster_start = start;
 	_changer_poster_end = end;
-	return 0;
+	return ROLLER_NO_ERROR;
 }
 
 
 
 
-int RollerManager::start_calibration(void){
-	return pm.calibrate();
+RollerError RollerManager::start_calibration(void){
+	br->LED_sleep(false);
+
+	if (pm.calibrate() == POSTER_NO_ERROR){
+		return ROLLER_NO_ERROR;
+	} else {
+		br->LED_sleep(true);
+		return ROLLER_ERROR_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER;
+	}
 }
 
-void RollerManager::attach_error_cb(Callback<void(int)> func){
+void RollerManager::attach_error_cb(Callback<void(RollerError)> func){
 	_error_cb = callback(func);
 }
 
-int RollerManager::get_barcode_state(){
-	if(br){
-		return br->get_state();
-	}
-	return -1;	//barcode reader does not exist
+void RollerManager::attach_poster_changing_cb(Callback<void(int)> func){
+	_poster_changing_cb = callback(func);
 }
 
-int RollerManager::get_internal_error(){
+void  RollerManager::attach_poster_reached_cb(Callback<void(int)> func){
+	_poster_reached_cb = callback(func);
+}
+
+
+RollerError RollerManager::get_barcode_state(){
+	if(br){
+		switch (br->get_state()){
+			case EM1300_CONFIGURED:
+				return ROLLER_NO_ERROR;
+			case EM1300_CONFIGURATION_TIMEOUT:
+				return ROLLER_ERROR_EM1300_CONFIGURATION_TIMEOUT;
+			case EM1300_WAITING_FOR_REPLY:
+				return ROLLER_ERROR_EM1300_WAITING_FOR_REPLY;
+			case EM1300_SENDING_CONFIG:
+				return ROLLER_ERROR_EM1300_SENDING_CONFIG;
+			default:
+				return ROLLER_ERROR_EM1300_UNIMPLEMENTED_ERROR;
+		}
+	}
+
+	// Barcode reader object does not exist
+	return ROLLER_ERROR_EM1300_READER_NOT_EXIST;
+}
+
+RollerError RollerManager::get_internal_error(){
 	return _internal_error;
 }
 
 
 void RollerManager::_epic_error_occured(int err){
-	pm.unlock_mm();
 	__ERROR("epic error (%d) occured on poster manager, unlocking\n",err);
+	pm.unlock_mm();
 	switch(err){
-	case POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT:
-		_handle_error_event(ROLLER_ERROR_NO_BOTTOM_STOP);
-		break;
-	case POSTER_EPIC_ERROR_NO_BARCODE:
-		_handle_error_event(ROLLER_ERROR_NO_BARCODES);
-		break;
-	default:
-		__ERROR("unknown error %d\n",err);
+		case POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT:
+			_handle_error_event(ROLLER_ERROR_NO_BOTTOM_STOP);
+			break;
+		case POSTER_EPIC_ERROR_NO_BARCODE:
+			_handle_error_event(ROLLER_ERROR_NO_BARCODES);
+			break;
+		default:
+			__ERROR("unknown error %d\n",err);
 	}
 }
+
+void RollerManager::_poster_reached(int num){
+	// Turn off code scanner
+	br->LED_sleep(true);
+
+	// Call callback with actual poster number.
+	if(_poster_reached_cb){
+		_poster_reached_cb.call(_changer_now);
+	}
+}
+
+
+
 
 void RollerManager::print_logger_error(){
 	__INT_LOG("logger errors: %d\n",InterruptLogger::get_alloc_error());
@@ -155,6 +201,7 @@ void RollerManager::poster_changer(){
 			int rc = pm.poster_up();
 			if(rc == 0){
 				_changer_now++;
+				br->LED_sleep(false);
 			}else{
 				__WARNING("Changer UP error rc=%d\n", rc);
 			}
@@ -162,9 +209,15 @@ void RollerManager::poster_changer(){
 			int rc = pm.poster_down();
 			if(rc == 0){
 				_changer_now--;
+				br->LED_sleep(false);
 			}else{
 				__WARNING("Changer DOWN error rc=%d\n", rc);
 			}
+		}
+
+		// Call callback with actual poster (motors are running to reach this poster at the moment).
+		if(_poster_changing_cb){
+			_poster_changing_cb.call(_changer_now);
 		}
 	}
 	evt.call_in(_changer_period_ms, this, &RollerManager::poster_changer);
@@ -172,6 +225,7 @@ void RollerManager::poster_changer(){
 
 
 void RollerManager::calibrate_wrap(){
+	br->LED_sleep(false);
 	pm.calibrate();
 }
 
@@ -203,23 +257,36 @@ void RollerManager::thread_function(void){
 		__ERROR("barcode reader init error %d\n",br->get_state());
 	}
 	br->attach_new_barcode_cb(evt.event(this, &RollerManager::new_bc_wrap));
+	br->LED_sleep(false);
 
 
 	// Poster manager
 	pm.attach_calibration_timeout_cb(evt.event(this, &RollerManager::calibration_failed));
 	pm.attach_calibration_done_cb(evt.event(this, &RollerManager::start_poster_change));
-	pm.attach_epic_error_cb(evt.event(callback(this,&RollerManager::_epic_error_occured)));
+	pm.attach_epic_error_cb(evt.event(callback(this, &RollerManager::_epic_error_occured)));
+	pm.attach_poster_reached_cb(evt.event(callback(this, &RollerManager::_poster_reached)));
+
+
 
 	//init and handle remote controller after power on
 	rm = new RMController(CLV_RM_ONOFF, CLV_RM_DOWN, CLV_RM_UP, CLV_RM_MAN, CLV_RM_CONN, CLV_RM_XX);
 	rm->attach_pushed(evt.event(this, &RollerManager::button_pushed));
 	rm->attach_released(evt.event(this, &RollerManager::button_released));
+
+	// If NOT in manual mode and EM1300 scanner configured, start calibration wrap
 	if(rm->get_state(RMControllerMAN) && br->get_state() == EM1300_CONFIGURED){
 		pm.lock_mm();
 		evt.call_in(2000, this, &RollerManager::calibrate_wrap);
 		poster_changing = true;
-	}else{
+	} else {
 		mm1.lock();
+
+		// If in manual mode, set init value to internal state (to read valid feedback from RollerManager)
+		if(!rm->get_state(RMControllerMAN)){
+			_handle_error_event(ROLLER_ERROR_IN_MANUAL);
+		}
+
+		// If motor break is NOT active, turns motor off
 		if(rm->get_state(RMControllerONOFF) && rm->is_connected()){
 			mm1.power_off();
 		}
@@ -246,6 +313,7 @@ void RollerManager::start_poster_change(int8_t poster_count){
 	_cali_failed_cnt = 0;
 	__INFO("Calibration done!!! (poster count=%d)\n\n", poster_count);
 	poster_changing = true;
+	br->LED_sleep(true);
 
 	// Define default values for poster changing
 	_changer_period_ms = ROLLERDRIVE_CHANGER_PERIOD_DEFAULT;
@@ -266,13 +334,15 @@ void RollerManager::button_pushed(uint8_t but){
 	__INT_LOG("Pushed button %d\n",but);
 	switch(but){
 		case RMControllerDOWN:
-
 			if(!rm->get_state(RMControllerMAN)){
 				__INT_LOG("running motors down\n");
 					mm1.run_down(50.0);
 			}else{
 				__INT_LOG("Run poster DOWN.\n");
-				pm.poster_down();
+
+				if(pm.poster_down() == 0){
+					br->LED_sleep(false);
+				}
 			}
 		break;
 
@@ -282,15 +352,21 @@ void RollerManager::button_pushed(uint8_t but){
 				mm1.run_up(50.0);
 			}else{
 				__INT_LOG("Run poster UP.\n");
-				pm.poster_up();
+
+				if(pm.poster_up() == 0){
+					br->LED_sleep(false);
+				}
 			}
 		break;
 
 		case RMControllerMAN:
 			__INT_LOG("Button MANUAL: manual active\n");
+			_handle_error_event(ROLLER_ERROR_IN_MANUAL);
+
 			pm.unlock_mm();
 			mm1.lock();
 			poster_changing = false;
+			br->LED_sleep(true);
 		break;
 
 		case RMControllerXX:
@@ -339,7 +415,7 @@ void RollerManager::button_released(uint8_t but){
 		case RMControllerMAN:
 			__INT_LOG("Button MANUAL: automatic active\n");
 			mm1.unlock();
-			if(br->get_state() == EM1300_CONFIGURED){
+			if(br->LED_sleep(false) == EM1300_NO_ERROR){
 				pm.lock_mm();
 				poster_changing = true;
 				evt.call(this, &RollerManager::calibrate_wrap);
@@ -374,8 +450,8 @@ void RollerManager::piezo_stop(){
 
 void RollerManager::new_bc(){
 	br_timer.stop();
-	int time_from_last = br_timer.read_ms();
-	//__INT_LOG("new barcode in %d ms\n",time_from_last);
+	// int time_from_last = br_timer.read_ms();
+	// __INT_LOG("new barcode in %d ms\n",time_from_last);
 	br_timer.reset();
 	br_timer.start();
 	barcode_t* rec = br->get_next();
@@ -383,29 +459,33 @@ void RollerManager::new_bc(){
 	piezo->write(0.5);
 	evt.call_in(100, this, &RollerManager::piezo_stop);
 
-
 	static barcode_t last;
-	if(*rec == last){
+	if (*rec == last) {
 
-	}else{
+	} else {
 		char pole[32];
-		sprintf(pole, "BC: %s\n", rec->code);
+		if (strcmp(rec->code, "!99900102;^^^^") == 0) {
+			sprintf(pole, "Led Off\n");
+		} else if (strcmp(rec->code, "@@@@") == 0) {
+			sprintf(pole, "instruction\n");
+		} else if (strcmp(rec->code, "^^^^") == 0) {
+			sprintf(pole, "Led ON\n");
+		} else {
+			sprintf(pole, "BC: %s\n", rec->code);
+		}
 		__INT_LOG(pole);
 	}
-	memcpy(&last,rec,sizeof(last));
+	memcpy(&last, rec, sizeof(last));
 
-/*	__INT_LOG("bc ptr %p len %d: ",rec, rec->len);
-	for(uint8_t i = 0; i < rec->len; i++){
-		__INT_LOG("%c",rec->code[i]);
-	}*/
+	/*	__INT_LOG("bc ptr %p len %d: ",rec, rec->len);
+	 for(uint8_t i = 0; i < rec->len; i++){
+	 __INT_LOG("%c",rec->code[i]);
+	 }*/
 
-
-
-
-	if(rec != NULL){
-		if(EM1300::ean8_checksum(rec)){
+	if (rec != NULL) {
+		if (EM1300::ean8_checksum(rec)) {
 			pm.barcode_received_cb(rec);
-		}else{
+		} else {
 			__INT_LOG("invalid code\n");
 		}
 		br->delete_code(rec);
@@ -428,55 +508,50 @@ void RollerManager::mot_err_occ(bool occ){
 	}
 }
 
-void 	RollerManager::calibration_failed(){
+void RollerManager::calibration_failed(){
 	if(_cali_failed_cnt < 3){
 		_cali_failed_cnt++;
-		Console::warn("Calibration failed, retry\n");
+		//Console::warn("Calibration failed, retry\n");
 		__WARNING("Calibration failed, retry\n");
 		evt.call_in(2000, this, &RollerManager::calibrate_wrap);
 		_handle_error_event(ROLLER_ERROR_CALIBRATION_FAILED_RETRY);
 	}else{
-		Console::error("Calibration failed too many times.\n");
+		//Console::error("Calibration failed too many times.\n");
 		__ERROR("Calibration failed too many times.\n");
 		pm.unlock_mm();
 		_handle_error_event(ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY);
 	}
+
+	br->LED_sleep(true);
 }
 
-void 	RollerManager::_handle_error_event(int err){
+void RollerManager::_handle_error_event(RollerError err){
 	switch(err){
-	case ROLLER_ERROR_BARCODE_READER_INIT:
-		//switch internal status
-		_internal_error = ROLLER_ERROR_BARCODE_READER_INIT;
-	break;
-	case ROLLER_ERROR_CALIBRATION_FAILED_RETRY:
-		//do nothing
-	break;
-	case ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY:
-		//switch internal status
-		_internal_error = ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY;
-	break;
-	case ROLLER_ERROR_NO_BARCODES:
-		_internal_error = ROLLER_ERROR_NO_BARCODES;
-		//switch internal status
-	break;
-	case ROLLER_ERROR_NO_BOTTOM_STOP:
-		_internal_error = ROLLER_ERROR_NO_BOTTOM_STOP;
-		//switch internal status
-	break;
+		case ROLLER_ERROR_BARCODE_READER_INIT:
+			_internal_error = ROLLER_ERROR_BARCODE_READER_INIT;
+			break;
+		case ROLLER_ERROR_CALIBRATION_FAILED_RETRY:
+			//do nothing
+			break;
+		case ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY:
+			_internal_error = ROLLER_ERROR_CALIBRATION_FAILED_NO_RETRY;
+			break;
+		case ROLLER_ERROR_NO_BARCODES:
+			_internal_error = ROLLER_ERROR_NO_BARCODES;
+			break;
+		case ROLLER_ERROR_NO_BOTTOM_STOP:
+			_internal_error = ROLLER_ERROR_NO_BOTTOM_STOP;
+			break;
+		case ROLLER_ERROR_IN_MANUAL:
+			// It's not real error, it just holds internal roller state corresponding to the reality
+			_internal_error = ROLLER_ERROR_IN_MANUAL;
+			break;
+		default:
+			__TRACE("Unhandled error case %d\n", (uint32_t) err);
 	}
+
+	// If some callback attached, public the state (error) number.
 	if(_error_cb){
 		_error_cb.call(err);
 	}
-
 }
-
-
-
-
-
-
-
-
-
-

@@ -362,11 +362,19 @@ constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool SMLParser_DEBUGGING = true;
 constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+
+/*
+ * Poster Manager
+ */
+constexpr bool CLV_PosterManager_DEBUGGING = true;
+constexpr DebugLevel_t CLV_PosterManager_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+
+
 /*
  * Roller Manager
  */
 constexpr bool RollerManager_DEBUGGING = true;
-constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 
 /*
  * ByzanceReporter

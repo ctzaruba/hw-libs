@@ -21,7 +21,7 @@ enum{
 
 };
 
-#define EC310_DEBUGGING 1
+#define EC310_DEBUGGING 	0
 
 #ifdef __INT_LOG
 #undef __INT_LOG
