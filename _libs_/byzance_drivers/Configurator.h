@@ -110,11 +110,6 @@ class Configurator {
 		static int get_restored(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		/*
-		 * confighash getter is public, setter is private (setting is automatic)
-		 */
-		//static int get_confighash(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
-
-		/*
 		 * param setters
 		 */
 		static int set_flashflag(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
@@ -139,8 +134,6 @@ class Configurator {
 		static int set_restored(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 	private:
-
-		//static int set_confighash(bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		static	int					_save_config();
 

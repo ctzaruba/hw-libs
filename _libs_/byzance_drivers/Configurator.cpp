@@ -180,15 +180,6 @@ int Configurator::set_defaults(bool forced){
 			__DEBUG("set_defaults: set\n");
 		}
 
-		//rc = _save_config();
-		// automatically saves config (first parameter = true)
-		/*
-		rc = set_confighash(true, CONFIGURATOR_DEFAULT_TIMEOUT);
-		if(rc){
-			return -1;
-		}
-		*/
-
 		rc = _save_config();
 		if(rc){
 			CONFIGURATOR_MUTEX_UNLOCK;
@@ -505,8 +496,6 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 
 		_config.flashflag = val;
 
-		// no confighash
-
 		// save it
 		if(save){
 			rc = _save_config();
@@ -516,10 +505,8 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
@@ -543,14 +530,6 @@ int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 
 		_config.autobackup = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -588,14 +567,6 @@ int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
 
 		_config.wdenable = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -633,14 +604,6 @@ int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 
 		_config.wdtime = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -677,15 +640,6 @@ int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating blreport from %u to %u\n", _config.blreport, val);
 
 		_config.blreport = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -724,14 +678,6 @@ int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 
 		_config.netsource = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -768,15 +714,6 @@ int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating configured from %u to %u\n", _config.configured, val);
 
 		_config.configured = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -824,13 +761,9 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
-
-	// no confighash
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -890,14 +823,6 @@ int Configurator::set_reconnect(uint32_t val, bool save, uint32_t ms){
 
 		_config.reconnect = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -935,14 +860,6 @@ int Configurator::set_encryption(uint32_t val, bool save, uint32_t ms){
 
 		_config.encryption = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -980,14 +897,6 @@ int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 
 		_config.webview = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1025,14 +934,6 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 
 		_config.webport = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1070,14 +971,6 @@ int Configurator::set_timeoffset(int val, bool save, uint32_t ms){
 
 		_config.timeoffset = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1115,15 +1008,6 @@ int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
 
 		_config.timesync = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
-
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1160,15 +1044,6 @@ int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating lowpanbr from %u to %u\n", _config.lowpanbr, val);
 
 		_config.lowpanbr = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -1216,13 +1091,10 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
-	}
+		// don't notify about change
+		// managed by Byzance
 
-	// no confighash
+	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -1244,15 +1116,6 @@ int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating autojump from %u to %u\n", _config.autojump, val);
 
 		_config.autojump = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -1300,55 +1163,13 @@ int Configurator::set_lastpart(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
-	}
-
-	// no confighash
-
-	CONFIGURATOR_MUTEX_UNLOCK;
-	return CONFIG_OK;
-}
-
-#ifdef NECHCI
-int Configurator::set_confighash(bool save, uint32_t ms){
-
-	CONFIGURATOR_UNUSED_MS;
-
-	CONFIGURATOR_INIT_CHECK;
-
-	CONFIGURATOR_MUTEX_LOCK;
-
-	int rc = 0;
-
-	/*
-	// overflow caused by incrementation
-	if(_config.confighash==0xFFFFFFFF){
-		_config.confighash = DEFAULTS_CONF_CONFIGHASH;
-
-	// normal incrementation
-	} else {
-		_config.confighash++;
-	}
-
-	__DEBUG("confighash is now %u\n", _config.confighash);
-	*/
-
-	// save it
-	if(save){
-		rc = _save_config();
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
 }
-#endif
 
 int Configurator::set_restored(uint32_t val, bool save, uint32_t ms){
 
@@ -1374,10 +1195,8 @@ int Configurator::set_restored(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
@@ -1419,7 +1238,6 @@ void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
 	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
 	conf->lastpart				= DEFAULTS_CONF_LASTPART;
-	//conf->confighash			= DEFAULTS_CONF_CONFIGHASH;
 	conf->restored				= DEFAULTS_CONF_RESTORED;
 }
 
