@@ -18,6 +18,8 @@
 
 #include "Configurator.h"
 
+//#include "ByzMass.h"
+
 // LED module with common cathode -> inverted
 #define BOOTLOADER_LED_ON 	0
 #define BOOTLOADER_LED_OFF 	1
@@ -257,6 +259,9 @@ void settings(int baud, int bits, int parity, int stop){
 }
 
 int main() {
+
+	//ByzMass mass;
+	//mass.disk_initialize();
 
 	ledRed	= BOOTLOADER_LED_OFF;
 	ledGrn	= BOOTLOADER_LED_OFF;
@@ -620,7 +625,7 @@ void bootloader_app(){
 		ledGrn = BOOTLOADER_LED_ON;
 		ledBlu = BOOTLOADER_LED_OFF;
 
-		if(commander.parse("defaults", resp)){
+		if(commander.parse((char*)"defaults", resp)){
 			// remove all cr/lf characters
 			trim_crlf(resp);
 
