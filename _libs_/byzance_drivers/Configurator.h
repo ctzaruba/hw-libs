@@ -112,7 +112,7 @@ class Configurator {
 		/*
 		 * confighash getter is public, setter is private (setting is automatic)
 		 */
-		static int get_confighash(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		//static int get_confighash(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		/*
 		 * param setters
@@ -140,7 +140,7 @@ class Configurator {
 
 	private:
 
-		static int set_confighash(bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		//static int set_confighash(bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		static	int					_save_config();
 

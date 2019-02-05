@@ -138,7 +138,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+="</td></tr>\n";
 
 		response+="<tr><td>confighash</td><td>";
-		rc = Configurator::get_confighash(&tmp32);
+		rc = Confighash::get_confighash(&tmp32);
 		if(rc){
 			response+="error";
 		} else {

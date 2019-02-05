@@ -136,6 +136,10 @@ int BinManager::_fix_component(bin_component_t comp, bool forced){
 			return -1;
 		}
 
+		if(_param_changed){
+			_param_changed.call();
+		}
+
 		return 1;
 	}
 
@@ -641,8 +645,6 @@ int BinManager::fix_bootloader(const char* version){
 
 	int rc = 0;
 
-	bool bootloader_changed = 0;
-
 	// version has changed
 	if(strcmp(version, _bin_bootloader.bin.version)!=0){
 
@@ -833,7 +835,7 @@ int BinManager::buffer_prepare(struct_binary* bin){
 
 void BinManager::buffer_set_offset(uint32_t offset){
 
-_bin_size_written = offset;
+	_bin_size_written = offset;
 
 }
 
@@ -1069,6 +1071,11 @@ int	BinManager::update_component(bin_component_t comp){
 
 	__TRACE("update end\n");
 
+	// callback
+	if(_param_changed){
+		_param_changed.call();
+	}
+
 	return BINMGR_OK;
 
 }
@@ -1220,11 +1227,15 @@ int BinManager::flash_firmware(FlashMode_t mode){
 		__TRACE("* Succesfully flashed %8d bytes\n", _component_ptr(comp)->bin.size);
 	}
 
+	if(_param_changed){
+		_param_changed.call();
+	}
+
 	return BINMGR_OK;
 
 }
 
-bool BinManager::is_busy(bin_component_t comp){
+int BinManager::is_busy(bin_component_t comp){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1232,7 +1243,7 @@ bool BinManager::is_busy(bin_component_t comp){
 
 }
 
-bool BinManager::is_busy(){
+int BinManager::is_busy(){
 
 	if(_bin_bootloader.busy){
 		return true;
@@ -1253,7 +1264,7 @@ bool BinManager::is_busy(){
 	return false;
 }
 
-bool BinManager::set_busy(bin_component_t comp, bool busy){
+int BinManager::set_busy(bin_component_t comp, bool busy){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1266,7 +1277,7 @@ bool BinManager::set_busy(bin_component_t comp, bool busy){
 	return BINMGR_OK;
 }
 
-bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
+int BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1276,7 +1287,7 @@ bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 }
 
-bool BinManager::set_progress(bin_component_t comp, uint8_t val){
+int BinManager::set_progress(bin_component_t comp, uint8_t val){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1285,7 +1296,7 @@ bool BinManager::set_progress(bin_component_t comp, uint8_t val){
 	return BINMGR_OK;
 }
 
-bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
+int BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
 
 	BINMANAGER_INIT_CHECK;
 

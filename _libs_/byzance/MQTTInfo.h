@@ -24,6 +24,8 @@
 #include "KeyManager.h"
 #include "struct_mqtt_topic.h"
 
+#include "Confighash.h"
+
 /**
 * \class MQTTInfo
 * \brief brief TO DO

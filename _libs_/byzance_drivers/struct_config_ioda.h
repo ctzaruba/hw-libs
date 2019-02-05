@@ -23,7 +23,6 @@ struct struct_config_ioda {
   uint32_t	restartbl;
   uint32_t	autojump;
   uint32_t	lastpart;
-  uint32_t	confighash;
   uint32_t	restored;
 };
 

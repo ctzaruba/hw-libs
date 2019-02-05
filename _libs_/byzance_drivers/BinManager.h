@@ -233,35 +233,35 @@ class BinManager {
 		* \param
 		* \return
 		*/
-		static bool is_busy(bin_component_t comp);
+		static int is_busy(bin_component_t comp);
 
 		/**
 		*
 		* \param
 		* \return
 		*/
-		static bool is_busy();
+		static int is_busy();
 
 		/**
 		*
 		* \param
 		* \return
 		*/
-		static bool set_busy(bin_component_t comp, bool busy);
+		static int set_busy(bin_component_t comp, bool busy);
 
 		/**
 		* percentage of progress
 		* \param
 		* \return
 		*/
-		static bool get_progress(bin_component_t comp, uint8_t* val);
+		static int get_progress(bin_component_t comp, uint8_t* val);
 
 		 /**
 		* percentage of progress of specifed component
 		* \param
 		* \return
 		*/
-		static bool	set_progress(bin_component_t comp, uint8_t val);
+		static int	set_progress(bin_component_t comp, uint8_t val);
 
 
 		/**
@@ -269,7 +269,7 @@ class BinManager {
 		* \param
 		* \return
 		*/
-		static bool	get_bin_info(bin_component_t comp, struct_binary* bin);
+		static int	get_bin_info(bin_component_t comp, struct_binary* bin);
 
 		/**
 		*

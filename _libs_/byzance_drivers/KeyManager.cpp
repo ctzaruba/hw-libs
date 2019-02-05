@@ -123,6 +123,12 @@ int KeyManager::_save(uint32_t ms){
 	else{
 		__ERROR("saving failed\n");
 	}
+
+	// notify about change
+	if(_param_changed){
+		_param_changed.call();
+	}
+
 	return rc;
 }
 

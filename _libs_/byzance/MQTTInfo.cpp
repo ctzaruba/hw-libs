@@ -268,7 +268,7 @@ void MQTTInfo::confighash(picojson::value& json_data_incomming){
 
 	uint32_t tmp32 = 0;
 
-	int rc = Configurator::get_confighash(&tmp32);
+	int rc = Confighash::get_confighash(&tmp32);
 	if(rc){
 		_result.rc = ERROR_CODE_LOCK_ERROR;
 	}else{

@@ -1096,6 +1096,8 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 
 void Byzance::_configuration_changed(void){
 
+	Confighash::update_confighash();
+
 }
 
 void Byzance::_client_connection_change_event(client_status_t status){
@@ -1142,7 +1144,7 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		struct_resetsource		reset_source;
 		memset(&reset_source, 0, sizeof(reset_source));
 
-		Configurator::get_confighash(&confighash);
+		Confighash::get_confighash(&confighash);
 
 		// report only during first connection
 		if(_connected_counter == 0){

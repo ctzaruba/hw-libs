@@ -160,6 +160,11 @@ int MqttManager::set_hostname(mqtt_type_t type, const char* val, uint32_t ms){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -184,6 +189,11 @@ int MqttManager::set_port(mqtt_type_t type, const uint32_t val, uint32_t ms){
 		if(rc){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
+		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
 		}
 	}
 
@@ -211,6 +221,11 @@ int MqttManager::set_connection(mqtt_type_t type, mqtt_connection* connection, u
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -235,6 +250,11 @@ int MqttManager::set_username(const char* val, uint32_t ms){
 		if(rc){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
+		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
 		}
 	}
 
@@ -262,6 +282,11 @@ int MqttManager::set_password(const char* val, uint32_t ms){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -287,6 +312,12 @@ int MqttManager::set_credentials(mqtt_credentials* credentials, uint32_t ms){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
+
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -364,6 +395,11 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 			return -1;
 		}
 
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
+
 		return 1;
 	}
 
@@ -405,6 +441,11 @@ int MqttManager::_fix_credentials(bool forced){
 		rc = _save_credentials();
 		if(rc){
 			return -1;
+		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
 		}
 
 		return 1;
