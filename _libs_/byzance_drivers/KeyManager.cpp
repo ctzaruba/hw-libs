@@ -51,8 +51,8 @@ int KeyManager::set_network(uint8_t i, const char *name, const char key[16]){
 	}
 	__TRACE("saving network %s\n",name);
 	lowpan_nwk_struct *p = (lowpan_nwk_struct *)(_secure + i*sizeof(lowpan_nwk_struct));
-	strncpy(p->name,name,16);
-	memcpy(p->key,key,16);
+	strncpy(p->name, name, 16);
+	memcpy(p->key, key, 16);
 	p->priority = 1;
 	p->validity = KEY_MANAGER_VALID_ROW;
 	_save();
@@ -60,16 +60,23 @@ int KeyManager::set_network(uint8_t i, const char *name, const char key[16]){
 }
 
 int KeyManager::set_default(){
+
+	__TRACE("start\n");
 	memset(_secure,0,EXTMEM_SIZEOF_SECURE_BLOCK);  //set all to zero
 	lowpan_nwk_struct *p;
 	int i=0;
 	p = _get_network_pointer(i);
 	while(p != NULL){
+		__TRACE("i=%d\n", i);
 		p->validity = KEY_MANAGER_INVALID_ROW;	//set all rows as invalid
+		strcpy(p->name, DEFAULTS_KEYMANAGER_NAME);
+		parse_char2hex(DEFAULTS_KEYMANAGER_KEY, p->key);
 		i++;
 		p = _get_network_pointer(i);
 	}
 	_save();	//save it
+
+	__TRACE("end\n");
 
 	// TODO: return unused
 	return 0;
@@ -132,7 +139,28 @@ int KeyManager::_save(uint32_t ms){
 	return rc;
 }
 
+// optimised for bootloader
+bool KeyManager::parse_char2hex(const char key_char[32], char key_bin[16]){
 
+	for(int i = 0; i<32 ; i++){
+        if( (key_char[i] >= '0' && key_char[i] <= '9') || (key_char[i] >= 'a' && key_char[i] <= 'f') || (key_char[i] >= 'A' && key_char[i] <= 'F')){
+            continue;
+        } else {
+            __ERROR("key contains incorrect character = %c\n", key_char[i]);
+            return false;
+        }
+    }
+
+    char temp_str[3];
+    for(int i = 0; i<16 ; i++){
+		temp_str[0] = key_char[i*2];		//fill upper half
+		temp_str[1] = key_char[i*2+1];
+		key_bin[i] = strtol(temp_str, NULL, 16);		//convert it and store
+	}
+	return true;
+}
+
+// cannot be used in bootloader because it uses std::string which is about 2.5kB large
 bool KeyManager::parse_string2hex(std::string key_str, char key_bin[16]){
     if(key_str.length() != 32){
     	__ERROR("invalid len\n");
@@ -142,7 +170,7 @@ bool KeyManager::parse_string2hex(std::string key_str, char key_bin[16]){
         if( (key_str.at(i) >= '0' && key_str.at(i) <= '9') || (key_str.at(i) >= 'a' && key_str.at(i) <= 'f') || (key_str.at(i) >= 'A' && key_str.at(i) <= 'F')){
             continue;
         }else{
-            __ERROR("key consists incorrect characters %c\n",key_str.at(i));
+            __ERROR("key contains incorrect character = %c\n",key_str.at(i));
             return false;
         }
     }

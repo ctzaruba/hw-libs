@@ -35,6 +35,8 @@ public:
 
 	void print_all_block();
 
+	static bool parse_char2hex(const char key_char[32], char key_bin[16]);
+
 	static bool parse_string2hex(std::string key_str, char key_bin[16]);
 
 	static bool parse_string2nwk(const char *str, lowpan_nwk_struct *nwk);
