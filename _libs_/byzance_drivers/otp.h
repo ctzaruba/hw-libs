@@ -69,55 +69,57 @@ public:
         return data;
     }
 
-    static OTPResult_t blockLock(uint8_t block) {
-//        //TODO: HAL_StatusTypeDef status;
-//        
-//        /* Check input parameters */
-//        if (block >= OTP_BLOCKS) {
-//            /* Invalid parameters */
-//            
-//            /* Return error */
-//            return OTPResultError;
-//        }
-//        
-//        /* Unlock FLASH */
-//        FLASH_Unlock();
-//
-//        /* Clear pending flags (if any) */  
-//        FLASH_ClearFlag(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | 
-//                        FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR|FLASH_FLAG_PGSERR); 
-//        
-//        /* Wait for last operation */
-//        status = FLASH_WaitForLastOperation();
-//        
-//        /* If it is not success, return error */
-//        if (status != FLASH_COMPLETE) {
-//            /* Lock FLASH */
-//            FLASH_Lock();
-//            
-//            /* Return error */
-//            return OTPResultError;
-//        }
-//        
-//        /* Write byte */
-//        status = FLASH_ProgramByte(OTP_LOCK_ADDR + block, 0x00);
-//
-//        /* Lock FLASH */
-//        FLASH_Lock();
-//        
-//        /* Check status */
-//        if (status == FLASH_COMPLETE) {
-//            /* Return OK */
-//            return OTPResultOk;
-//        }
-//        
-//        /* Return error */
-        return OTPResultError;
-    }
+/*
+	static OTPResult_t blockLock(uint8_t block) {
+		//TODO: HAL_StatusTypeDef status;
+
+		// Check input parameters
+		if (block >= OTP_BLOCKS) {
+			// Invalid parameters
+
+			// Return error
+			return OTPResultError;
+		}
+
+		// Unlock FLASH
+		FLASH_Unlock();
+
+		// Clear pending flags (if any)
+		FLASH_ClearFlag(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR |
+						FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR|FLASH_FLAG_PGSERR);
+
+		// Wait for last operation
+		status = FLASH_WaitForLastOperation();
+
+		// If it is not success, return error
+		if (status != FLASH_COMPLETE) {
+			// Lock FLASH
+			FLASH_Lock();
+
+			// Return error
+			return OTPResultError;
+		}
+
+		// Write byte
+		status = FLASH_ProgramByte(OTP_LOCK_ADDR + block, 0x00);
+
+		// Lock FLASH/
+		FLASH_Lock();
+
+		// Check status
+		if (status == FLASH_COMPLETE) {
+			// Return OK
+			return OTPResultOk;
+		}
+
+		// Return error
+		return OTPResultError;
+	}
 
     static bool blockLocked(uint8_t block) {
         return ((*(__IO uint8_t *) (OTP_LOCK_ADDR + block)) == 0x00 ? 1 : 0);
     }
+    */
 
 };
 

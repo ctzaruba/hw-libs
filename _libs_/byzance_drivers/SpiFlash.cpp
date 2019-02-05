@@ -60,8 +60,6 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	SPI_LOCK;
 
-	int rc = 0;
-
 	__TRACE("locked\n");
 
 	_flash_cs = 0;
@@ -73,6 +71,8 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	__TRACE("read: cmd sent\n");
 
 #if SPIFLASH_ASYNC_READ
+
+	int rc = 0;
 
 	// async transfer
 
@@ -107,8 +107,6 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
 	SPI_LOCK;
 
-	int rc = 0;
-
 	__TRACE("start\n");
 
 	// request write permission (set WEL - write enable latch)
@@ -121,6 +119,9 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	_flash_spi->write(address);
 
 #if SPIFLASH_ASYNC_WRITE
+
+	int rc = 0;
+
 	// new asynchronous API
 	_transaction_busy = 1;
 	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, callback(this, &SpiFlash::_done));

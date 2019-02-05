@@ -100,7 +100,7 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 
 	__TRACE("write_data begin\n");
 
-	static FLASH_EraseInitTypeDef EraseInitStruct;
+	//static FLASH_EraseInitTypeDef EraseInitStruct;
 
 	// zero size is invalid
 	if(size == 0){
@@ -134,7 +134,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 	uint32_t zacatek_zapisu;
 	zacatek_zapisu = address+offset;
 
-#warning "Mod automazani zatim neni pro IODAG2 implementovany."
+#warning "Mod automazani zatim neni implementovany."
+	UNUSED(erase);
 
 	{
 
