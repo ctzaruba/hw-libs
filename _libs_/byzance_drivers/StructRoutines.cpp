@@ -3,6 +3,11 @@
 // TODO: add bootloader - interface bootloader_print
 REGISTER_DEBUG(StructRoutines);
 
+/*
+ * @return 0 - not empty
+ * @return 1 - empty
+ *
+ */
 bool struct_is_empty(void *data, uint32_t size){
 
 	uint32_t i = 0;

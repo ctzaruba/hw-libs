@@ -105,40 +105,43 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 int BinManager::_fix_component(bin_component_t comp, bool forced){
 
-	int		rc		= 0;
-	bool	erase	= 0;
-	bool	correct = 0;
+	int		rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(&_component_ptr(comp)->bin, sizeof(struct_binary))){
 
-		if(struct_is_empty(&_component_ptr(comp)->bin, sizeof(struct_binary))){
-			erase = 1;
-		} else {
+		__DEBUG("setting binmanager to default\n");
 
-			// check and eventually set to correct
-			if(_component_ptr(comp)->bin.state>_BINSTRUCT_STATE_LAST){
-				_component_ptr(comp)->bin.state = DEFAULTS_BIN_STATE;
-				correct = 1;
-			}
+		defaults_struct(&_component_ptr(comp)->bin);
+		save_required = 1;
+
+	// check if some field should be corrected
+	} else {
+
+		// check and eventually set to correct
+		if(_component_ptr(comp)->bin.state>_BINSTRUCT_STATE_LAST){
+			_component_ptr(comp)->bin.state = DEFAULTS_BIN_STATE;
+			save_required = 1;
 		}
-
 	}
 
 	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			defaults_struct(&_component_ptr(comp)->bin);
-		}
+	if(save_required){
+
+		__TRACE("some binmanager param has changed; save required\n");
 
 		rc = _save_binary(comp);
 		if(rc){
+			__ERROR("binmanager save failed\n");
 			return -1;
 		}
 
 		if(_param_changed){
 			_param_changed.call();
 		}
+
+		__TRACE("binmanager save done\n");
 
 		return 1;
 	}

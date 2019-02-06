@@ -361,37 +361,37 @@ int MqttManager::set_defaults(bool forced){
 
 int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 
-	int	 rc		= 0;
-	bool erase	= 0;
-	bool correct = 0;
+	int		rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(_connection_ptr(type), sizeof(mqtt_connection))){
 
-		if(struct_is_empty(_connection_ptr(type), sizeof(mqtt_connection))){
-			erase = 1;
-		} else {
+		__DEBUG("setting mqtt connection to default\n");
 
-			// NOW CHECK AND EVENTUALLY CORRECT VALUES
-			// we expect array of printable ASCII characters followed by termination 0
-			// http://www.cplusplus.com/reference/cctype/isprint/
-			// https://cs.wikipedia.org/wiki/ASCII
+		_defaults_mqtt_connection(type, _connection_ptr(type));
+		save_required = 1;
 
-			// find termination 0
-			// check all previous characters - if they are printable
-			// if some of them is not printable -> set defaults
+	} else {
 
-		}
+		// NOW CHECK AND EVENTUALLY CORRECT VALUES
+		// we expect array of printable ASCII characters followed by termination 0
+		// http://www.cplusplus.com/reference/cctype/isprint/
+		// https://cs.wikipedia.org/wiki/ASCII
+
+		// find termination 0
+		// check all previous characters - if they are printable
+		// if some of them is not printable -> set defaults
 	}
 
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			_defaults_mqtt_connection(type, _connection_ptr(type));
-		}
+	// save struct if required
+	if(save_required){
+
+		__TRACE("some mqtt connection param has changed; save required\n");
 
 		rc = _save_connection(type);
 		if(rc){
+			__ERROR("mqtt connection save failed\n");
 			return -1;
 		}
 
@@ -399,6 +399,8 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 		if(_param_changed){
 			_param_changed.call();
 		}
+
+		__TRACE("mqtt connection save done\n");
 
 		return 1;
 	}
@@ -409,37 +411,37 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 
 int MqttManager::_fix_credentials(bool forced){
 
-	int	 rc		= 0;
-	bool erase	= 0;
-	bool correct = 0;
+	int		rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(&_credentials_broker, sizeof(mqtt_credentials))){
 
-		if(struct_is_empty(&_credentials_broker, sizeof(mqtt_credentials))){
-			erase = 1;
-		} else {
+		__DEBUG("setting mqtt credentials to default\n");
+		_defaults_mqtt_credentials(&_credentials_broker);
+		save_required = 1;
 
-			// NOW CHECK AND EVENTUALLY CORRECT VALUES
-			// we expect array of printable ASCII characters followed by termination 0
-			// http://www.cplusplus.com/reference/cctype/isprint/
-			// https://cs.wikipedia.org/wiki/ASCII
+	} else {
 
-			// find termination 0
-			// check all previous characters - if they are printable
-			// if some of them is not printable -> set defaults
+		// NOW CHECK AND EVENTUALLY CORRECT VALUES
+		// we expect array of printable ASCII characters followed by termination 0
+		// http://www.cplusplus.com/reference/cctype/isprint/
+		// https://cs.wikipedia.org/wiki/ASCII
 
-		}
+		// find termination 0
+		// check all previous characters - if they are printable
+		// if some of them is not printable -> set defaults
+
 	}
 
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			_defaults_mqtt_credentials(&_credentials_broker);
-		}
+	// struct save is required
+	if(save_required){
+
+		__TRACE("some mqtt credentials param has changed; save required\n");
 
 		rc = _save_credentials();
 		if(rc){
+			__ERROR("mqtt credentials save failed\n");
 			return -1;
 		}
 
@@ -448,14 +450,14 @@ int MqttManager::_fix_credentials(bool forced){
 			_param_changed.call();
 		}
 
+		__TRACE("mqtt credentials save done\n");
+
 		return 1;
 	}
 
 	return 0;
 
 }
-
-// todo: fix credentials
 
 mqtt_connection* MqttManager::_connection_ptr(mqtt_type_t type){
 
