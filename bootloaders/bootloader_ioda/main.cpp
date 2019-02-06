@@ -65,6 +65,7 @@ typedef enum {
 typedef  void (*pFunction)(void);
 bool crc_ok();
 void led_blink(void);
+void configuration_changed(void);
 void bootloader_app();
 void bootloader_end();
 void command_mode();
@@ -338,27 +339,41 @@ int main() {
      */
 	intmem->init();
 
+	/*
+	 * Init Confighash class
+	 * must be performed before configurator, keymanager, mqttmanager and binarymanager
+	 */
+	rc = Confighash::init(extmem);
+	if(rc){
+		BOOTLOADER_BLREPORT("**** confighash init failed (code=%d)\n", rc);
+		catastrophic_failure();
+	}
+
     /*
      * Init configurator
      */
+	Configurator::attach_param_changed(&configuration_changed);
 	Configurator::init(extmem);
 
 	/*
 	 * Init keymanager
 	 */
+	KeyManager::attach_param_changed(&configuration_changed);
 	KeyManager::instance(extmem);
 
     /*
      * Init binary manager
      * must be used after config is loaded because of printf blreport flag
      */
-    // attach led blink must be used before init becuase there is set_defaults in init
+    // attach led blink must be used before init because there is set_defaults in init
     BinManager::attach_led_blink(&led_blink);
+    BinManager::attach_param_changed(&configuration_changed);
     BinManager::init(extmem, intmem);
 
     commander.attach_led_blink(&led_blink);
     commander.init(extmem, intmem);
 
+    MqttManager::attach_param_changed(&configuration_changed);
     MqttManager::init(extmem);
 
     bootloader_app();
@@ -802,6 +817,12 @@ void led_blink(){
 	blink_on=!blink_on;
 
 	ledBlu	=  blink_on;
+}
+
+void configuration_changed(){
+
+	Confighash::update_confighash();
+
 }
 
 void catastrophic_failure(){
