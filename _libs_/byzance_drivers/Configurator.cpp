@@ -93,26 +93,33 @@ int Configurator::set_defaults(bool forced){
 				correct = 1;
 			}
 
-			// alias must be composed of printable characters and must contain at least one termination byte
+			// alias must be composed of printable characters followed by at least one termination byte
 			uint8_t count_print = 0;
-			uint8_t count_null	= 0;
+			uint8_t zero_pos	= 0;
 
 			for(uint32_t i = 0; i<sizeof(_config.alias); i++){
 
-				// is printable ascii character?
+				// is it printable ascii character?
+				// A value different from zero (i.e., true) if indeed c is a printable character. Zero (i.e., false) otherwise.
 				if(isprint(_config.alias[i])){
 					count_print++;
+				}
 
 				// is termination byte?
-				} else if(_config.alias[i]==0x00){
-					count_null++;
-					break;
-				} else {
+				if(_config.alias[i]==0x00){
+					zero_pos=i;
 					break;
 				}
+
 			}
 
-			if(!(count_print>0)||!(count_null>0)){
+			// valid combination
+			// there is 0 printable characters (empty alias) followed with termination byte at pos 0 (0==0)
+			// there is e.g. 5 printable characters (index 0-4) followed by termination byte at pos. 5 (5==5)
+			if(count_print!=zero_pos){
+
+				strcpy(_config.alias, DEFAULTS_CONF_ALIAS);
+
 				correct = 1;
 			}
 
