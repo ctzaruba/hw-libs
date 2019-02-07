@@ -236,37 +236,45 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * Init configurator
 	 */
+
+	// must be attached before configurator::init
+	Configurator::attach_param_changed(&_configuration_changed);
+
 	rc = Configurator::init(_extmem);
 	if(rc){
 		__ERROR("init: configurator init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
 
-	Configurator::attach_param_changed(&_configuration_changed);
-
 	/*
 	 * Init KeyManager
 	 */
+	// must be attached before keymanager::init
+	KeyManager::attach_param_changed(&_configuration_changed);
+
 	if(KeyManager::instance(_extmem)==NULL){
 		__ERROR("key manager not initiased\n");
 	}
 
-	KeyManager::attach_param_changed(&_configuration_changed);
-
 	/*
 	 * Init mqtt manager
 	 */
+
+	// must be attached before mqttmanager::init
+	MqttManager::attach_param_changed(&_configuration_changed);
+
 	rc = MqttManager::init(_extmem);
 	if(rc){
 		__ERROR("init: mqtt manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
 
-	MqttManager::attach_param_changed(&_configuration_changed);
-
 	/*
 	 * Init binary manager
 	 */
+	// must be attached before BinManager::init
+	BinManager::attach_param_changed(&_configuration_changed);
+
 	rc = BinManager::init(_extmem, _intmem);
 	if(rc){
 		__ERROR("init: binary manager init failed (code=%d)\n", rc);
@@ -274,8 +282,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	BinManager::attach_state_changed(&_callback_binmgr_state_changed);
-
-	BinManager::attach_param_changed(&_configuration_changed);
 
 	/*
 	 * FIX BUILD ID

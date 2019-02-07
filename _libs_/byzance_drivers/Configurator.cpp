@@ -39,159 +39,156 @@ int Configurator::init(ExtMem* extmem){
 
 int Configurator::set_defaults(bool forced){
 
-	int rc		= 0;
-	bool erase	= 0;
-	bool correct	= 0;
+	int 	rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(&_config, sizeof(struct_config_ioda))){
 
-		if(struct_is_empty(&_config, sizeof(struct_config_ioda))){
-			erase = 1;
-		} else {
+		__DEBUG("setting configurator to default\n");
 
-			/*
-			 * NOW CHECK AND EVENTUALLY CORRECT VALUES
-			 */
-			if(_config.flashflag==0xFFFFFFFF){
-				_config.flashflag = DEFAULTS_CONF_FLASHFLAG;
-				correct = 1;
+		_defaults_struct_config_ioda(&_config);
+		save_required = 1;
+
+	// check if some field should be corrected
+	} else {
+
+		/*
+		 * NOW CHECK AND EVENTUALLY CORRECT VALUES
+		 */
+		if(_config.flashflag==0xFFFFFFFF){
+			_config.flashflag = DEFAULTS_CONF_FLASHFLAG;
+			save_required = 1;
+		}
+
+		if(_config.autobackup==0xFFFFFFFF){
+			_config.autobackup = DEFAULTS_CONF_AUTOBACKUP;
+			save_required = 1;
+		}
+
+		if(_config.wdenable==0xFFFFFFFF){
+			_config.wdenable = DEFAULTS_CONF_WATCHDOG_ENABLED;
+			save_required = 1;
+		}
+
+		if(_config.wdtime==0xFFFFFFFF){
+			_config.wdtime = DEFAULTS_CONF_WATCHDOG_TIME;
+			save_required = 1;
+		}
+
+		if(_config.blreport==0xFFFFFFFF){
+			_config.blreport = DEFAULTS_CONF_BOOTLOADER_REPORT;
+			save_required = 1;
+		}
+
+		if(_config.netsource==0xFFFFFFFF){
+			_config.netsource = DEFAULTS_CONF_NETSOURCE;
+			save_required = 1;
+		}
+
+		if(_config.configured==0xFFFFFFFF){
+			_config.configured = DEFAULTS_CONF_CONFIGURED;
+			save_required = 1;
+		}
+
+		if(_config.launched==0xFFFFFFFF){
+			_config.launched = DEFAULTS_CONF_LAUNCHED;
+			save_required = 1;
+		}
+
+		// alias must be composed of printable characters followed by at least one termination byte
+		uint8_t count_print = 0;
+		uint8_t zero_pos	= 0;
+
+		for(uint32_t i = 0; i<sizeof(_config.alias); i++){
+
+			// is it printable ascii character?
+			// A value different from zero (i.e., true) if indeed c is a printable character. Zero (i.e., false) otherwise.
+			if(isprint(_config.alias[i])){
+				count_print++;
 			}
 
-			if(_config.autobackup==0xFFFFFFFF){
-				_config.autobackup = DEFAULTS_CONF_AUTOBACKUP;
-				correct = 1;
+			// is termination byte?
+			if(_config.alias[i]==0x00){
+				zero_pos=i;
+				break;
 			}
 
-			if(_config.wdenable==0xFFFFFFFF){
-				_config.wdenable = DEFAULTS_CONF_WATCHDOG_ENABLED;
-				correct = 1;
-			}
+		}
 
-			if(_config.wdtime==0xFFFFFFFF){
-				_config.wdtime = DEFAULTS_CONF_WATCHDOG_TIME;
-				correct = 1;
-			}
+		// valid combination
+		// there is 0 printable characters (empty alias) followed with termination byte at pos 0 (0==0)
+		// there is e.g. 5 printable characters (index 0-4) followed by termination byte at pos. 5 (5==5)
+		if(count_print!=zero_pos){
+			strcpy(_config.alias, DEFAULTS_CONF_ALIAS);
+			save_required = 1;
+		}
 
-			if(_config.blreport==0xFFFFFFFF){
-				_config.blreport = DEFAULTS_CONF_BOOTLOADER_REPORT;
-				correct = 1;
-			}
+		if(_config.reconnect==0xFFFFFFFF){
+			_config.reconnect = DEFAULTS_CONF_RECONNECT;
+			save_required = 1;
+		}
 
-			if(_config.netsource==0xFFFFFFFF){
-				_config.netsource = DEFAULTS_CONF_NETSOURCE;
-				correct = 1;
-			}
+		if(_config.encryption==0xFFFFFFFF){
+			_config.encryption = DEFAULTS_CONF_ENCRYPTION;
+			save_required = 1;
+		}
 
-			if(_config.configured==0xFFFFFFFF){
-				_config.configured = DEFAULTS_CONF_CONFIGURED;
-				correct = 1;
-			}
+		if(_config.webview==0xFFFFFFFF){
+			_config.webview = DEFAULTS_CONF_WEBVIEW;
+			save_required = 1;
+		}
 
-			if(_config.launched==0xFFFFFFFF){
-				_config.launched = DEFAULTS_CONF_LAUNCHED;
-				correct = 1;
-			}
+		if(_config.webport==0xFFFFFFFF){
+			_config.webport = DEFAULTS_CONF_WEBPORT;
+			save_required = 1;
+		}
 
-			// alias must be composed of printable characters and must contain at least one termination byte
-			uint8_t count_print = 0;
-			uint8_t count_null	= 0;
+		if(_config.timeoffset==0xFFFFFFFF){
+			_config.timeoffset = DEFAULTS_CONF_TIMEOFFSET;
+			save_required = 1;
+		}
 
-			for(uint32_t i = 0; i<sizeof(_config.alias); i++){
+		if(_config.timesync==0xFFFFFFFF){
+			_config.timesync = DEFAULTS_CONF_TIMESYNC;
+			save_required = 1;
+		}
 
-				// is printable ascii character?
-				if(isprint(_config.alias[i])){
-					count_print++;
+		if(_config.lowpanbr==0xFFFFFFFF){
+			_config.lowpanbr = DEFAULTS_CONF_LOWPANBR;
+			save_required = 1;
+		}
 
-				// is termination byte?
-				} else if(_config.alias[i]==0x00){
-					count_null++;
-					break;
-				} else {
-					break;
-				}
-			}
+		if(_config.restartbl==0xFFFFFFFF){
+			_config.restartbl = DEFAULTS_CONF_RESTARTBL;
+			save_required = 1;
+		}
 
-			if(!(count_print>0)||!(count_null>0)){
-				correct = 1;
-			}
+		if(_config.autojump==0xFFFFFFFF){
+			_config.autojump = DEFAULTS_CONF_AUTOJUMP;
+			save_required = 1;
+		}
 
-			if(_config.reconnect==0xFFFFFFFF){
-				_config.reconnect = DEFAULTS_CONF_RECONNECT;
-				correct = 1;
-			}
+		if(_config.lastpart==0xFFFFFFFF){
+			_config.lastpart = DEFAULTS_CONF_LASTPART;
+			save_required = 1;
+		}
 
-			if(_config.encryption==0xFFFFFFFF){
-				_config.encryption = DEFAULTS_CONF_ENCRYPTION;
-				correct = 1;
-			}
-
-			if(_config.webview==0xFFFFFFFF){
-				_config.webview = DEFAULTS_CONF_WEBVIEW;
-				correct = 1;
-			}
-
-			if(_config.webport==0xFFFFFFFF){
-				_config.webport = DEFAULTS_CONF_WEBPORT;
-				correct = 1;
-			}
-
-			if(_config.timeoffset==0xFFFFFFFF){
-				_config.timeoffset = DEFAULTS_CONF_TIMEOFFSET;
-				correct = 1;
-			}
-
-			if(_config.timesync==0xFFFFFFFF){
-				_config.timesync = DEFAULTS_CONF_TIMESYNC;
-				correct = 1;
-			}
-
-			if(_config.lowpanbr==0xFFFFFFFF){
-				_config.lowpanbr = DEFAULTS_CONF_LOWPANBR;
-				correct = 1;
-			}
-
-			if(_config.restartbl==0xFFFFFFFF){
-				_config.restartbl = DEFAULTS_CONF_RESTARTBL;
-				correct = 1;
-			}
-
-			if(_config.autojump==0xFFFFFFFF){
-				_config.autojump = DEFAULTS_CONF_AUTOJUMP;
-				correct = 1;
-			}
-
-			if(_config.lastpart==0xFFFFFFFF){
-				_config.lastpart = DEFAULTS_CONF_LASTPART;
-				correct = 1;
-			}
-
-			if(_config.restored==0xFFFFFFFF){
-				_config.restored = DEFAULTS_CONF_RESTORED;
-				correct = 1;
-			}
+		if(_config.restored==0xFFFFFFFF){
+			_config.restored = DEFAULTS_CONF_RESTORED;
+			save_required = 1;
 		}
 	}
 
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			_defaults_struct_config_ioda(&_config);
-			__DEBUG("set_defaults: set\n");
-		}
+	// save struct if required
+	if(save_required){
 
-		//rc = _save_config();
-		// automatically saves config (first parameter = true)
-		/*
-		rc = set_confighash(true, CONFIGURATOR_DEFAULT_TIMEOUT);
-		if(rc){
-			return -1;
-		}
-		*/
+		__TRACE("some configurator param has changed; save required\n");
 
 		rc = _save_config();
 		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
+			// MUTEX UNLOCK SHOULDN'T BE HERE!!! There is no lock
+			//CONFIGURATOR_MUTEX_UNLOCK;
 			__ERROR("configurator save failed\n");
 			return CONFIG_ERROR_MEMORY;
 		}
@@ -200,6 +197,8 @@ int Configurator::set_defaults(bool forced){
 		if(_param_changed){
 			_param_changed.call();
 		}
+
+		__TRACE("configurator save done\n");
 
 		return 1;
 	}
@@ -505,8 +504,6 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 
 		_config.flashflag = val;
 
-		// no confighash
-
 		// save it
 		if(save){
 			rc = _save_config();
@@ -516,10 +513,8 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
@@ -543,14 +538,6 @@ int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 
 		_config.autobackup = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -588,14 +575,6 @@ int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
 
 		_config.wdenable = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -633,14 +612,6 @@ int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 
 		_config.wdtime = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -677,15 +648,6 @@ int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating blreport from %u to %u\n", _config.blreport, val);
 
 		_config.blreport = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -724,14 +686,6 @@ int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 
 		_config.netsource = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -768,15 +722,6 @@ int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating configured from %u to %u\n", _config.configured, val);
 
 		_config.configured = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -824,13 +769,9 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
-
-	// no confighash
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -890,14 +831,6 @@ int Configurator::set_reconnect(uint32_t val, bool save, uint32_t ms){
 
 		_config.reconnect = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -935,14 +868,6 @@ int Configurator::set_encryption(uint32_t val, bool save, uint32_t ms){
 
 		_config.encryption = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -980,14 +905,6 @@ int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 
 		_config.webview = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1025,14 +942,6 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 
 		_config.webport = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1070,14 +979,6 @@ int Configurator::set_timeoffset(int val, bool save, uint32_t ms){
 
 		_config.timeoffset = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1115,15 +1016,6 @@ int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
 
 		_config.timesync = val;
 
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
-
 		// save it
 		if(save){
 			rc = _save_config();
@@ -1160,15 +1052,6 @@ int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating lowpanbr from %u to %u\n", _config.lowpanbr, val);
 
 		_config.lowpanbr = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -1216,13 +1099,10 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
-	}
+		// don't notify about change
+		// managed by Byzance
 
-	// no confighash
+	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -1244,15 +1124,6 @@ int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
 		__DEBUG("updating autojump from %u to %u\n", _config.autojump, val);
 
 		_config.autojump = val;
-
-		/*
-		// save is performed inside confighash function
-		rc = set_confighash(save, ms);
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
-		*/
 
 		// save it
 		if(save){
@@ -1300,55 +1171,13 @@ int Configurator::set_lastpart(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
-	}
-
-	// no confighash
-
-	CONFIGURATOR_MUTEX_UNLOCK;
-	return CONFIG_OK;
-}
-
-#ifdef NECHCI
-int Configurator::set_confighash(bool save, uint32_t ms){
-
-	CONFIGURATOR_UNUSED_MS;
-
-	CONFIGURATOR_INIT_CHECK;
-
-	CONFIGURATOR_MUTEX_LOCK;
-
-	int rc = 0;
-
-	/*
-	// overflow caused by incrementation
-	if(_config.confighash==0xFFFFFFFF){
-		_config.confighash = DEFAULTS_CONF_CONFIGHASH;
-
-	// normal incrementation
-	} else {
-		_config.confighash++;
-	}
-
-	__DEBUG("confighash is now %u\n", _config.confighash);
-	*/
-
-	// save it
-	if(save){
-		rc = _save_config();
-		if(rc){
-			CONFIGURATOR_MUTEX_UNLOCK;
-			return CONFIG_ERROR_MEMORY;
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
 }
-#endif
 
 int Configurator::set_restored(uint32_t val, bool save, uint32_t ms){
 
@@ -1374,10 +1203,8 @@ int Configurator::set_restored(uint32_t val, bool save, uint32_t ms){
 			}
 		}
 
-		// notify about change
-		if(_param_changed){
-			_param_changed.call();
-		}
+		// don't notify about change
+		// managed by Byzance
 	}
 
 	CONFIGURATOR_MUTEX_UNLOCK;
@@ -1419,7 +1246,6 @@ void Configurator::_defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
 	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
 	conf->lastpart				= DEFAULTS_CONF_LASTPART;
-	//conf->confighash			= DEFAULTS_CONF_CONFIGHASH;
 	conf->restored				= DEFAULTS_CONF_RESTORED;
 }
 

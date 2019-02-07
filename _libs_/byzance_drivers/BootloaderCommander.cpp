@@ -362,6 +362,7 @@ int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* re
 	BinManager::set_defaults(1);
 	Configurator::set_defaults(1);
 	MqttManager::set_defaults(1);
+	KeyManager::instance()->set_default();
 
 	strcpy(resp, "ok");
 
