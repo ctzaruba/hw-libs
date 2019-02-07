@@ -39,7 +39,7 @@ uint8_t _state = STATE_WAITING_CHECK_IN;
 #endif
 
 uint32_t tmp32 = 0;
-
+time_t timestamp;
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
