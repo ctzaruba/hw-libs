@@ -120,6 +120,16 @@
 #define ERROR_CODE_LED_ERROR						(uint32_t) 8
 #endif
 
+/*	\def	ERROR_CODE_UNSUPPORTED
+ *	\brief	Requested feature is not supported
+ *
+ *	Error type: fatal
+ *
+ */
+#ifndef ERROR_CODE_UNSUPPORTED
+#define ERROR_CODE_UNSUPPORTED						(uint32_t) 9
+#endif
+
 /*	\def	ERROR_CODE_GENERAL_ERROR
  *	\brief	Some general error
  *

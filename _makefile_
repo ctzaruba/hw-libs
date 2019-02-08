@@ -40,6 +40,7 @@ ETH_SUPPORT = 0
  
 include _BYZANCE_IODAG3E_
 include _BYZANCE_IODAG3L_
+include _BYZANCE_IODAG3G_
 include _BYZANCE_IODAG3E_BOOTLOADER_
 
 ifndef CORTEX
@@ -71,7 +72,11 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_MQTT = 1
   ADD_BYZANCE = 1
   ADD_BYZANCE_DRIVERS = 1
-  ADD_LOWPAN_DRIVERS = 1
+
+#  ifeq ($(BYZANCE_SUPPORTS_6LOWPAN), 1)  
+#  ADD_LOWPAN_DRIVERS = 1
+#  endif
+  
   ADD_LIBRARIES = 1
   ADD_FONTS = 1
   ADD_GSM = 1
@@ -250,6 +255,12 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/QrCode.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/QrSegment.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/Logarex.$(BUILD_TARGET).o
+
+ifeq ($(ADD_LOWPAN_DRIVERS), 0)  
+  #hack if lowpan is not compiled
+  #there is a bug in mbed -> GSM requires this function from lowpan
+  SYS_OBJECTS += ./_libs_/libraries/arm_hal_random.$(BUILD_TARGET).o
+endif
     
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries

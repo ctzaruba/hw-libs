@@ -7,7 +7,9 @@
 #include "IODA_general.h"
 #include "HttpServer.h"
 #include "enum_http.h"
+#if BYZANCE_SUPPORTS_6LOWPAN
 #include "LowpanBR.h"
+#endif
 #include "MqttManager.h"
 #include "build_datetime.h"
 
