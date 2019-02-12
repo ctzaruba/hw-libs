@@ -1012,10 +1012,12 @@ void Byzance::_second_timer_event(){
 	_cpu_load = 100 - (uint8_t)((_hook_cnt*100)/MAX_HOOK);
 	_hook_cnt = 0;
 
-	//increment uptime and connected time
+	//increment uptime and connected time reset counter in the case when is not subscribed
 	_uptime++;
 	if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 			_connected_time++;
+	}else{
+			_connected_time = 0;
 	}
 
 	//check restart
