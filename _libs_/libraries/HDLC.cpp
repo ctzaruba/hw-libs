@@ -395,6 +395,9 @@ int HDLC::create_hdlc_header(const hdlc_header* header, uint32_t data_len, uint8
 	head_out[5] = (header->protocol		<< 1) | 0x01;
 	head_out[6] =  header->control;
 
+	// add N(S) counter (if any)
+	head_out[6] |= header->cnt.n_s<<5;
+
 	// calc header check sequence (HCS)
 	uint32_t hcs = 0;
 	MbedCRC<POLY_16BIT_CCITT, 16> ct(0xFFFF, 0xFFFF, true, true);

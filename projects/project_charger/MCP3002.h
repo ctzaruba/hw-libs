@@ -12,7 +12,7 @@
 
 class MCP3002{
 public:
-	MCP3002(PinName mosi, PinName miso, PinName sclk, PinName cs,int frequency = 100000):_spi(mosi,miso,sclk),_cs(cs){
+	MCP3002(PinName mosi, PinName miso, PinName sclk, PinName cs,int frequency = 1000000):_spi(mosi,miso,sclk),_cs(cs){
 		_spi.format(8,0);
 		_spi.frequency(frequency);
 		_cs = 1;

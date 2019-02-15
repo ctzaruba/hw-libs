@@ -46,7 +46,7 @@ int QrCode::getFormatBits(Ecc ecl) {
 		case Ecc::MEDIUM  :  return 0;
 		case Ecc::QUARTILE:  return 3;
 		case Ecc::HIGH    :  return 2;
-		default:  __TRACE( "Assertion error\n");
+		default:  __TRACE( "Assertion error\n");  return -1;
 	}
 }
 
@@ -410,7 +410,7 @@ void QrCode::applyMask(int mask) {
 		__TRACE( "Mask value out of range\n");
 	for (int y = 0; y < size; y++) {
 		for (int x = 0; x < size; x++) {
-			bool invert;
+			bool invert=false;
 			switch (mask) {
 				case 0:  invert = (x + y) % 2 == 0;                    break;
 				case 1:  invert = y % 2 == 0;                          break;

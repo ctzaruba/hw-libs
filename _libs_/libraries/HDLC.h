@@ -56,11 +56,17 @@ enum {
 	CONTROL_UI		= 0b00000011,
 };
 
+struct counters {
+	uint8_t n_r;
+	uint8_t n_s;
+};
+
 struct hdlc_header {
 	uint8_t			addr_dest;
 	uint8_t			addr_src;
 	DST_SAP_t		protocol;
 	uint8_t			control;
+	counters		cnt;
 };
 
 /*

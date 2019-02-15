@@ -96,7 +96,8 @@
 #define MBED_CONF_MBED_MESH_API_6LOWPAN_ND_SECURITY_MODE                      PSK                                                                                              // set by library:mbed-mesh-api[BYZANCE_IODAG3E]
 #define MBED_CONF_MBED_MESH_API_6LOWPAN_ND_SEC_LEVEL                          5                                                                                                // set by library:mbed-mesh-api
 #define MBED_CONF_MBED_MESH_API_HEAP_SIZE                                     20480                                                                                            // set by library:mbed-mesh-api[BYZANCE_IODAG3E]
-#define MBED_CONF_MBED_MESH_API_HEAP_STAT_INFO                                NULL                                                                                             // set by library:mbed-mesh-api
+#define MBED_CONF_MBED_MESH_API_HEAP_STAT_INFO                                &mesh_api_mem_stat                                                                               // set by library:mbed-mesh-api[BYZANCE_IODAG3E]
+#define MBED_CONF_MBED_MESH_API_HEAP_STAT_INFO_DEFINITION                     mem_stat_t mesh_api_mem_stat                                                                     // set by library:mbed-mesh-api[BYZANCE_IODAG3E]
 #define MBED_CONF_MBED_MESH_API_THREAD_CONFIG_CHANNEL                         22                                                                                               // set by library:mbed-mesh-api
 #define MBED_CONF_MBED_MESH_API_THREAD_CONFIG_CHANNEL_MASK                    0x7fff800                                                                                        // set by library:mbed-mesh-api
 #define MBED_CONF_MBED_MESH_API_THREAD_CONFIG_CHANNEL_PAGE                    0                                                                                                // set by library:mbed-mesh-api

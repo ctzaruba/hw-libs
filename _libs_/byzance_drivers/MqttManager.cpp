@@ -8,6 +8,8 @@ mqtt_credentials	MqttManager::_credentials_broker;
 
 bool 			MqttManager::_initialised = false;
 
+Callback<void(void)>	MqttManager::_param_changed;
+
 MQTTMANAGER_MUTEX_DEFINITION_C;
 
 // TODO: add bootloader - interface bootloader_print
@@ -158,6 +160,11 @@ int MqttManager::set_hostname(mqtt_type_t type, const char* val, uint32_t ms){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -182,6 +189,11 @@ int MqttManager::set_port(mqtt_type_t type, const uint32_t val, uint32_t ms){
 		if(rc){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
+		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
 		}
 	}
 
@@ -209,6 +221,11 @@ int MqttManager::set_connection(mqtt_type_t type, mqtt_connection* connection, u
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -233,6 +250,11 @@ int MqttManager::set_username(const char* val, uint32_t ms){
 		if(rc){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
+		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
 		}
 	}
 
@@ -260,6 +282,11 @@ int MqttManager::set_password(const char* val, uint32_t ms){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -285,6 +312,12 @@ int MqttManager::set_credentials(mqtt_credentials* credentials, uint32_t ms){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
+
 	}
 
 	MQTTMANAGER_MUTEX_UNLOCK;
@@ -328,39 +361,46 @@ int MqttManager::set_defaults(bool forced){
 
 int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 
-	int	 rc		= 0;
-	bool erase	= 0;
-	bool correct = 0;
+	int		rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(_connection_ptr(type), sizeof(mqtt_connection))){
 
-		if(struct_is_empty(_connection_ptr(type), sizeof(mqtt_connection))){
-			erase = 1;
-		} else {
+		__DEBUG("setting mqtt connection to default\n");
 
-			// NOW CHECK AND EVENTUALLY CORRECT VALUES
-			// we expect array of printable ASCII characters followed by termination 0
-			// http://www.cplusplus.com/reference/cctype/isprint/
-			// https://cs.wikipedia.org/wiki/ASCII
+		_defaults_mqtt_connection(type, _connection_ptr(type));
+		save_required = 1;
 
-			// find termination 0
-			// check all previous characters - if they are printable
-			// if some of them is not printable -> set defaults
+	} else {
 
-		}
+		// NOW CHECK AND EVENTUALLY CORRECT VALUES
+		// we expect array of printable ASCII characters followed by termination 0
+		// http://www.cplusplus.com/reference/cctype/isprint/
+		// https://cs.wikipedia.org/wiki/ASCII
+
+		// find termination 0
+		// check all previous characters - if they are printable
+		// if some of them is not printable -> set defaults
 	}
 
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			_defaults_mqtt_connection(type, _connection_ptr(type));
-		}
+	// save struct if required
+	if(save_required){
+
+		__TRACE("some mqtt connection param has changed; save required\n");
 
 		rc = _save_connection(type);
 		if(rc){
+			__ERROR("mqtt connection save failed\n");
 			return -1;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
+
+		__TRACE("mqtt connection save done\n");
 
 		return 1;
 	}
@@ -371,39 +411,46 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 
 int MqttManager::_fix_credentials(bool forced){
 
-	int	 rc		= 0;
-	bool erase	= 0;
-	bool correct = 0;
+	int		rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(&_credentials_broker, sizeof(mqtt_credentials))){
 
-		if(struct_is_empty(&_credentials_broker, sizeof(mqtt_credentials))){
-			erase = 1;
-		} else {
+		__DEBUG("setting mqtt credentials to default\n");
+		_defaults_mqtt_credentials(&_credentials_broker);
+		save_required = 1;
 
-			// NOW CHECK AND EVENTUALLY CORRECT VALUES
-			// we expect array of printable ASCII characters followed by termination 0
-			// http://www.cplusplus.com/reference/cctype/isprint/
-			// https://cs.wikipedia.org/wiki/ASCII
+	} else {
 
-			// find termination 0
-			// check all previous characters - if they are printable
-			// if some of them is not printable -> set defaults
+		// NOW CHECK AND EVENTUALLY CORRECT VALUES
+		// we expect array of printable ASCII characters followed by termination 0
+		// http://www.cplusplus.com/reference/cctype/isprint/
+		// https://cs.wikipedia.org/wiki/ASCII
 
-		}
+		// find termination 0
+		// check all previous characters - if they are printable
+		// if some of them is not printable -> set defaults
+
 	}
 
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			_defaults_mqtt_credentials(&_credentials_broker);
-		}
+	// struct save is required
+	if(save_required){
+
+		__TRACE("some mqtt credentials param has changed; save required\n");
 
 		rc = _save_credentials();
 		if(rc){
+			__ERROR("mqtt credentials save failed\n");
 			return -1;
 		}
+
+		// notify about change
+		if(_param_changed){
+			_param_changed.call();
+		}
+
+		__TRACE("mqtt credentials save done\n");
 
 		return 1;
 	}
@@ -411,8 +458,6 @@ int MqttManager::_fix_credentials(bool forced){
 	return 0;
 
 }
-
-// todo: fix credentials
 
 mqtt_connection* MqttManager::_connection_ptr(mqtt_type_t type){
 
@@ -497,4 +542,9 @@ void MqttManager::_defaults_mqtt_connection(mqtt_type_t type, mqtt_connection *c
 void MqttManager::_defaults_mqtt_credentials(mqtt_credentials *cred){
 	strcpy(cred->username, DEFAULTS_MQTT_USERNAME);
 	strcpy(cred->password, DEFAULTS_MQTT_PASSWORD);
+}
+
+void MqttManager::attach_param_changed(void (*function)(void)) {
+	__TRACE("attaching param changed callback\n");
+	_param_changed = callback(function);
 }

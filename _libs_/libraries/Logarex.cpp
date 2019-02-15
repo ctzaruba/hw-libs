@@ -34,12 +34,6 @@ Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 	// sml tx buffer shares space with tx buffer (without sml)
 	_sml_request.resultBinary = (unsigned char*)_buff_tx;
 
-	/*
-	if(_res.resultBinary == NULL){
-		__ERROR("MALLOC FAILED\n");
-		return;
-	}*/
-
 	_device_counter = 0;
 
 }
@@ -52,16 +46,17 @@ Logarex::~Logarex(){
 	//delete _res.resultBinary;
 }
 
-int Logarex::search_device(hdlc_obj* list, uint32_t* len){
+int Logarex::search_device(){
 
 	int rc = 0;
 
 	uint32_t len_in = 0;
 
-	_device_counter = 0;
+	//_device_counter = 0;
 
-	*len = 0;
-
+	/*
+	 * SEND BROADCAST PACKET
+	 */
 	hdlc_header header;
 
 	header.addr_dest	= HDLC_ADDR_BROADCAST;
@@ -83,23 +78,19 @@ int Logarex::search_device(hdlc_obj* list, uint32_t* len){
     Countdown count;
     count.countdown_ms(1000);
 
+    uint8_t found_counter = 0;
+
 	while(1){
 
 		if(count.expired()){
 
-			__DEBUG("search is finished, found %d devices\n", _device_counter);
+			__DEBUG("search is finished, found %d devices\n", found_counter);
 
-			// device(s) found
-			if(_device_counter){
+			// some device(s) in list
+			if(found_counter){
 
-				/*
-				for(uint32_t i = 0; i<_device_counter; i++){
-					__ERROR("dev %d addr = 0x%02X\n", i, _device_list[i].addr);
-				}
-				*/
-				*len = _device_counter;
-
-				return 0;
+				// return number of the new ones
+				return found_counter;
 			}
 
 			// no devices found
@@ -121,7 +112,7 @@ int Logarex::search_device(hdlc_obj* list, uint32_t* len){
 
 		// there must be "CONTROL_UI" or "CONTROL_UA"
 		if((header.control != CONTROL_UI) && (header.control != CONTROL_UA)){
-			__ERROR("There is no CONTROL_UI or CONTROL_UA in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_UI, CONTROL_UA, header.control);
+			__ERROR("There is no CONTROL_UI or CONTROL_UA in response (expected 0x%02X or 0x%02X, found 0x%02X); len_in = %d\n", CONTROL_UI, CONTROL_UA, header.control, len_in);
 			continue;
 		}
 
@@ -161,200 +152,142 @@ int Logarex::search_device(hdlc_obj* list, uint32_t* len){
 			continue;
 		}
 
-		// add device to list
+		bool known = false;
 
-		memcpy(&list[_device_counter].info, tmp_dev, sizeof(hdlc_slave));
+		// check if device is already in list
+		for(uint8_t i = 0; i<_device_counter; i++){
+			if(strcmp((char*)_list[i].info.lmn_subsc, (char*)tmp_dev->lmn_subsc)==0){
+				// update in list
+				memcpy(&_list[i].info, tmp_dev, sizeof(hdlc_slave));
+				known = true;
+			}
+		}
 
-		_device_counter++;
+		// unknown device - add to list
+		if(!known){
+			// add to list
+			memcpy(&_list[_device_counter].info, tmp_dev, sizeof(hdlc_slave));
+			_device_counter++;
+
+		// known device -> do nothing
+		} else {
+			__ERROR("device is already known.\n");
+		}
+
+		found_counter++;
 	}
 
 	return 0;
 
 }
 
-int Logarex::send_request(hdlc_obj* device, cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
+int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_t* len, uint8_t* type){
 
 	uint32_t len_in = 0;
 	int rc = 0;
 
-	hdlc_header header;
+	hdlc_header head_tx;
+	hdlc_header head_rx;
 
 	memset(response, 0x00, 1);
 	//response[0] = 0x00; // doesn't work because response is void
 	*len = 0;
 	*type = 0;
 
-	Timer t;
-	t.start();
+	// device is not connected
+	// disconnect DISC->(DM or UA)
+	// establish new connection (SNRM -> UA)
+	if(!_list[index].connected){
 
-	*len = 0;
+		__ERROR("Device %d is not connected yet. Connecting...\n", index);
 
-	/*
-	 * SEND DISC -> RECEIVE DM
-	 */
-	header.addr_dest	= device->info.addr;
-	header.addr_src		= HDLC_ADDR_SMGW;
-	header.protocol		= DST_SAP_SYM_HDLC;
-	header.control		= CONTROL_DISC; 	// disconnect
+		/*
+		 * SEND DISC -> RECEIVE DM
+		 */
+		head_tx.addr_dest	= _list[index].info.addr;
+		head_tx.addr_src	= HDLC_ADDR_SMGW;
+		head_tx.protocol	= DST_SAP_SYM_HDLC;
+		head_tx.control		= CONTROL_DISC; 	// disconnect
 
-	__DEBUG("sending header\n");
-	rc = _hdlc->tx(&header, NULL, 0);
-	if(rc){
-		__ERROR("tx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
+		rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
+		if(rc){
+			__ERROR("query 1 DISC -> DM error = %d\n", rc);
+			return -1;
+		}
+
+		/*
+		 * SEND SNRM -> RECEIVE UA
+		 */
+		head_tx.addr_dest	= _list[index].info.addr;
+		head_tx.addr_src	= HDLC_ADDR_SMGW;
+		head_tx.protocol	= DST_SAP_TLS_SML_COSEM;
+		head_tx.control		= CONTROL_SNRM;
+
+		rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
+		if(rc){
+			__ERROR("query 2 SNRM -> UA error = %d\n", rc);
+			return -2;
+		}
+
+		if(head_rx.control == CONTROL_UA){
+			__ERROR("device %d is now connected\n", index);
+			_list[index].connected = true;
+		} else {
+			__ERROR("device %d connection failed, response = %d instead of %d\n", index, head_rx.control, CONTROL_UA);
+			return -66;
+		}
+	} else {
+		__DEBUG("Device %d is already connected. Skipping connection\n", index);
 	}
-
-	__DEBUG("receiving response\n");
-	rc = _hdlc->rx(&header, _buff_rx, &len_in);
-	if(rc){
-		__ERROR("rx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
-	}
-
-	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header.protocol);
-	__TRACE("control	= 0x%02X\n", header.control);
-
-	// there must be "CONTROL_DM" in header.control
-	if((header.control != CONTROL_DM) && (header.control != CONTROL_RNR) && (header.control != CONTROL_I) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_UI)){
-		__ERROR("There is no CONTROL_DM or CONTROL_RNR or CONTROL_I or CONTROL_UA or CONTROL_RR or CONTROL_UI in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_DM, CONTROL_RNR, CONTROL_I, CONTROL_UA, CONTROL_RR, CONTROL_UI, header.control);
-		device->request_error++;
-		return -11;
-	}
-
-	__DEBUG("CONTROL_DM found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
-	t.reset();
-
-	/*
-	 * SEND SNRM -> RECEIVE UA
-	 */
-	header.addr_dest	= device->info.addr;
-	header.addr_src		= HDLC_ADDR_SMGW;
-	header.protocol		= DST_SAP_TLS_SML_COSEM;
-	header.control		= CONTROL_SNRM;
-
-	__DEBUG("sending header\n");
-	rc = _hdlc->tx(&header, NULL, 0);
-	if(rc){
-		__ERROR("tx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
-	}
-
-	__DEBUG("receiving response\n");
-	rc = _hdlc->rx(&header, _buff_rx, &len_in);
-	if(rc){
-		__ERROR("rx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
-	}
-
-	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header.protocol);
-	__TRACE("control	= 0x%02X\n", header.control);
-
-	// there must be "CONTROL_UA" or "CONTROL_DM" in header.control
-	if((header.control != CONTROL_UA) && (header.control != CONTROL_DM) && (header.control != CONTROL_I) && (header.control != CONTROL_RNR) && (header.control != CONTROL_RR)){
-		__ERROR("There is no CONTROL_UA or CONTROL_DM or CONTROL_I or CONTROL_RNR or CONTROL_RR in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or or 0x%02X, found 0x%02X)\n", CONTROL_UA, CONTROL_DM, CONTROL_I, CONTROL_RNR, CONTROL_RR, header.control);
-		device->request_error++;
-		return -12;
-	}
-
-	__DEBUG("CONTROL_UA found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
-	t.reset();
 
 	/*
 	 * SEND I-FRAME with SML -> RECEIVE RNR
 	 */
-	create_request(req, (char*)device->info.lmn_subsc, 10, &_sml_request);
 
-	header.addr_dest	= device->info.addr;
-	header.addr_src		= HDLC_ADDR_SMGW;
-	header.protocol		= DST_SAP_SML_COSEM;
-	header.control		= CONTROL_I;
+	// generate SML request
+	create_request(req, (char*)_list[index].info.lmn_subsc, 10, &_sml_request);
 
-	__DEBUG("sending data, len = %d\n", _sml_request.length);
-	rc = _hdlc->tx(&header, _sml_request.resultBinary, _sml_request.length);
+	head_tx.addr_dest	=_list[index].info.addr;
+	head_tx.addr_src	= HDLC_ADDR_SMGW;
+	head_tx.protocol	= DST_SAP_SML_COSEM;
+	head_tx.control		= CONTROL_I;
+
+	rc = query(index, &head_tx, _sml_request.resultBinary, _sml_request.length, &head_rx, _buff_rx, &len_in);
 	if(rc){
-		__ERROR("tx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
+		__ERROR("query 3 I-FRAME-> RNR error\n");
+		return -3;
 	}
 
-	__DEBUG("CONTROL_I with SML sent, len = %d\n", _sml_request.length);
-
-	rc = _hdlc->rx(&header, _buff_rx, &len_in);
-	if(rc){
-		__ERROR("rx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
-	}
-
-	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header.protocol);
-	__TRACE("control	= 0x%02X\n", header.control);
-
-	// there must be "CONTROL_RNR" in header.control. N(R), which means 3 highest bits are ignored here
-	if(((header.control) != CONTROL_RNR) && (header.control!=CONTROL_UI) && (header.control!=CONTROL_UA) && (header.control!=CONTROL_DM) && (header.control!=CONTROL_I)){
-		__ERROR("There is no CONTROL_RNR or CONTROL_UI or CONTROL_UA or CONTROL_DM or CONTROL_I in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_RNR, CONTROL_UI, CONTROL_UA, CONTROL_DM, CONTROL_I, header.control);
-		device->request_error++;
+	if(head_rx.control!=CONTROL_RNR){
+		__ERROR("query 3: received %d instead of %d\n", head_rx.control, CONTROL_RNR);
 		return -12;
 	}
-
-	__DEBUG("CONTROL_RNR found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
-	t.reset();
 
 	/*
 	 * SEND RR, receive I-frame with SML
 	 */
 
-	header.addr_dest	= device->info.addr;
-	header.addr_src		= HDLC_ADDR_SMGW;
-	header.protocol		= DST_SAP_SML_COSEM;
-	header.control		= CONTROL_RR; 	//
+	head_tx.addr_dest	= _list[index].info.addr;
+	head_tx.addr_src	= HDLC_ADDR_SMGW;
+	head_tx.protocol	= DST_SAP_SML_COSEM;
+	head_tx.control		= CONTROL_RR; 	//
 
-	__DEBUG("sending header\n");
-	rc = _hdlc->tx(&header, NULL, 0);
+	rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
 	if(rc){
-		__ERROR("tx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
+		__ERROR("query 4 RR -> I-FRAME error\n");
+		return -4;
 	}
 
-	__DEBUG("CONTROL_RR sent, len = %d\n", 0);
-
-	rc = _hdlc->rx(&header, _buff_rx, &len_in);
-	if(rc){
-		__ERROR("rx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
+	if(head_rx.control!=CONTROL_I){
+		__ERROR("query 4: received %d instead of %d\n", head_rx.control, CONTROL_I);
+		return -5;
 	}
-
-	__TRACE("addr_dest	= 0x%02X\n", header.addr_dest);
-	__TRACE("addr_src	= 0x%02X\n", header.addr_src);
-	__TRACE("protocol	= 0x%02X\n", header.protocol);
-	__TRACE("control	= 0x%02X\n", header.control);
-
-	// there must be "CONTROL_I" in header.control. N(R) and N(S) are ignored here
-	if((header.control != CONTROL_I) && (header.control != CONTROL_RNR) && (header.control != CONTROL_UA) && (header.control != CONTROL_RR) && (header.control != CONTROL_DM)){
-		__ERROR("There is no CONTROL_I or CONTROL_RNR or CONTROL_UA or CONTROL_RR or CONTROL_DM in response (expected 0x%02X or 0x%02X or 0x%02X or 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_I, CONTROL_RNR, CONTROL_UA, CONTROL_RR, CONTROL_DM, header.control);
-		device->request_error++;
-		return -12;
-	}
-
-	__DEBUG("CONTROL_I with SML found in response (len = %d) -> OK; took %d ms\n", len_in, t.read_ms());
-	t.reset();
 
 	rc = parse_response(_buff_rx + 8, response, len, type);
 	if(rc){
 		__ERROR("response parsing failed (err = %d)\n", rc);
-		device->request_error++;
-		return -42;
+		_list[index].error_parse++;
+		return -5;
 	}
 
 	return 0;
@@ -403,6 +336,34 @@ int Logarex::get_sensor_id(uint8_t index, uint8_t* val){
 	strcpy((char*)val, (const char*)_list[index].info.sensor_id);
 
 	return 0;
+}
+
+int Logarex::get_error_tx(uint8_t index, uint32_t* val){
+	*val = _list[index].error_tx;
+
+	return 0;
+}
+
+int Logarex::get_error_rx(uint8_t index, uint32_t* val){
+	*val = _list[index].error_rx;
+
+	return 0;
+}
+
+int Logarex::get_error_parse(uint8_t index, uint32_t* val){
+	*val = _list[index].error_parse;
+
+	return 0;
+}
+
+int Logarex::get_failcounter(uint8_t index, uint32_t* val){
+	*val = _list[index].failcounter;
+
+	return 0;
+}
+
+bool Logarex::is_connected(uint8_t index){
+	return _list[index].connected;
 }
 
 int Logarex::create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res){
@@ -683,8 +644,10 @@ int Logarex::parse_response(uint8_t* buff_in, void* response, uint32_t* len, uin
 
 int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, uint32_t len_tx, hdlc_header* head_rx, uint8_t* buff_rx, uint32_t* len_rx){
 
-	/*
 	int rc = 0;
+
+	Timer t;
+	t.start();
 
 	__DEBUG("sending header\n");
 
@@ -693,10 +656,36 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	__TRACE("TX protocol	= 0x%02X\n", head_tx->protocol);
 	__TRACE("TX control		= 0x%02X\n", head_tx->control);
 
+	/*
+	// copy N(S) counter from list to newly created header (just for I-frames)
+	if(head_tx->control == CONTROL_I){
+
+		head_tx->cnt.n_s = _list[index].cnt.n_s;
+
+		__ERROR(">>>>>>>> N(S) = %d\n", head_tx->cnt.n_s);
+
+		// increment (or zero) sent counter in list
+		_list[index].cnt.n_s++;
+		if(_list[index].cnt.n_s>=8){
+			_list[index].cnt.n_s = 0;
+		}
+
+	} else {
+		head_tx->cnt.n_s = 0;
+	}
+	*/
+
 	rc = _hdlc->tx(head_tx, buff_tx, len_tx);
 	if(rc){
 		__ERROR("tx rc = %d\n", rc);
-		device->request_error++;
+		_list[index].error_tx++;
+		_list[index].failcounter++;
+
+		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
+			_list[index].connected = false;
+			__ERROR("Too many queries failed. Device %d considered as disconnected\n", index);
+		}
+
 		return -1;
 	}
 
@@ -704,15 +693,32 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	rc = _hdlc->rx(head_rx, buff_rx, len_rx);
 	if(rc){
 		__ERROR("rx rc = %d\n", rc);
-		device->request_error++;
-		return -1;
+		_list[index].error_rx++;
+		_list[index].failcounter++;
+
+		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
+			_list[index].connected = false;
+			__ERROR("Too many queries failed. Device %d considered as disconnected\n", index);
+		}
+
+		return -2;
 	}
 
 	__TRACE("RX addr_dest	= 0x%02X\n", head_rx->addr_dest);
 	__TRACE("RX addr_src	= 0x%02X\n", head_rx->addr_src);
 	__TRACE("RX protocol	= 0x%02X\n", head_rx->protocol);
 	__TRACE("RX control		= 0x%02X\n", head_rx->control);
-	*/
+
+	t.stop();
+
+	// reset failcounter
+	_list[index].failcounter = 0;
+
+	__DEBUG("request took %d ms\n", t.read_ms());
+
+	//Thread::wait(1000);
+
+	return 0;
 
 	/*
 	// there must be "CONTROL_DM" in header.control

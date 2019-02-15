@@ -1,5 +1,7 @@
 #include "MQTTInfo.h"
+#if BYZANCE_SUPPORTS_6LOWPAN
 #include "LowpanBR.h"
+#endif
 #include "IODA_general.h"
 #include "HttpServer.h"
 
@@ -217,6 +219,7 @@ void MQTTInfo::lowpanbr(picojson::value& json_data_incomming){
 
 	__TRACE("homer is requesting lowpanbr\n");
 
+#if BYZANCE_SUPPORTS_6LOWPAN
 	uint32_t tmp32 = 0;
 
 	int rc = Configurator::get_lowpanbr(&tmp32);
@@ -235,6 +238,10 @@ void MQTTInfo::lowpanbr(picojson::value& json_data_incomming){
 	}
 	_req_done(&_result);
 	return;
+#else
+	__ERROR("lowpanbr is not supported\n");
+	_result.rc = ERROR_CODE_UNSUPPORTED;
+#endif
 
 }
 
@@ -268,7 +275,7 @@ void MQTTInfo::confighash(picojson::value& json_data_incomming){
 
 	uint32_t tmp32 = 0;
 
-	int rc = Configurator::get_confighash(&tmp32);
+	int rc = Confighash::get_confighash(&tmp32);
 	if(rc){
 		_result.rc = ERROR_CODE_LOCK_ERROR;
 	}else{

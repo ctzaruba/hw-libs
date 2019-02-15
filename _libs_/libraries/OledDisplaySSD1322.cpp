@@ -133,9 +133,9 @@ void OledDisplaySSD1322::setEnabled(uint8_t x){
   Returns:          void
 ----------------------------------------------------------------------**/
 inline void OledDisplaySSD1322::spiWrite(uint8_t c){
-
+	cs = 0;
 	spi.write(c);
-
+	cs = 1;
 }
 /**--------------------------------------------------------------------
   Function Name:    sendCommand
@@ -520,6 +520,7 @@ void OledDisplaySSD1322::init(void) {
  sendCommand(0xA6); //set display mode
  sendCommand(0xAF); //display ON
  clear();
+ cs = 1;
 }
 
 /**--------------------------------------------------------------------

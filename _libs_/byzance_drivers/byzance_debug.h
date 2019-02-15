@@ -362,11 +362,19 @@ constexpr DebugLevel_t SMLEncoder_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool SMLParser_DEBUGGING = true;
 constexpr DebugLevel_t SMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+
+/*
+ * Poster Manager
+ */
+constexpr bool CLV_PosterManager_DEBUGGING = true;
+constexpr DebugLevel_t CLV_PosterManager_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+
+
 /*
  * Roller Manager
  */
 constexpr bool RollerManager_DEBUGGING = true;
-constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t RollerManager_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 
 /*
  * ByzanceReporter
@@ -376,11 +384,18 @@ constexpr bool Reporter_DEBUGGING = true;
 constexpr DebugLevel_t Reporter_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * ByzanceReporter
- * this components reports various events to Homer via MQTT
+ * QrCode
+ * QR code library
  */
 constexpr bool QrCode_DEBUGGING = true;
 constexpr DebugLevel_t QrCode_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Confighash class
+ * generates hash after every change of configuration
+ */
+constexpr bool Confighash_DEBUGGING = true;
+constexpr DebugLevel_t Confighash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER

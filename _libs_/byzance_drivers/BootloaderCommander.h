@@ -23,6 +23,7 @@
 #include "KeyManager.h"
 
 #include "Configurator.h"
+#include "Confighash.h"
 
 typedef enum{
 	COMMAND_TYPE_WITHOUT,

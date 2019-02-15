@@ -29,8 +29,8 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 	char		response[1024];
 	cmd_type_t	req_type;
-	char*		arg;
-	int 		rc;
+	char*		arg = NULL;
+	int 		rc = 0;
 
 	char* pch;
 	char* poscmd;
@@ -162,6 +162,7 @@ int BootloaderCommander::cmd_ping(cmd_type_t type, const char* arg, char* resp){
 
 int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
 	UNUSED(arg);
 	UNUSED(resp);
 
@@ -255,10 +256,10 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_autojump), response);
 	cmd_lastpart(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_lastpart), response);
-	cmd_confighash(COMMAND_TYPE_WITHOUT, "", response);
-	__INFO("%s=%s\n", _get_name(cmd_confighash), response);
 	cmd_restored(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_restored), response);
+	cmd_confighash(COMMAND_TYPE_WITHOUT, "", response);
+	__INFO("%s=%s\n", _get_name(cmd_confighash), response);
 	cmd_lowpan_credentials(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_lowpan_credentials), response);
 
@@ -361,6 +362,7 @@ int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* re
 	BinManager::set_defaults(1);
 	Configurator::set_defaults(1);
 	MqttManager::set_defaults(1);
+	KeyManager::instance()->set_default();
 
 	strcpy(resp, "ok");
 
@@ -507,7 +509,7 @@ int BootloaderCommander::cmd_alias(cmd_type_t type, const char* arg, char* resp)
 
 int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 
-	uint32_t tmp32 = 0;
+	//uint32_t tmp32 = 0;
 
 	// expected in format XX:XX:XX:XX:XX:XX
 	char saved_mac_ascii[32] = {0};
@@ -856,7 +858,7 @@ int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* re
 		// already set
 		if(tmp32!=0xFFFFFFFF){
 
-			sprintf(resp, "revision already set: %08X", get_revision());
+			sprintf(resp, "revision already set: %08X", (unsigned int)get_revision());
 
 		// not set yet
 		} else {
@@ -913,6 +915,9 @@ int BootloaderCommander::cmd_autojump(cmd_type_t type, const char* arg, char* re
 
 int BootloaderCommander::cmd_lastpart(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+	UNUSED(arg);
+
 	uint32_t tmp32 = 0;
 
 	Configurator::get_lastpart(&tmp32);
@@ -924,9 +929,12 @@ int BootloaderCommander::cmd_lastpart(cmd_type_t type, const char* arg, char* re
 
 int BootloaderCommander::cmd_confighash(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+	UNUSED(arg);
+
 	uint32_t tmp32 = 0;
 
-	Configurator::get_confighash(&tmp32);
+	Confighash::get_confighash(&tmp32);
 	sprintf(resp, "%u", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
@@ -934,6 +942,9 @@ int BootloaderCommander::cmd_confighash(cmd_type_t type, const char* arg, char* 
 }
 
 int BootloaderCommander::cmd_restored(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(type);
+	UNUSED(arg);
 
 	uint32_t tmp32 = 0;
 

@@ -23,6 +23,8 @@ BINMANAGER_MUTEX_DEFINITION_C;
 
 Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_changed;
 
+Callback<void(void)>									BinManager::_param_changed;
+
 Callback<void(void)>									BinManager::_led_blink;
 
 Ticker 			BinManager::_ticker;
@@ -103,36 +105,43 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 int BinManager::_fix_component(bin_component_t comp, bool forced){
 
-	int		rc		= 0;
-	bool	erase	= 0;
-	bool	correct = 0;
+	int		rc				= 0;
+	bool	save_required	= 0;
 
 	// check if field should be set to default
-	if(!forced){
+	if(forced||struct_is_empty(&_component_ptr(comp)->bin, sizeof(struct_binary))){
 
-		if(struct_is_empty(&_component_ptr(comp)->bin, sizeof(struct_binary))){
-			erase = 1;
-		} else {
+		__DEBUG("setting binmanager to default\n");
 
-			// check and eventually set to correct
-			if(_component_ptr(comp)->bin.state>_BINSTRUCT_STATE_LAST){
-				_component_ptr(comp)->bin.state = DEFAULTS_BIN_STATE;
-				correct = 1;
-			}
+		defaults_struct(&_component_ptr(comp)->bin);
+		save_required = 1;
+
+	// check if some field should be corrected
+	} else {
+
+		// check and eventually set to correct
+		if(_component_ptr(comp)->bin.state>_BINSTRUCT_STATE_LAST){
+			_component_ptr(comp)->bin.state = DEFAULTS_BIN_STATE;
+			save_required = 1;
 		}
-
 	}
 
 	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			defaults_struct(&_component_ptr(comp)->bin);
-		}
+	if(save_required){
+
+		__TRACE("some binmanager param has changed; save required\n");
 
 		rc = _save_binary(comp);
 		if(rc){
+			__ERROR("binmanager save failed\n");
 			return -1;
 		}
+
+		if(_param_changed){
+			_param_changed.call();
+		}
+
+		__TRACE("binmanager save done\n");
 
 		return 1;
 	}
@@ -639,8 +648,6 @@ int BinManager::fix_bootloader(const char* version){
 
 	int rc = 0;
 
-	bool bootloader_changed = 0;
-
 	// version has changed
 	if(strcmp(version, _bin_bootloader.bin.version)!=0){
 
@@ -831,7 +838,7 @@ int BinManager::buffer_prepare(struct_binary* bin){
 
 void BinManager::buffer_set_offset(uint32_t offset){
 
-_bin_size_written = offset;
+	_bin_size_written = offset;
 
 }
 
@@ -1067,6 +1074,11 @@ int	BinManager::update_component(bin_component_t comp){
 
 	__TRACE("update end\n");
 
+	// callback
+	if(_param_changed){
+		_param_changed.call();
+	}
+
 	return BINMGR_OK;
 
 }
@@ -1218,11 +1230,15 @@ int BinManager::flash_firmware(FlashMode_t mode){
 		__TRACE("* Succesfully flashed %8d bytes\n", _component_ptr(comp)->bin.size);
 	}
 
+	if(_param_changed){
+		_param_changed.call();
+	}
+
 	return BINMGR_OK;
 
 }
 
-bool BinManager::is_busy(bin_component_t comp){
+int BinManager::is_busy(bin_component_t comp){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1230,7 +1246,7 @@ bool BinManager::is_busy(bin_component_t comp){
 
 }
 
-bool BinManager::is_busy(){
+int BinManager::is_busy(){
 
 	if(_bin_bootloader.busy){
 		return true;
@@ -1251,7 +1267,7 @@ bool BinManager::is_busy(){
 	return false;
 }
 
-bool BinManager::set_busy(bin_component_t comp, bool busy){
+int BinManager::set_busy(bin_component_t comp, bool busy){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1264,7 +1280,7 @@ bool BinManager::set_busy(bin_component_t comp, bool busy){
 	return BINMGR_OK;
 }
 
-bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
+int BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1274,7 +1290,7 @@ bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 }
 
-bool BinManager::set_progress(bin_component_t comp, uint8_t val){
+int BinManager::set_progress(bin_component_t comp, uint8_t val){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1283,7 +1299,7 @@ bool BinManager::set_progress(bin_component_t comp, uint8_t val){
 	return BINMGR_OK;
 }
 
-bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
+int BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
 
 	BINMANAGER_INIT_CHECK;
 
@@ -1778,6 +1794,11 @@ int BinManager::defaults_component(bin_component_t comp){
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
 	__TRACE("attaching state changed callback\n");
 	_state_changed = callback(function);
+}
+
+void BinManager::attach_param_changed(void (*function)(void)) {
+	__TRACE("attaching param changed callback\n");
+	_param_changed = callback(function);
 }
 
 void BinManager::attach_led_blink(void (*function)(void)) {

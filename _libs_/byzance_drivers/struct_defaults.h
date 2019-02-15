@@ -17,7 +17,7 @@
 
 // configuration
 #define DEFAULTS_CONF_FLASHFLAG				0                              	// managed by byzance
-#define DEFAULTS_CONF_AUTOBACKUP			0                              	// user configurable
+#define DEFAULTS_CONF_AUTOBACKUP			1                              	// user configurable
 #define DEFAULTS_CONF_BOOTLOADER_REPORT		0                          		// user configurable
 #define DEFAULTS_CONF_WATCHDOG_ENABLED		1                          		// user configurable
 #define DEFAULTS_CONF_WATCHDOG_TIME			30                           	// user configurable
@@ -35,9 +35,7 @@
 #define DEFAULTS_CONF_RESTARTBL				0                              	// user configurable
 #define DEFAULTS_CONF_AUTOJUMP				300                            	// user configurable
 #define DEFAULTS_CONF_LASTPART				0                            	// managed by byzance
-#define DEFAULTS_CONF_CONFIGHASH			0                           	// managed by byzance
 #define DEFAULTS_CONF_RESTORED				0                           	// managed by byzance
-#define DEFAULTS_CONF_LOWPANCRED			(const char*)"byzance-a0a1a2a3a4a5a6a7a8a9aaabacadaeaf" 	// user configurable
 
 // binary defaults
 #define DEFAULTS_BIN_SIZE					0                               // managed by byzance
@@ -48,4 +46,10 @@
 #define DEFAULTS_BIN_USR_VERSION			""                       		// managed by byzance
 #define DEFAULTS_BIN_USR_NAME				""                       		// managed by byzance
 #define DEFAULTS_BIN_STATE					BINSTRUCT_STATE_INVALID         // managed by byzance
+
+// keymanager defaults
+#define DEFAULTS_KEYMANAGER_NAME			(const char*)"byzance"								// user configurable
+#define DEFAULTS_KEYMANAGER_KEY				(const char*)"a0a1a2a3a4a5a6a7a8a9aaabacadaeaf" 	// user configurable
+
+
 #endif /* DEFAULTS_H */

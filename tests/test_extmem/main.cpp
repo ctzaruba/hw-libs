@@ -61,7 +61,8 @@ void thread1_function() {
 	int i 		= 0;
 	int j 		= 0;
 
-	osEvent evt;
+	//osEvent evt;
+	uint32_t flags = 0;
 
 	while(1){
 
@@ -69,12 +70,15 @@ void thread1_function() {
 		err1	= 0;
 
 		// wait for any signal
-		evt = Thread::signal_wait(0, osWaitForever);
+		flags = ThisThread::flags_wait_any(SIGNAL_READ_DATA | SIGNAL_WRITE_DATA);
+		if(!flags){
+			continue;
+		}
 
 		/*
 		 * READ SIGNAL RECEIVED
 		 */
-		if((evt.value.signals & SIGNAL_READ_DATA) && evt.status == osEventSignal){
+		if(flags&SIGNAL_READ_DATA){
 
 			tim1.start();
 
@@ -115,7 +119,7 @@ void thread1_function() {
 		/*
 		 * WRITE SIGNAL RECEIVED
 		 */
-		if((evt.value.signals & SIGNAL_WRITE_DATA) && evt.status == osEventSignal){
+		if(flags&SIGNAL_WRITE_DATA){
 
 			pc.printf("thread1 WRITE start\n");
 
@@ -154,7 +158,9 @@ void thread2_function() {
 	int i 		= 0;
 	int j 		= 0;
 
-	osEvent evt;
+	//osEvent evt;
+
+	uint32_t flags = 0;
 
 	while(1){
 
@@ -162,8 +168,15 @@ void thread2_function() {
 		err2	= 0;
 
 		// wait for any signal
-		evt = Thread::signal_wait(0, osWaitForever);
-		if((evt.value.signals & SIGNAL_READ_DATA) && evt.status == osEventSignal){
+		flags = ThisThread::flags_wait_any(SIGNAL_READ_DATA | SIGNAL_WRITE_DATA);
+		if(!flags){
+			continue;
+		}
+
+		/*
+		 * READ SIGNAL RECEIVED
+		 */
+		if(flags&SIGNAL_READ_DATA){
 
 			tim2.start();
 
@@ -204,7 +217,7 @@ void thread2_function() {
 		/*
 		 * WRITE SIGNAL RECEIVED
 		 */
-		if((evt.value.signals & SIGNAL_WRITE_DATA) && evt.status == osEventSignal){
+		if(flags&SIGNAL_WRITE_DATA){
 
 			pc.printf("thread2 WRITE start\n");
 
@@ -266,7 +279,7 @@ void init() {
 
 	Byzance::led_module(false);
 
-	osEvent evt;
+	//osEvent evt;
 
 	// acquire main thread ID for future use
     mainThreadID = osThreadGetId();
@@ -407,11 +420,11 @@ void init() {
 	 * Read stage
 	 */
 
-	thread1.signal_set(SIGNAL_READ_DATA);
-	thread2.signal_set(SIGNAL_READ_DATA);
+	thread1.flags_set(SIGNAL_READ_DATA);
+	thread2.flags_set(SIGNAL_READ_DATA);
 
 	// wait for both threads to finish read
-	evt = Thread::signal_wait(SIGNAL_READ1_FINISHED|SIGNAL_READ2_FINISHED, osWaitForever);
+	ThisThread::flags_wait_all(SIGNAL_READ1_FINISHED|SIGNAL_READ2_FINISHED);
 
 	pc.printf("thread read stage finished\n");
 	pc.printf("---------------------------\n");
@@ -422,11 +435,11 @@ void init() {
 	 * Write stage
 	 */
 
-	thread1.signal_set(SIGNAL_WRITE_DATA);
-	thread2.signal_set(SIGNAL_WRITE_DATA);
+	thread1.flags_set(SIGNAL_WRITE_DATA);
+	thread2.flags_set(SIGNAL_WRITE_DATA);
 
 	// wait for both threads to finish write
-	evt = Thread::signal_wait(SIGNAL_WRITE1_FINISHED|SIGNAL_WRITE2_FINISHED, osWaitForever);
+	ThisThread::flags_wait_all(SIGNAL_WRITE1_FINISHED|SIGNAL_WRITE2_FINISHED);
 
 	pc.printf("thread write stage finished\n");
 	pc.printf("---------------------------\n");
@@ -437,11 +450,11 @@ void init() {
 	 * Combined stage
 	 */
 
-	thread1.signal_set(SIGNAL_READ_DATA);
-	thread2.signal_set(SIGNAL_WRITE_DATA);
+	thread1.flags_set(SIGNAL_READ_DATA);
+	thread2.flags_set(SIGNAL_WRITE_DATA);
 
 	// wait for both threads to finish write
-	evt = Thread::signal_wait(SIGNAL_READ1_FINISHED|SIGNAL_WRITE2_FINISHED, osWaitForever);
+	ThisThread::flags_wait_all(SIGNAL_READ1_FINISHED|SIGNAL_WRITE2_FINISHED);
 
 	pc.printf("thread combined stage finished\n");
 	pc.printf("---------------------------\n");

@@ -17,6 +17,7 @@
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
 #include "KeyManager.h"
+#include "Confighash.h"
 #include "error_codes.h"
 
 #include "byzance_extern_declaration.h"
@@ -224,8 +225,22 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_intmem->init();
 
 	/*
+	 * Init Confighash class
+	 * must be performed before configurator, keymanager, mqttmanager and binarymanager
+	 */
+	rc = Confighash::init(_extmem);
+	if(rc){
+		__ERROR("init: confighash init failed (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
+	/*
 	 * Init configurator
 	 */
+
+	// must be attached before configurator::init
+	Configurator::attach_param_changed(&_configuration_changed);
+
 	rc = Configurator::init(_extmem);
 	if(rc){
 		__ERROR("init: configurator init failed (code=%d)\n", rc);
@@ -233,8 +248,11 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
-	 * Init configurator
+	 * Init KeyManager
 	 */
+	// must be attached before keymanager::init
+	KeyManager::attach_param_changed(&_configuration_changed);
+
 	if(KeyManager::instance(_extmem)==NULL){
 		__ERROR("key manager not initiased\n");
 	}
@@ -242,6 +260,10 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * Init mqtt manager
 	 */
+
+	// must be attached before mqttmanager::init
+	MqttManager::attach_param_changed(&_configuration_changed);
+
 	rc = MqttManager::init(_extmem);
 	if(rc){
 		__ERROR("init: mqtt manager init failed (code=%d)\n", rc);
@@ -251,6 +273,9 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * Init binary manager
 	 */
+	// must be attached before BinManager::init
+	BinManager::attach_param_changed(&_configuration_changed);
+
 	rc = BinManager::init(_extmem, _intmem);
 	if(rc){
 		__ERROR("init: binary manager init failed (code=%d)\n", rc);
@@ -988,10 +1013,12 @@ void Byzance::_second_timer_event(){
 	_cpu_load = 100 - (uint8_t)((_hook_cnt*100)/MAX_HOOK);
 	_hook_cnt = 0;
 
-	//increment uptime and connected time
+	//increment uptime and connected time reset counter in the case when is not subscribed
 	_uptime++;
 	if(_client_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 			_connected_time++;
+	}else{
+			_connected_time = 0;
 	}
 
 	//check restart
@@ -1076,6 +1103,12 @@ void Byzance::_itf_status_changed_event(nsapi_event_t evt, intptr_t i){
 
 }
 
+void Byzance::_configuration_changed(void){
+
+	Confighash::update_confighash();
+
+}
+
 void Byzance::_client_connection_change_event(client_status_t status){
 	__TRACE("client status updated from %d to %d\n", _client_status, status);
 	_client_status = status;
@@ -1120,7 +1153,7 @@ void Byzance::_client_connection_change_event(client_status_t status){
 		struct_resetsource		reset_source;
 		memset(&reset_source, 0, sizeof(reset_source));
 
-		Configurator::get_confighash(&confighash);
+		Confighash::get_confighash(&confighash);
 
 		// report only during first connection
 		if(_connected_counter == 0){

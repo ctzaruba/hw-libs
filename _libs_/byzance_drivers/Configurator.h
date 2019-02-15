@@ -64,6 +64,27 @@ class Configurator {
 		 */
 		static int set_defaults(bool forced = 0);
 
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+		static void attach_param_changed(void (*function)(void));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_param_changed(T *object, void (T::*member)(void)) {
+			_param_changed.attach(object, member);
+		}
+
 		/*
 		 * param getters
 		 */
@@ -87,11 +108,6 @@ class Configurator {
 		static int get_autojump(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_lastpart(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_restored(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
-
-		/*
-		 * confighash getter is public, setter is private (setting is automatic)
-		 */
-		static int get_confighash(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		/*
 		 * param setters
@@ -119,8 +135,6 @@ class Configurator {
 
 	private:
 
-		static int set_confighash(bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
-
 		static	int					_save_config();
 
 		static void					_defaults_struct_config_ioda(struct_config_ioda *conf);
@@ -130,6 +144,9 @@ class Configurator {
 		static	struct_config_ioda	_config;
 
 		static bool 				_initialised;
+
+		// some setting has changed
+		static Callback<void(void)>	_param_changed;
 
 		CONFIGURATOR_MUTEX_DEFINITION_H;
 

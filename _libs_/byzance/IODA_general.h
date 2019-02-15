@@ -781,6 +781,13 @@ protected:
 	*/
 	static void itf_status_changed(nsapi_event_t evt, intptr_t i);
 	
+	/** some configuration has changed
+	*
+	* \param
+	* \return
+	*/
+	static void _configuration_changed(void);
+
     static bool _link_connection_enabled;
     //static bool _link_connected;
     //static bool _client_connected;

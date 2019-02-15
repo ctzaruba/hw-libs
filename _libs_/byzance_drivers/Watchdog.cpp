@@ -46,7 +46,7 @@ void Watchdog::configure(float timeout) {
 		return;
 	}
 
-#if defined(TARGET_BYZANCE_IODAG3E) || defined(TARGET_BYZANCE_IODAG3L)
+#if defined(TARGET_BYZANCE_IODAG3E) || defined(TARGET_BYZANCE_IODAG3L) || defined(TARGET_BYZANCE_IODAG3G)
     #define LSI_FREQ 		((uint32_t)32000)		// Zdrojova frekvence WD periferie.
 #else
 	#error "Neznamy target (Watchdog.cpp)"

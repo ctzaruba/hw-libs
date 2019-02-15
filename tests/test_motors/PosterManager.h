@@ -29,9 +29,12 @@ enum{
 	POSTERS_CALIBRATION_DONE	//calibration done
 };
 
-enum{
+enum PosterManagerError{
+	POSTER_NO_ERROR,
 	POSTER_EPIC_ERROR_CALI_BARCODE_TIMEOUT = 1,	//barcode timeout in calibration phase 1
-	POSTER_EPIC_ERROR_NO_BARCODE				//expected barcode not received multiple times
+	POSTER_EPIC_ERROR_NO_BARCODE,				//expected barcode not received multiple times
+	POSTER_EPIC_MOTORS_NOT_CONTROLLED_BY_POSTERMANAGER,
+	POSTER_EPIC_STOP_WITHOUT_BARCODE
 };
 
 
@@ -87,6 +90,8 @@ public:
 	 */
 	void barcode_received_cb(barcode_t* rec);
 
+	void attach_poster_reached_cb(Callback<void(int)> func);
+
 	/**
 	 * Set poster.
 	 *
@@ -121,7 +126,7 @@ public:
 	/**
 	 * Run calibration proccess.
 	 */
-	int calibrate();
+	PosterManagerError calibrate();
 
 	bool is_calibrated(void);
 
@@ -148,6 +153,7 @@ protected:
 	Timer 		_last_bc_timer;
 	Timer 		_run_time;
 	bool 		_setting_in_progress;
+	Callback<void(int)> _poster_reached_cb;
 
 	/**
 	 * Function to be called on when delayed stop required. ISR context.
@@ -174,6 +180,7 @@ protected:
 	Callback<void(int8_t)> _cali_done_cb;
 	Callback<void(void)> _cali_timeout_cb;
 	Callback<void(int)> _epic_error_cb;
+
 
 	barcode_t _poster_bc[10];
 

@@ -20,6 +20,8 @@
 #define LOGAREX_BUFF_SIZE	256
 #define LOGAREX_BIN_SIZE	256
 
+#define LOGAREX_MAX_FAIL_TRIES	5
+
 // struct received after broadcast
 struct hdlc_slave {
 	uint8_t addr;
@@ -32,8 +34,12 @@ struct hdlc_slave {
 // upper struct
 struct hdlc_obj {
 	hdlc_slave	info;
-	uint32_t	request_ok;
-	uint32_t	request_error;
+	uint32_t	error_tx;
+	uint32_t	error_rx;
+	uint32_t	error_parse;
+	uint32_t	failcounter;
+	counters	cnt;
+	bool		connected;
 };
 
 struct cosem_obj {
@@ -52,9 +58,14 @@ class Logarex{
 		Logarex(PinName TX, PinName RX, PinName dir);
 		~Logarex();
 
-		int search_device(hdlc_obj* list, uint32_t* len);
+		/*
+		 * @return <0 - search error (probably no device responded)
+		 * @return =0 - no new device found (just the old ones from previous run)
+		 * @return >0 - number of new devices
+		 */
+		int search_device();
 
-		int send_request(hdlc_obj* device, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
+		int send_request(uint8_t index, cosem_obj* req, void* response, uint32_t* len, uint8_t *type);
 
 		int clear();
 
@@ -63,6 +74,18 @@ class Logarex{
 		int get_slot(uint8_t index, uint8_t* val);
 		int get_lmn_subs(uint8_t index, uint8_t* val);
 		int get_sensor_id(uint8_t index, uint8_t* val);
+
+		int get_error_tx(uint8_t index, uint32_t* val);
+		int get_error_rx(uint8_t index, uint32_t* val);
+		int get_error_parse(uint8_t index, uint32_t* val);
+
+		/*
+		 * How many subsequent queries failed
+		 * if more than specified failed, electrometer is considered disconnected
+		 */
+		int get_failcounter(uint8_t index, uint32_t* val);
+
+		bool is_connected(uint8_t index);
 
 	private:
 
