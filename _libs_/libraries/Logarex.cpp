@@ -112,7 +112,7 @@ int Logarex::search_device(){
 
 		// there must be "CONTROL_UI" or "CONTROL_UA"
 		if((header.control != CONTROL_UI) && (header.control != CONTROL_UA)){
-			__ERROR("There is no CONTROL_UI or CONTROL_UA in response (expected 0x%02X or 0x%02X, found 0x%02X)\n", CONTROL_UI, CONTROL_UA, header.control);
+			__ERROR("There is no CONTROL_UI or CONTROL_UA in response (expected 0x%02X or 0x%02X, found 0x%02X); len_in = %d\n", CONTROL_UI, CONTROL_UA, header.control, len_in);
 			continue;
 		}
 
