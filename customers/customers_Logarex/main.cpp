@@ -2,8 +2,9 @@
 #include "Logarex.h"
 #include "Logarex_cosem_objects.h"
 
-void to_computer(const char* format, ...);
 void disconnected(uint8_t index);
+void cosemhex2ascii(cosem_obj* obj_in, char* obj_out);
+void to_computer(const char* format, ...);
 
 #define BYZANCE_OVER_USB 0
 
@@ -126,6 +127,9 @@ void loop() {
 		// query all COSEM objects
 		for(uint32_t l = 0; l<4; l++){
 
+			cosemhex2ascii(&request[l], cos_object);
+
+			/*
 			cos_object[0] = 0x00;
 
 			//to_computer("*** REQUEST START ***\n");
@@ -145,8 +149,9 @@ void loop() {
 			// class version last byte, usually 0
 			sprintf(buff8, "%d", *((char *)&request[l] + 8));
 			strcat(cos_object, buff8);
+			*/
 
-			//to_computer("reading COSEM = %s\n", cos_object);
+			to_computer("reading COSEM = %s\n", cos_object);
 
 			/*
 			 * query all connected devices
@@ -277,14 +282,6 @@ void loop() {
 
 				Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
 
-				/*
-				if(!electrometer.is_connected(j)){
-					search_required = true;
-					to_computer("some device disconnected, new search is required\n");
-					break;
-				}
-				*/
-
 				if(search_required){
 					to_computer("breaking query process, going to search\n");
 					break;
@@ -321,6 +318,29 @@ void disconnected(uint8_t index){
 	to_computer("device %d has been disconnected. New search is required\n", index);
 
 	search_required = true;
+}
+
+void cosemhex2ascii(cosem_obj* obj_in, char* obj_out){
+
+	// clear output
+	memset(obj_out, 0x00, 1);
+
+	// convert COSEM object to ASCII (byte 0 to 5)
+	for(uint32_t i = 0; i<5; i++){
+		sprintf(buff8, "%d.", *((char *)obj_in + i));
+		strcat(obj_out, buff8);
+	}
+	sprintf(buff8, "%d;", *((char *)obj_in + 5));
+	strcat(obj_out, buff8);
+
+	// class ID byte 6 and 7 (swapped because of endianity)
+	sprintf(buff8, "%u;", (*((uint8_t *)obj_in + 6)<<8) | *((uint8_t *)obj_in + 7));
+	strcat(obj_out, buff8);
+
+	// class version last byte, usually 0
+	sprintf(buff8, "%d", *((char *)obj_in + 8));
+	strcat(obj_out, buff8);
+
 }
 
 void to_computer(const char* format, ...){
