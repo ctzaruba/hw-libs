@@ -8,6 +8,8 @@ REGISTER_DEBUG(Logarex);
 #define low(x)    ((x) & 0xFF)
 #define high(x)   (((x)>>8) & 0xFF)
 
+Callback<void(uint8_t index)>	Logarex::_callback_disconnected;
+
 Logarex::Logarex(PinName TX, PinName RX, PinName dir) {
 
 	_hdlc = new HDLC(TX, RX, dir);
@@ -64,11 +66,11 @@ int Logarex::search_device(){
 	header.protocol		= DST_SAP_TLS_SML_COSEM;
 	header.control		= CONTROL_UI;
 
-	__DEBUG("sending header\n");
+	__DEBUG("going to search device\n");
 	// send broadcast header with no data
 	rc = _hdlc->tx(&header, NULL, 0);
 	if(rc){
-		__ERROR("tx rc = %d\n", rc);
+		__ERROR("search broadcast failed; tx rc = %d\n", rc);
 
 		return -1;
 	}
@@ -134,9 +136,22 @@ int Logarex::search_device(){
 		__DEBUG("addr = 0x%02X\n", tmp_dev->addr);
 		__DEBUG("slot = 0x%02X\n", tmp_dev->slot);
 
-		for(uint32_t i = 0; i<sizeof(tmp_dev->lmn_subsc); i++){
-			__TRACE("lmn_subs[%d] = 0x%02X\n", i, tmp_dev->lmn_subsc[i]);
+		/*
+		 * for ASCII representation (original is binary)
+		 */
+		char buff8[8];
+		char server_id[32];
+
+		memset(buff8, 0x00, 8);
+		memset(server_id, 0x00, 32);
+
+		// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
+		for(uint32_t k = 0; k<10; k++){
+			sprintf(buff8,"%02X", tmp_dev->lmn_subsc[k]);
+			strcat(server_id, buff8);
 		}
+
+		__DEBUG("server ID = %s\n", server_id);
 
 		for(uint32_t i = 0; i<sizeof(tmp_dev->sensor_id); i++){
 			__TRACE("sensor_id[%d] = 0x%02X\n", i, tmp_dev->sensor_id[i]);
@@ -156,22 +171,25 @@ int Logarex::search_device(){
 
 		// check if device is already in list
 		for(uint8_t i = 0; i<_device_counter; i++){
+
+			// lmn_subsc id is in list
 			if(strcmp((char*)_list[i].info.lmn_subsc, (char*)tmp_dev->lmn_subsc)==0){
 				// update in list
 				memcpy(&_list[i].info, tmp_dev, sizeof(hdlc_slave));
+				__ERROR("%s:: dev %d (addr = 0x%02X) addr already known...\n", server_id, i, _list[i].info.addr);
 				known = true;
 			}
 		}
 
 		// unknown device - add to list
 		if(!known){
+
 			// add to list
 			memcpy(&_list[_device_counter].info, tmp_dev, sizeof(hdlc_slave));
+			__ERROR("%s:: dev %d (addr = 0x%02X) added to list ...\n", server_id, _device_counter, _list[_device_counter].info.addr);
+
 			_device_counter++;
 
-		// known device -> do nothing
-		} else {
-			__ERROR("device is already known.\n");
 		}
 
 		found_counter++;
@@ -199,7 +217,25 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 	// establish new connection (SNRM -> UA)
 	if(!_list[index].connected){
 
-		__ERROR("Device %d is not connected yet. Connecting...\n", index);
+		//  TODO: convert
+
+		char buff8[8];
+		char server_id[32];
+
+		memset(buff8, 0x00, 8);
+		memset(server_id, 0x00, 32);
+
+		/*
+		// first 10 bytes is valid lmn_subs name; convert it from bin to ASCII
+		for(uint32_t k = 0; k<10; k++){
+			sprintf(buff8,"%02X", _list[index].info.lmn_subsc);
+			strcat(server_id, buff8);
+		}
+
+		__ERROR("%s:: dev %d (addr = 0x%02X) is not connected yet. Connecting...\n", server_id, index, _list[index].info.addr);
+		*/
+
+		DISC:
 
 		/*
 		 * SEND DISC -> RECEIVE DM
@@ -211,13 +247,16 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 
 		rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
 		if(rc){
-			__ERROR("query 1 DISC -> DM error = %d\n", rc);
+			__ERROR("dev %d (addr = 0x%02X) query 1 DISC -> DM error = %d\n", index, _list[index].info.addr, rc);
+			//goto DISC;
 			return -1;
 		}
 
 		/*
 		 * SEND SNRM -> RECEIVE UA
 		 */
+
+		SNRM:
 		head_tx.addr_dest	= _list[index].info.addr;
 		head_tx.addr_src	= HDLC_ADDR_SMGW;
 		head_tx.protocol	= DST_SAP_TLS_SML_COSEM;
@@ -225,12 +264,13 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 
 		rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
 		if(rc){
-			__ERROR("query 2 SNRM -> UA error = %d\n", rc);
+			__ERROR("dev %d (addr = 0x%02X) query 2 SNRM -> UA error = %d\n", index, _list[index].info.addr, rc);
+			//goto SNRM;
 			return -2;
 		}
 
 		if(head_rx.control == CONTROL_UA){
-			__ERROR("device %d is now connected\n", index);
+			__ERROR("dev %d (addr = 0x%02X) is now connected\n", index, _list[index].info.addr);
 			_list[index].connected = true;
 		} else {
 			__ERROR("device %d connection failed, response = %d instead of %d\n", index, head_rx.control, CONTROL_UA);
@@ -274,7 +314,7 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 
 	rc = query(index, &head_tx, NULL, 0, &head_rx, _buff_rx, &len_in);
 	if(rc){
-		__ERROR("query 4 RR -> I-FRAME error\n");
+		__ERROR("query 4 RR -> I-FRAME error, len = %d\n", len_in);
 		return -4;
 	}
 
@@ -324,16 +364,22 @@ int Logarex::get_slot(uint8_t index, uint8_t* val){
 	return 0;
 }
 
+/*
+ * return as binary
+ */
 int Logarex::get_lmn_subs(uint8_t index, uint8_t* val){
 
-	strcpy((char*)val, (const char*)_list[index].info.lmn_subsc);
+	memcpy((char*)val, (const char*)_list[index].info.lmn_subsc, 10);
 
 	return 0;
 }
 
+/*
+ * return as binary
+ */
 int Logarex::get_sensor_id(uint8_t index, uint8_t* val){
 
-	strcpy((char*)val, (const char*)_list[index].info.sensor_id);
+	memcpy((char*)val, (const char*)_list[index].info.sensor_id, 10);
 
 	return 0;
 }
@@ -649,7 +695,7 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	Timer t;
 	t.start();
 
-	__DEBUG("sending header\n");
+	__DEBUG("sending request start\n");
 
 	__TRACE("TX addr_dest	= 0x%02X\n", head_tx->addr_dest);
 	__TRACE("TX addr_src	= 0x%02X\n", head_tx->addr_src);
@@ -677,13 +723,18 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 
 	rc = _hdlc->tx(head_tx, buff_tx, len_tx);
 	if(rc){
-		__ERROR("tx rc = %d\n", rc);
+		__ERROR("sending request failed; tx rc = %d\n", rc);
 		_list[index].error_tx++;
 		_list[index].failcounter++;
 
 		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
 			_list[index].connected = false;
 			__ERROR("Too many queries failed. Device %d considered as disconnected\n", index);
+
+			if(_callback_disconnected){
+				_callback_disconnected(index);
+			}
+
 		}
 
 		return -1;
@@ -692,13 +743,18 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	__DEBUG("receiving response\n");
 	rc = _hdlc->rx(head_rx, buff_rx, len_rx);
 	if(rc){
-		__ERROR("rx rc = %d\n", rc);
+
+		//__ERROR("receive failed; rx rc = %d; error_rx = %d, failcounter = %d\n", rc, _list[index].error_rx, _list[index].failcounter);
 		_list[index].error_rx++;
 		_list[index].failcounter++;
 
 		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
 			_list[index].connected = false;
 			__ERROR("Too many queries failed. Device %d considered as disconnected\n", index);
+
+			if(_callback_disconnected){
+				_callback_disconnected(index);
+			}
 		}
 
 		return -2;
@@ -732,5 +788,10 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	t.reset();
 	 */
 
-};
+}
+
+void Logarex::attach_disconnected(void (*function)(uint8_t index)) {
+	__TRACE("attaching disconnected callback\n");
+	//_callback_disconnected = callback(function);
+}
 

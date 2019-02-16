@@ -87,6 +87,27 @@ class Logarex{
 
 		bool is_connected(uint8_t index);
 
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+		static void attach_disconnected(void (*function)(uint8_t index));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_disconnected(T *object, void (T::*member)(uint8_t index)) {
+	    	_callback_disconnected.attach(object, member);
+		}
+
 	private:
 
 		int create_request(cosem_obj* req, char* server_id, int server_id_len, SML_Encode_Binary_Result* res);
@@ -105,6 +126,8 @@ class Logarex{
 		SML_Encode_Binary_Result _sml_request;
 
 		hdlc_obj	_list[8];
+
+	    static Callback<void(uint8_t)>		_callback_disconnected;
 
 };
 #endif /* LOGAREX_H_ */

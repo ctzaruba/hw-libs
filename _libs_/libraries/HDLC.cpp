@@ -283,7 +283,7 @@ int HDLC::rx(hdlc_header* header, uint8_t* data, uint32_t *len, uint32_t timeout
 
 	// check FCS
 	if(fcs_rcvd != fcs_calc){
-		__ERROR("FCS error (rcvd = 0x%04X, calc = 0x%04X)\n", fcs_rcvd, fcs_calc);
+		__ERROR("FCS error (rcvd = 0x%04X, calc = 0x%04X), rx len = %d\n", fcs_rcvd, fcs_calc, rx->len);
 		*len = 0;
 		data = NULL;
 		_mail_box.free(rx);

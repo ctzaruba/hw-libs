@@ -3,6 +3,7 @@
 #include "Logarex_cosem_objects.h"
 
 void to_computer(const char* format, ...);
+void disconnected(uint8_t index);
 
 #define BYZANCE_OVER_USB 0
 
@@ -18,8 +19,8 @@ MESSAGE_OUTPUT(error_output, STRING, INTEGER, INTEGER, INTEGER, INTEGER);
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-//Logarex electrometer(X06, X07, X05); // gateway pinset
-Logarex electrometer(X11, X09, X12); // devkit pinset
+Logarex electrometer(X06, X07, X05); // gateway pinset
+//Logarex electrometer(X11, X09, X12); // devkit pinset
 
 bool search_required = true;
 
@@ -70,12 +71,14 @@ void pre_init(){
 void init(){
 
 	// wait to settle
-	ThisThread::sleep_for(10000);
+	ThisThread::sleep_for(1000);
 
 	request[0] = COSEM_1_0_01_08_00_255_METER_READING_PA;
 	request[1] = COSEM_1_0_31_07_00_255_CURRENT_L1;
 	request[2] = COSEM_1_0_51_07_00_255_CURRENT_L2;
 	request[3] = COSEM_1_0_71_07_00_255_CURRENT_L3;
+
+	electrometer.attach_disconnected(disconnected);
 
 }
 
@@ -93,7 +96,7 @@ void loop() {
 
 			electrometer.get_counter(&device_counter);
 
-			to_computer("%d of connected devices\n", device_counter);
+			to_computer("%d devices in list\n", device_counter);
 			for(uint32_t i = 0; i<device_counter; i++){
 
 				server_id[0] = 0x00;
@@ -274,9 +277,17 @@ void loop() {
 
 				Console::info("addr=%s, server_id=%s, cos_object=%s, value_str=%s\n", dev_addr, server_id, cos_object, value_str);
 
+				/*
 				if(!electrometer.is_connected(j)){
 					search_required = true;
 					to_computer("some device disconnected, new search is required\n");
+					break;
+				}
+				*/
+
+				if(search_required){
+					to_computer("breaking query process, going to search\n");
+					break;
 				}
 
 				ThisThread::sleep_for(50);
@@ -294,7 +305,7 @@ void loop() {
 		to_computer("cleared %d unexpected incomming messages\n", rc);
 	}
 
-	ThisThread::sleep_for(60000);
+	ThisThread::sleep_for(1000);
 
 	to_computer("IODA running...; ip = %s\n", Byzance::get_ip_address());
 	Byzance::get_uptime(&tmp32);
@@ -303,6 +314,13 @@ void loop() {
 	to_computer("IODA running...; full_id = %s\n", Byzance::get_full_id());
 
 
+}
+
+void disconnected(uint8_t index){
+
+	to_computer("device %d has been disconnected. New search is required\n", index);
+
+	search_required = true;
 }
 
 void to_computer(const char* format, ...){
