@@ -8,16 +8,16 @@
 
 
 
-MemoryPool<interrupt_log_t, INTERRUPTLOGGER_BUFF_LEN> *InterruptLogger::_mpool = NULL;
-Event<void(interrupt_log_t *p)> *InterruptLogger::_event = NULL;
+MemoryPool<int_log_t, INTERRUPTLOGGER_BUFF_LEN> *InterruptLogger::_mpool = NULL;
+Event<void(int_log_t *p)> *InterruptLogger::_event = NULL;
 uint32_t InterruptLogger::_alloc_error = 0;
 
 void InterruptLogger::init(EventQueue *queue){
 	if(_event == NULL){
-		_event = new Event<void(interrupt_log_t *p)>(queue,_myprint);
+		_event = new Event<void(int_log_t *p)>(queue,_myprint);
 	}
 	if(_mpool == NULL){
-		_mpool = new MemoryPool<interrupt_log_t, INTERRUPTLOGGER_BUFF_LEN>;
+		_mpool = new MemoryPool<int_log_t, INTERRUPTLOGGER_BUFF_LEN>;
 	}
 }
 
@@ -25,7 +25,7 @@ void InterruptLogger::log(const char *prefix,const char* format, ...){
 	if(_event == NULL || _mpool == NULL){
 		return;	//not initiased yet
 	}
-	interrupt_log_t *buffer = _mpool->calloc();
+	int_log_t *buffer = _mpool->calloc();
 	if(buffer == NULL){
 		_alloc_error++;
 		return;
@@ -45,7 +45,7 @@ uint32_t InterruptLogger::get_alloc_error(){
 
 
 
-void InterruptLogger::_myprint(interrupt_log_t *p){
+void InterruptLogger::_myprint(int_log_t *p){
 	ByzanceLogger::log("%s: %s",p->prefix,p->arg);
 	_mpool->free(p);
 }

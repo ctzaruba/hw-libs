@@ -150,6 +150,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	int rc = 0;
 
+	ByzanceLogger::init_ISR_logger(&_queue);
 	//_link_connection_enabled	= false;
 	_client_connection_enabled	= false;
 
