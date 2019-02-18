@@ -348,7 +348,7 @@ constexpr DebugLevel_t HDLC_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * Logarex electrometer library
  */
 constexpr bool Logarex_DEBUGGING = true;
-constexpr DebugLevel_t Logarex_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t Logarex_DEBUGGING_LEVEL = DEBUG_LEVEL_DEBUG;
 
 /*
  * SML Encoder

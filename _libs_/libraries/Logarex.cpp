@@ -172,8 +172,8 @@ int Logarex::search_device(){
 		// check if device is already in list
 		for(uint8_t i = 0; i<_device_counter; i++){
 
-			// lmn_subsc id is in list
-			if(strcmp((char*)_list[i].info.lmn_subsc, (char*)tmp_dev->lmn_subsc)==0){
+			// lmn_subsc id is in list; informations are binary -> need to use memcmp and memcpy
+			if(memcmp((char*)_list[i].info.lmn_subsc, (char*)tmp_dev->lmn_subsc, 10)==0){
 				// update in list
 				memcpy(&_list[i].info, tmp_dev, sizeof(hdlc_slave));
 				__ERROR("%s:: dev %d (addr = 0x%02X) addr already known...\n", server_id, i, _list[i].info.addr);
@@ -326,7 +326,7 @@ int Logarex::send_request(uint8_t index, cosem_obj* req, void* response, uint32_
 	rc = parse_response(_buff_rx + 8, response, len, type);
 	if(rc){
 		__ERROR("response parsing failed (err = %d)\n", rc);
-		_list[index].error_parse++;
+		_list[index].errors.parse++;
 		return -5;
 	}
 
@@ -384,21 +384,9 @@ int Logarex::get_sensor_id(uint8_t index, uint8_t* val){
 	return 0;
 }
 
-int Logarex::get_error_tx(uint8_t index, uint32_t* val){
-	*val = _list[index].error_tx;
+int Logarex::get_errors(uint8_t index, hdlc_errors* val){
 
-	return 0;
-}
-
-int Logarex::get_error_rx(uint8_t index, uint32_t* val){
-	*val = _list[index].error_rx;
-
-	return 0;
-}
-
-int Logarex::get_error_parse(uint8_t index, uint32_t* val){
-	*val = _list[index].error_parse;
-
+	memcpy(val, &_list[index].errors, sizeof(_list[index].errors));
 	return 0;
 }
 
@@ -724,7 +712,7 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	rc = _hdlc->tx(head_tx, buff_tx, len_tx);
 	if(rc){
 		__ERROR("sending request failed; tx rc = %d\n", rc);
-		_list[index].error_tx++;
+		_list[index].errors.tx++;
 		_list[index].failcounter++;
 
 		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){
@@ -745,7 +733,7 @@ int Logarex::query(uint8_t index, hdlc_header* head_tx, const uint8_t* buff_tx, 
 	if(rc){
 
 		//__ERROR("receive failed; rx rc = %d; error_rx = %d, failcounter = %d\n", rc, _list[index].error_rx, _list[index].failcounter);
-		_list[index].error_rx++;
+		_list[index].errors.rx++;
 		_list[index].failcounter++;
 
 		if(_list[index].failcounter>LOGAREX_MAX_FAIL_TRIES){

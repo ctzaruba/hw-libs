@@ -31,12 +31,17 @@ struct hdlc_slave {
 	uint8_t reserved[2];
 };
 
+// struct containing all the errors
+struct hdlc_errors {
+	uint32_t	tx;
+	uint32_t	rx;
+	uint32_t	parse;
+};
+
 // upper struct
 struct hdlc_obj {
 	hdlc_slave	info;
-	uint32_t	error_tx;
-	uint32_t	error_rx;
-	uint32_t	error_parse;
+	hdlc_errors errors;
 	uint32_t	failcounter;
 	counters	cnt;
 	bool		connected;
@@ -75,9 +80,7 @@ class Logarex{
 		int get_lmn_subs(uint8_t index, uint8_t* val);
 		int get_sensor_id(uint8_t index, uint8_t* val);
 
-		int get_error_tx(uint8_t index, uint32_t* val);
-		int get_error_rx(uint8_t index, uint32_t* val);
-		int get_error_parse(uint8_t index, uint32_t* val);
+		int get_errors(uint8_t index, hdlc_errors* val);
 
 		/*
 		 * How many subsequent queries failed

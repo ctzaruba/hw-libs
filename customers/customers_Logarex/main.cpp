@@ -4,6 +4,7 @@
 
 void disconnected(uint8_t index);
 void cosemhex2ascii(cosem_obj* obj_in, char* obj_out);
+void response2ascii(char* data_in, uint8_t type, uint32_t divisor, char* data_out);
 void to_computer(const char* format, ...);
 
 #define BYZANCE_OVER_USB 0
@@ -40,15 +41,18 @@ char cos_object[32];
 char read_data[32];
 char value_str[128];
 
-cosem_obj request[4];
+struct device_request {
+	cosem_obj	cosem;
+	uint32_t	divisor;
+};
+
+device_request request[4];
+
+hdlc_errors device_errors;
 
 char		response[128];
 uint32_t	len = 0;
 uint8_t		type = 0;
-
-uint16_t tmpu16;
-uint32_t tmpu32;
-float	tmpf;
 
 uint8_t tmp8;
 
@@ -74,10 +78,14 @@ void init(){
 	// wait to settle
 	ThisThread::sleep_for(1000);
 
-	request[0] = COSEM_1_0_01_08_00_255_METER_READING_PA;
-	request[1] = COSEM_1_0_31_07_00_255_CURRENT_L1;
-	request[2] = COSEM_1_0_51_07_00_255_CURRENT_L2;
-	request[3] = COSEM_1_0_71_07_00_255_CURRENT_L3;
+	request[0].cosem = COSEM_1_0_01_08_00_255_METER_READING_PA;
+	request[0].divisor = 10000;
+	request[1].cosem = COSEM_1_0_31_07_00_255_CURRENT_L1;
+	request[1].divisor = 1000;
+	request[2].cosem = COSEM_1_0_51_07_00_255_CURRENT_L2;
+	request[2].divisor = 1000;
+	request[3].cosem = COSEM_1_0_71_07_00_255_CURRENT_L3;
+	request[3].divisor = 1000;
 
 	electrometer.attach_disconnected(disconnected);
 
@@ -127,29 +135,7 @@ void loop() {
 		// query all COSEM objects
 		for(uint32_t l = 0; l<4; l++){
 
-			cosemhex2ascii(&request[l], cos_object);
-
-			/*
-			cos_object[0] = 0x00;
-
-			//to_computer("*** REQUEST START ***\n");
-
-			// convert COSEM object to ASCII (byte 0 to 5)
-			for(uint32_t i = 0; i<5; i++){
-				sprintf(buff8, "%d.", *((char *)&request[l] + i));
-				strcat(cos_object, buff8);
-			}
-			sprintf(buff8, "%d;", *((char *)&request[l] + 5));
-			strcat(cos_object, buff8);
-
-			// class ID byte 6 and 7 (swapped because of endianity)
-			sprintf(buff8, "%u;", (*((uint8_t *)&request[l] + 6)<<8) | *((uint8_t *)&request[l] + 7));
-			strcat(cos_object, buff8);
-
-			// class version last byte, usually 0
-			sprintf(buff8, "%d", *((char *)&request[l] + 8));
-			strcat(cos_object, buff8);
-			*/
+			cosemhex2ascii(&request[l].cosem, cos_object);
 
 			to_computer("reading COSEM = %s\n", cos_object);
 
@@ -173,105 +159,40 @@ void loop() {
 				// convert addr to ASCII
 				sprintf(dev_addr, "%02X", addr);
 
-				rc = electrometer.send_request(j, &request[l], response, &len, &type);
+				rc = electrometer.send_request(j, &request[l].cosem, response, &len, &type);
 				if(rc){
 
-					/*
-					to_computer("******************** ERROR ********************\n");
-					to_computer("device request failed (error = %d)\n", rc);
-					to_computer("******************** ERROR ********************\n");
-					*/
 
 					sprintf(value_str, "error");
 
 					/*
 					 * send error report to blocko
 					 */
-					uint32_t error_tx = 0;
-					uint32_t error_rx = 0;
-					uint32_t error_parse = 0;
-					uint32_t error_failcounter = 0;
 
-					electrometer.get_error_tx(j, &error_tx);
-					electrometer.get_error_rx(j, &error_rx);
-					electrometer.get_error_parse(j, &error_parse);
-					electrometer.get_failcounter(j, &error_failcounter);
+					uint32_t failcounter = 0;
 
-					error_output(server_id, error_tx, error_rx, error_parse, error_failcounter);
+					electrometer.get_errors(j, &device_errors);
+					electrometer.get_failcounter(j, &failcounter);
+
+					to_computer("ERROR: server_id=%s\n", server_id);
+					to_computer("ERROR: device_errors.tx=%d\n", device_errors.tx);
+					to_computer("ERROR: device_errors.rx=%d\n", device_errors.rx);
+					to_computer("ERROR: device_errors.parse=%d\n", device_errors.parse);
+					to_computer("ERROR: failcounter=%d\n", failcounter);
+
+					error_output(server_id, device_errors.tx, device_errors.rx, device_errors.parse, failcounter);
 
 				} else {
 
-					tmpf = 0.0;
+
 
 					//to_computer("request successful; type = %d, len = %d\n", type, len);
 
-					switch(type){
-					case SML_VALUE_BOOLEAN:
-						break;
-					case SML_VALUE_STRING:
-						break;
-					case SML_VALUE_UINT8:
-						break;
-					case SML_VALUE_UINT16:
-						memcpy(&tmpu16, response, 2);
-						//to_computer("result = %d\n", tmpu16);
-						break;
-					case SML_VALUE_UINT32:
-						memcpy(&tmpu32, response, 4);
 
-						/*
-						to_computer("-------------------- RESULT --------------------\n");
-						to_computer("result = %d\n", tmpu32);
-						to_computer("-------------------- RESULT --------------------\n");
-						*/
-						break;
-
-					case SML_VALUE_UINT64:
-
-						// recalc to float
-						for(uint32_t i = 0; i<8; i++){
-
-							//to_computer("response[%d] = 0x%02X\n", i, response[i]);
-
-							tmpf+=(float)(response[i])*(pow(2,i*8));
-						}
-
-						//to_computer("l = %d\n", l);
-
-						// the first field of request array = OBIS 1.0.1.8.0.255
-						if(l == 0){
-							//to_computer("1.0.1.8.0.255 detected -> divide result by 10 000 (convert to kWh)\n");
-							tmpf /= 10000.0;
-						// other three values are current in mA -> convert to amps
-						} else {
-							tmpf /= 1000.0;
-						}
-
-						/*
-						to_computer("-------------------- RESULT --------------------\n");
-						to_computer("result = %f\n", tmpf);
-						to_computer("-------------------- RESULT --------------------\n");
-						*/
-
-						sprintf(value_str, "%.7f", tmpf);
-
-						break;
-
-					case SML_VALUE_INT8:
-						break;
-
-					case SML_VALUE_INT16:
-						break;
-
-					case SML_VALUE_INT32:
-						break;
-
-					case SML_VALUE_INT64:
-						break;
-
-					}
 
 					//to_computer("errors=%d\n", device_list[j].request_error);
+
+					response2ascii(response, type, request[l].divisor, value_str);
 
 					// send only if there is no error and the value was properly measured
 					logarex_output(dev_addr, server_id, cos_object, value_str);
@@ -341,6 +262,65 @@ void cosemhex2ascii(cosem_obj* obj_in, char* obj_out){
 	sprintf(buff8, "%d", *((char *)obj_in + 8));
 	strcat(obj_out, buff8);
 
+}
+
+void response2ascii(char* data_in, uint8_t type, uint32_t divisor, char* data_out){
+
+	uint16_t	tmpu16;
+	uint32_t	tmpu32;
+	float		tmpf;
+
+	switch(type){
+		case SML_VALUE_BOOLEAN:
+			break;
+		case SML_VALUE_STRING:
+			break;
+		case SML_VALUE_UINT8:
+			break;
+		case SML_VALUE_UINT16:
+			memcpy(&tmpu16, data_in, 2);
+			//to_computer("result = %d\n", tmpu16);
+			break;
+		case SML_VALUE_UINT32:
+			memcpy(&tmpu32, data_in, 4);
+
+			/*
+			to_computer("-------------------- RESULT --------------------\n");
+			to_computer("result = %d\n", tmpu32);
+			to_computer("-------------------- RESULT --------------------\n");
+			*/
+			break;
+
+		case SML_VALUE_UINT64:
+
+			tmpf = 0.0;
+
+			// convert uint64 to float
+			for(uint32_t i = 0; i<8; i++){
+				tmpf+=(float)(data_in[i])*(pow(2,i*8));
+			}
+
+
+			tmpf /= (float)divisor;
+
+
+			sprintf(data_out, "%.7f", tmpf);
+
+			break;
+
+		case SML_VALUE_INT8:
+			break;
+
+		case SML_VALUE_INT16:
+			break;
+
+		case SML_VALUE_INT32:
+			break;
+
+		case SML_VALUE_INT64:
+			break;
+
+		}
 }
 
 void to_computer(const char* format, ...){
